@@ -99,8 +99,8 @@ class ReportController extends Controller
                 ->get()->sortBy(fn ($c) => Days::order($c->day).$c->start_time.$c->room?->number)
             : collect();
 
-        $stats = $semester ? $analytics->build($semester) : null;
-        $row = $stats ? $stats['departments']->first(fn ($r) => $r['department']->id === $department->id) : null;
+        $stats = $semester ? $analytics->build($semester, ['department_id' => $department->id]) : null;
+        $row = $stats ? $stats['departments']->first() : null;
 
         $allocations = $semester
             ? $semester->allocations()->with('room')->where('department_id', $department->id)->get()
@@ -114,7 +114,8 @@ class ReportController extends Controller
             'row' => $row,
             'allocations' => $allocations,
             'slots' => TimeSlot::ordered(),
-            'rankOf' => $stats ? $stats['departments']->whereNotNull('rank')->count() : 0,
+            'rankOf' => $stats ? $stats['scope']['ranked'] : 0,
+            'stats' => $stats,
         ]);
     }
 }

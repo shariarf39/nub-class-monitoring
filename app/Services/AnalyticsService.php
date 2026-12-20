@@ -45,6 +45,15 @@ class AnalyticsService
     /** cellOcc[roomId][day][slotId] = min(1, total weight) */
     private array $cellOcc = [];
 
+    /** Department filter (null = whole university). */
+    private ?int $deptId = null;
+
+    /** Rooms that form 100% for the percentages: all rooms, or the filtered department's allocated rooms. */
+    private array $denIds = [];
+
+    /** Rooms listed in room/building tables: all rooms, or the department's allocated rooms plus any other room it uses. */
+    private Collection $scopeRooms;
+
     public function __construct(private AvailabilityService $availability) {}
 
     public function build(Semester $semester, array $filters = []): array
@@ -60,15 +69,44 @@ class AnalyticsService
             ->whereIn('room_id', $this->rooms->keys())
             ->get();
 
-        $this->prepare($classes);
-
         $days = Days::codes();
         $departments = Department::orderBy('code')->get()->keyBy('id');
+        $this->deptId = ! empty($filters['department_id']) && $departments->has((int) $filters['department_id']) ? (int) $filters['department_id'] : null;
+
+        // university-wide pass: clashes, department ranking and the department × slot table always compare
+        // against every department, then are narrowed to the chosen department
+        $this->prepare($classes);
+        $this->denIds = $this->rooms->keys()->all();
+        $this->scopeRooms = $this->rooms;
+        $clashes = $this->clashes();
+        $departmentRows = $this->departmentStats($semester, $departments, $clashes);
+        $departmentSlot = $this->departmentSlot($departments);
+        $allocatedIds = [];
+        $ranked = $departmentRows->whereNotNull('rank')->count();
+
+        if ($this->deptId) {
+            $id = $this->deptId;
+            $clashes = [
+                'room' => array_values(array_filter($clashes['room'], fn ($c) => $c['a']->department_id === $id || $c['b']->department_id === $id)),
+                'faculty' => array_values(array_filter($clashes['faculty'], fn ($c) => $c['a']->department_id === $id)),
+            ];
+            $departmentRows = $departmentRows->filter(fn ($r) => $r['department']->id === $id)->values();
+            $departmentSlot = array_values(array_filter($departmentSlot, fn ($r) => $r['code'] === $departments[$id]->code));
+
+            $this->prepare($classes->where('department_id', $id));
+            $allocatedIds = RoomAllocation::where('semester_id', $semester->id)->where('department_id', $id)
+                ->whereIn('room_id', $this->rooms->keys())->distinct()->pluck('room_id')->all();
+            $usedIds = array_values(array_unique(array_column($this->rows, 'room')));
+            // percentages are out of the rooms allocated to the department; with no allocation, out of the rooms it uses
+            $this->denIds = $allocatedIds ?: $usedIds;
+            $this->scopeRooms = $this->rooms->only(array_unique(array_merge($allocatedIds, $usedIds)));
+        }
 
         $heatmap = $this->heatmap($days);
         $slotTotals = $this->slotTotals($days);
         $dayTotals = $this->dayTotals($days);
-        $roomCount = $this->rooms->count();
+        $roomCount = count($this->denIds);
+        $denRooms = $this->rooms->only($this->denIds);
         $totalCells = max(1, $roomCount * count($days) * $this->slots->count());
         $occupiedCells = $this->sumCells();
 
@@ -76,14 +114,13 @@ class AnalyticsService
         $peak = $flat->sortByDesc('occupied')->first();
         $low = $flat->filter(fn ($c) => $c['day'] !== 'FRI')->sortBy('occupied')->first();
 
-        $clashes = $this->clashes();
         $roomStats = $this->roomStats($days);
 
         return [
             'summary' => [
                 'rooms' => $roomCount,
-                'classrooms' => $this->rooms->where('type', 'classroom')->count(),
-                'labs' => $this->rooms->where('type', 'lab')->count(),
+                'classrooms' => $denRooms->where('type', 'classroom')->count(),
+                'labs' => $denRooms->where('type', 'lab')->count(),
                 'classes' => count($this->rows),
                 'sections' => collect($this->rows)->map(fn ($r) => $r['dept'].'|'.$r['course'].'|'.$r['section'])->unique()->count(),
                 'faculty' => collect($this->rows)->filter(fn ($r) => $r['faculty'])->map(fn ($r) => $r['dept'].'|'.$r['faculty'])->unique()->count(),
@@ -108,11 +145,18 @@ class AnalyticsService
             'hourly' => $this->hourly($days),
             'buildings' => $this->buildingStats($days),
             'buildingSlot' => $this->buildingSlot($days),
-            'departments' => $this->departmentStats($semester, $departments, $clashes),
-            'departmentSlot' => $this->departmentSlot($departments),
+            'departments' => $departmentRows,
+            'departmentSlot' => $departmentSlot,
             'rooms' => $roomStats,
             'clashes' => $clashes,
             'bookings' => $this->bookingStats($semester),
+            'scope' => [
+                'department' => $this->deptId ? $departments[$this->deptId] : null,
+                'basis' => $this->deptId ? ($allocatedIds ? 'allocated' : 'used') : 'all',
+                'rooms' => count($this->denIds),
+                'ranked' => $ranked,
+                'outside' => $this->deptId ? count(array_filter($this->rows, fn ($r) => ! in_array($r['room'], $this->denIds, true))) : 0,
+            ],
             'cancellations' => $this->cancellationStats($semester, $departments),
             'slots' => $this->slots,
             'days' => $days,
@@ -211,7 +255,7 @@ class AnalyticsService
 
     private function heatmap(array $days): array
     {
-        $rooms = max(1, $this->rooms->count());
+        $rooms = max(1, count($this->denIds));
         $occ = [];
         $inUse = [];
         foreach ($this->cellOcc as $byDay) {
@@ -235,7 +279,7 @@ class AnalyticsService
                     'slot_range' => $s->range(),
                     'occupied' => round($o, 1),
                     'rooms_in_use' => $inUse[$day][$s->id] ?? 0,
-                    'free' => (int) round($rooms - $o),
+                    'free' => (int) max(0, round($rooms - $o)),
                     'pct' => $pct,
                     'level' => self::level($pct),
                 ];
@@ -252,7 +296,7 @@ class AnalyticsService
                 $classesPerSlot[$sid] = ($classesPerSlot[$sid] ?? 0) + 1;
             }
         }
-        $den = max(1, $this->rooms->count() * count($days));
+        $den = max(1, count($this->denIds) * count($days));
         $out = [];
         foreach ($this->slots as $s) {
             $occ = $this->sumCells(null, null, [$s->id]);
@@ -274,7 +318,7 @@ class AnalyticsService
     private function dayTotals(array $days): array
     {
         $count = array_count_values(array_column($this->rows, 'day'));
-        $den = max(1, $this->rooms->count() * $this->slots->count());
+        $den = max(1, count($this->denIds) * $this->slots->count());
         $out = [];
         foreach ($days as $d) {
             $occ = $this->sumCells(null, [$d]);
@@ -318,23 +362,24 @@ class AnalyticsService
         $classesPerRoom = array_count_values(array_column($this->rows, 'room'));
         $out = [];
         foreach (RoomCode::BUILDINGS as $code => $label) {
-            $rooms = $this->rooms->where('building', $code);
+            $rooms = $this->scopeRooms->where('building', $code);
             if ($rooms->isEmpty()) {
                 continue;
             }
             $ids = $rooms->keys()->all();
-            $den = max(1, count($ids) * count($days) * $this->slots->count());
+            $denIds = array_values(array_intersect($ids, $this->denIds)) ?: $ids;
+            $den = max(1, count($denIds) * count($days) * $this->slots->count());
             $occ = $this->sumCells($ids);
             $pct = round($occ / $den * 100, 1);
             $out[] = [
                 'code' => $code,
                 'label' => $label,
-                'rooms' => count($ids),
+                'rooms' => count($denIds),
                 'labs' => $rooms->where('type', 'lab')->count(),
                 'seats' => $rooms->sum('capacity'),
                 'classes' => array_sum(array_map(fn ($id) => $classesPerRoom[$id] ?? 0, $ids)),
                 'occupied' => round($occ),
-                'free' => (int) round($den - $occ),
+                'free' => (int) max(0, round($den - $occ)),
                 'pct' => $pct,
                 'level' => self::level($pct),
             ];
@@ -346,12 +391,13 @@ class AnalyticsService
     {
         $out = [];
         foreach (RoomCode::BUILDINGS as $code => $label) {
-            $ids = $this->rooms->where('building', $code)->keys()->all();
+            $ids = $this->scopeRooms->where('building', $code)->keys()->all();
             if (! $ids) {
                 continue;
             }
+            $den = count(array_intersect($ids, $this->denIds)) ?: count($ids);
             foreach ($this->slots as $s) {
-                $out[$code][$s->id] = round($this->sumCells($ids, null, [$s->id]) / (count($ids) * count($days)) * 100, 1);
+                $out[$code][$s->id] = round($this->sumCells($ids, null, [$s->id]) / ($den * count($days)) * 100, 1);
             }
         }
         return $out;
@@ -375,7 +421,7 @@ class AnalyticsService
             unset($a);
         }
 
-        return $this->rooms->map(function (Room $room) use ($den, $occByRoom, $agg) {
+        return $this->scopeRooms->map(function (Room $room) use ($den, $occByRoom, $agg) {
             $a = $agg[$room->id] ?? ['classes' => 0, 'minutes' => 0, 'depts' => []];
             arsort($a['depts']);
             $occ = $occByRoom[$room->id] ?? 0;
@@ -555,7 +601,8 @@ class AnalyticsService
     private function cancellationStats(Semester $semester, Collection $departments): array
     {
         $list = \App\Models\ClassCancellation::with('classSchedule')
-            ->where('semester_id', $semester->id)->whereIn('room_id', $this->rooms->keys())->get();
+            ->where('semester_id', $semester->id)->whereIn('room_id', $this->rooms->keys())
+            ->when($this->deptId, fn ($q, $d) => $q->where('department_id', $d))->get();
         $bySlot = [];
         $byDay = [];
         foreach ($list as $x) {
@@ -649,7 +696,8 @@ class AnalyticsService
 
     private function bookingStats(Semester $semester): array
     {
-        $b = Booking::with('department')->where('semester_id', $semester->id)->get();
+        $b = Booking::with('department')->where('semester_id', $semester->id)
+            ->when($this->deptId, fn ($q, $d) => $q->where('department_id', $d))->get();
         return [
             'total' => $b->count(),
             'by_status' => $b->groupBy('status')->map->count()->all(),

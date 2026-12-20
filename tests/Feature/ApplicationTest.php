@@ -406,4 +406,40 @@ class ApplicationTest extends TestCase
         $this->assertStringContainsString('Contact hours/week', $csv);
         $this->assertStringContainsString($fac, $csv);
     }
+
+    public function test_analytics_can_be_filtered_by_department_against_its_allocated_rooms(): void
+    {
+        $vc = $this->user('vc@nub.ac.bd');
+        $sem = Semester::active();
+        $cse = Department::where('code', 'CSE')->first();
+        $svc = app(\App\Services\AnalyticsService::class);
+        $all = $svc->build($sem);
+        $one = $svc->build($sem, ['department_id' => $cse->id]);
+
+        $allocated = \App\Models\RoomAllocation::where('semester_id', $sem->id)->where('department_id', $cse->id)
+            ->whereHas('room', fn ($q) => $q->where('is_active', true))->distinct()->count('room_id');
+        $this->assertGreaterThan(0, $allocated);
+        $this->assertSame('allocated', $one['scope']['basis']);
+        $this->assertSame($allocated, $one['scope']['rooms']);
+        $this->assertSame($allocated, $one['summary']['rooms']);
+        $this->assertSame(ClassSchedule::where('department_id', $cse->id)->count(), $one['summary']['classes']);
+        // a cell = CSE classes in that slot ÷ CSE's allocated rooms
+        $c = collect($one['heatmap']['cells'])->flatten(1)->sortByDesc('occupied')->first();
+        $this->assertEquals(round($c['occupied'] / $allocated * 100, 1), $c['pct'], '', 0.11);
+        // department rows keep their university-wide rank
+        $this->assertCount(1, $one['departments']);
+        $this->assertSame($all['departments']->firstWhere(fn ($r) => $r['department']->id === $cse->id)['rank'], $one['departments']->first()['rank']);
+        $this->assertSame($all['departments']->whereNotNull('rank')->count(), $one['scope']['ranked']);
+
+        $this->actingAs($vc)->get('/analytics?department_id='.$cse->id)->assertOk()
+            ->assertSee('Computer Science')->assertSee('allocated rooms')->assertSee('Whole university');
+        $this->actingAs($vc)->get('/analytics?department_id='.$cse->id.'&building=TB')->assertOk();
+        $csv = $this->actingAs($vc)->get('/analytics/export/slots?department_id='.$cse->id)->streamedContent();
+        $this->assertStringContainsString('%', $csv);
+        // dashboard: department heads see their own department's heatmap; anyone can switch
+        $this->actingAs($this->user('cse@nub.ac.bd'))->get('/dashboard')->assertOk()->assertSee('rooms busy?')->assertSee("allocated");
+        $this->actingAs($this->user('acad@nub.ac.bd'))->get('/dashboard?department_id='.$cse->id)->assertOk()->assertSee('allocated');
+        $this->actingAs($vc)->get('/dashboard?department_id='.$cse->id)->assertRedirect('/analytics?department_id='.$cse->id);
+        $this->actingAs($vc)->get('/reports/department/'.$cse->id)->assertOk()->assertSee('rooms busy?');
+    }
 }

@@ -147,6 +147,20 @@ The remaining room clashes reported in Analytics come from the routines themselv
 
 ### What the analytics show
 
+**Department filter.** Pick a department at the top of Analytics, or in the heatmap's own dropdown, and every section shows only that department. Percentages are then measured against the classrooms allocated to that department:
+
+* *CSE, Monday Slot 3: 34 / 36 = 94.4%* means CSE holds 34 classes in that slot, out of its 36 allocated rooms.
+* A department with no allocation is measured against the rooms it uses.
+* Classes held outside its own rooms can push a slot past 100%; those cells are outlined.
+* Department rank and clashes still compare against the whole university.
+
+The same heatmap, with the same department dropdown, appears on:
+
+* the dashboard (department heads see their own department first);
+* each department report.
+
+The CSV exports follow the filter.
+
 * University utilisation, peak and quietest times, a day × slot heatmap, an hourly profile and utilisation by day and by building.
 * Department ranking (score, use of own rooms, clashes) and a department × slot heatmap. Each department's highest slot is marked ▲ and its lowest used slot ▼.
 * **Department slot frequency** table, one row per department:
@@ -175,7 +189,7 @@ A department can enter its routine in the Excel template, or upload an Excel fil
 php artisan test   # uses the MySQL database "class_monitoring_test"
 ```
 
-The 29 feature tests cover:
+The 30 feature tests cover:
 
 * the login-only access rules, and every role's pages;
 * importing the real routines and rolling an upload back;
@@ -184,7 +198,8 @@ The 29 feature tests cover:
 * cancellations freeing a room for one date;
 * the routine viewer and its exports;
 * the exam routine (room blocking, auto-cancelling classes, permissions);
-* the teacher load report.
+* the teacher load report;
+* the analytics department filter (percentages out of the department's allocated rooms).
 
 ## Project layout
 

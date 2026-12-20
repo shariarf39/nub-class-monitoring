@@ -1,0 +1,69 @@
+{{-- Day × slot heatmap. Expects $heatmap, $slots, $days, $scope (from AnalyticsService::build). Optional $deptPicker (bool), $pickerDepartments, $pickerRoute --}}
+@php
+    $hmDept = $scope['department'] ?? null;
+    $hmMax = max(1, $heatmap['max']);
+    $hmRooms = $scope['rooms'] ?? 0;
+    $hmPicker = $deptPicker ?? false;
+@endphp
+<div class="card h-100 heat-card" @if($hmDept) style="--dept: {{ $hmDept->color }}" @endif>
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>
+            <i class="bi bi-calendar3"></i>
+            @if($hmDept)
+                When are {!! $hmDept->badge() !!}'s rooms busy?
+                <span class="fw-normal text-muted">(day × slot, % of its {{ $hmRooms }} {{ ($scope['basis'] ?? '') === 'allocated' ? 'allocated' : 'used' }} {{ Str::plural('room', $hmRooms) }} in use)</span>
+            @else
+                When are the rooms busy? <span class="fw-normal text-muted">(day × time slot, % of {{ $hmRooms }} rooms in use)</span>
+            @endif
+        </span>
+        <span class="d-flex align-items-center gap-3">
+            @if($hmPicker)
+                <form method="GET" action="{{ $pickerRoute ?? url()->current() }}" class="d-print-none">
+                    @foreach(request()->except(['department_id', 'focus']) as $k => $v)
+                        @if(is_string($v))<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif
+                    @endforeach
+                    <select name="department_id" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Department">
+                        <option value="">All departments</option>
+                        @foreach($pickerDepartments as $pd)
+                            <option value="{{ $pd->id }}" @selected($hmDept?->id === $pd->id)>{{ $pd->code }} — {{ $pd->name }}</option>
+                        @endforeach
+                    </select>
+                </form>
+            @endif
+            <span class="small text-muted d-flex align-items-center gap-2 text-nowrap">0% <span class="legend-bar d-inline-block" style="width:110px"></span> {{ $heatmap['max'] }}%</span>
+        </span>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table heat mb-0">
+                <thead><tr><th></th>@foreach($slots as $sl)<th>{{ $sl->label }}<br><small class="text-muted fw-normal">{{ $sl->range() }}</small></th>@endforeach</tr></thead>
+                <tbody>
+                @foreach($days as $d)
+                    <tr>
+                        <th class="text-start">{{ \App\Support\Days::name($d) }}</th>
+                        @foreach($slots as $sl)
+                            @php $c = $heatmap['cells'][$d][$sl->id]; @endphp
+                            <td class="cell {{ $c['pct'] > 100 ? 'over' : '' }}" style="background:{{ \App\Support\Heat::bg(min($c['pct'], $hmMax), $hmMax) }};color:{{ \App\Support\Heat::fg(min($c['pct'], $hmMax), $hmMax) }}"
+                                data-bs-toggle="tooltip"
+                                title="{{ \App\Support\Days::name($d) }} {{ $c['slot_range'] }} — {{ $hmDept ? $c['occupied'].' '.$hmDept->code.' classes' : $c['rooms_in_use'].' rooms in use' }}, {{ $c['free'] }} of {{ $hmRooms }} {{ $hmDept ? 'its rooms' : 'rooms' }} free ({{ $c['level'] }})">
+                                {{ $c['pct'] }}%<small>{{ $hmDept ? $c['occupied'].' / '.$hmRooms : $c['free'].' free' }}</small>
+                            </td>
+                        @endforeach
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </div>
+        <div class="small text-muted mt-2">
+            @if($hmDept)
+                Each cell: {{ $hmDept->code }} classes in that slot ÷ the {{ $hmRooms }} {{ ($scope['basis'] ?? '') === 'allocated' ? 'rooms allocated to it' : 'rooms it uses (it has no allocation this semester)' }}.
+                @if(($scope['outside'] ?? 0) > 0)
+                    {{ $scope['outside'] }} of its classes are in rooms outside its allocation, so a slot can pass 100%.
+                @endif
+            @else
+                Darker = more rooms in use. Pick a department to measure it against its own allocated rooms.
+            @endif
+            See exactly which rooms in the <a href="{{ route('timetable', array_filter(['department_id' => $hmDept?->id])) }}">timetable</a>.
+        </div>
+    </div>
+</div>

@@ -17,9 +17,9 @@
         <div class="dropdown">
             <button class="btn btn-outline-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-download"></i> Export CSV</button>
             <ul class="dropdown-menu dropdown-menu-end">
-                <li><a class="dropdown-item" href="{{ route('analytics.export', 'departments') }}">Department ranking</a></li>
-                <li><a class="dropdown-item" href="{{ route('analytics.export', 'rooms') }}">Room utilisation</a></li>
-                <li><a class="dropdown-item" href="{{ route('analytics.export', 'slots') }}">Day × slot heatmap</a></li>
+                <li><a class="dropdown-item" href="{{ route('analytics.export', ['type' => 'departments'] + request()->only(['department_id', 'building', 'type'])) }}">Department ranking</a></li>
+                <li><a class="dropdown-item" href="{{ route('analytics.export', ['type' => 'rooms'] + request()->only(['department_id', 'building', 'type'])) }}">Room utilisation</a></li>
+                <li><a class="dropdown-item" href="{{ route('analytics.export', ['type' => 'slots'] + request()->only(['department_id', 'building', 'type'])) }}">Day × slot heatmap</a></li>
             </ul>
         </div>
         <button onclick="window.print()" class="btn btn-outline-secondary btn-sm"><i class="bi bi-printer"></i> Print</button>
@@ -28,17 +28,42 @@
 
 <form class="card mb-3 d-print-none" method="GET">
     <div class="card-body py-2 row g-2 align-items-end">
+        <div class="col-auto">
+            <label class="form-label small mb-0">Department</label>
+            <select name="department_id" class="form-select form-select-sm">
+                <option value="">All departments (whole university)</option>
+                @php $mine = $allDepartments->filter(fn ($d) => in_array($d->id, $myDepartmentIds, true) && count($myDepartmentIds) < $allDepartments->count()); @endphp
+                @if($mine->isNotEmpty())
+                    <optgroup label="My departments">@foreach($mine as $d)<option value="{{ $d->id }}" @selected(($filters['department_id'] ?? null) === $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach</optgroup>
+                    <optgroup label="All departments">
+                @endif
+                @foreach($allDepartments->reject(fn ($d) => $mine->contains('id', $d->id)) as $d)<option value="{{ $d->id }}" @selected(($filters['department_id'] ?? null) === $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach
+                @if($mine->isNotEmpty())</optgroup>@endif
+            </select>
+        </div>
         @include('partials.filters')
         <div class="col-auto"><button class="btn btn-primary btn-sm">Apply</button></div>
-        <div class="col text-end small text-muted">A <b>room-slot</b> = one room in one standard time slot on one day ({{ $summary['rooms'] }} rooms × 7 days × {{ $slots->count() }} slots = {{ number_format($summary['total_cells']) }}).</div>
+        <div class="col text-end small text-muted">A <b>room-slot</b> = one room in one standard time slot on one day ({{ $summary['rooms'] }} {{ $scope['department'] ? $scope['department']->code.' ' : '' }}rooms × 7 days × {{ $slots->count() }} slots = {{ number_format($summary['total_cells']) }}).</div>
     </div>
 </form>
 
+@if($scope['department'])
+    <div class="scope-banner mb-3" style="--dept: {{ $scope['department']->color }}">
+        <span class="dept-swatch" style="background:{{ $scope['department']->color }}"></span>
+        <div class="flex-grow-1">
+            <b>{{ $scope['department']->name }}</b> only. All figures on this page are for {{ $scope['department']->code }}.
+            Percentages are out of its <b>{{ $scope['rooms'] }} {{ $scope['basis'] === 'allocated' ? 'allocated' : 'used' }} {{ Str::plural('room', $scope['rooms']) }}</b>
+            ({{ $summary['classrooms'] }} classrooms · {{ $summary['labs'] }} labs){{ $scope['basis'] === 'used' ? ', because it has no room allocation this semester' : '' }}.
+        </div>
+        <a href="{{ request()->fullUrlWithQuery(['department_id' => null, 'focus' => null]) }}" class="btn btn-sm btn-light text-nowrap"><i class="bi bi-x-lg me-1"></i>Whole university</a>
+    </div>
+@endif
+
 {{-- KPI row --}}
 <div class="row g-3 mb-3">
-    <div class="col-6 col-md-4 col-xxl-2"><div class="kpi accent"><div class="label">Overall utilisation</div><div class="value">{{ $s['utilization'] }}%</div><div class="hint">{{ number_format($s['occupied_cells']) }} of {{ number_format($s['total_cells']) }} room-slots</div></div></div>
+    <div class="col-6 col-md-4 col-xxl-2"><div class="kpi accent"><div class="label">{{ $scope['department'] ? 'Use of its rooms' : 'Overall utilisation' }}</div><div class="value">{{ $s['utilization'] }}%</div><div class="hint">{{ number_format($s['occupied_cells']) }} of {{ number_format($s['total_cells']) }} room-slots</div></div></div>
     <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><div class="label">Classes / week</div><div class="value">{{ number_format($s['classes']) }}</div><div class="hint">{{ $s['sections'] }} sections · {{ $s['contact_hours'] }} h</div></div></div>
-    <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><div class="label">Rooms</div><div class="value">{{ $s['rooms'] }}</div><div class="hint">{{ $s['classrooms'] }} classrooms · {{ $s['labs'] }} labs</div></div></div>
+    <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><div class="label">{{ $scope['department'] ? ($scope['basis'] === 'allocated' ? 'Allocated rooms' : 'Rooms used') : 'Rooms' }}</div><div class="value">{{ $s['rooms'] }}</div><div class="hint">{{ $s['classrooms'] }} classrooms · {{ $s['labs'] }} labs</div></div></div>
     <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><div class="label">Peak time</div><div class="value" style="font-size:1.15rem">{{ $s['peak'] ? Days::short($s['peak']['day']).' · '.$s['peak']['slot'] : '—' }}</div><div class="hint">{{ $s['peak']['slot_range'] ?? '' }} · {{ $s['peak']['pct'] ?? 0 }}% busy</div></div></div>
     <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><div class="label">Quietest time (Sat–Thu)</div><div class="value" style="font-size:1.15rem">{{ $s['low'] ? Days::short($s['low']['day']).' · '.$s['low']['slot'] : '—' }}</div><div class="hint">{{ $s['low']['free'] ?? 0 }} rooms free · {{ $s['low']['pct'] ?? 0 }}% busy</div></div></div>
     <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><div class="label">Data problems</div><div class="value {{ $s['room_clashes'] ? 'text-danger' : 'text-success' }}">{{ $s['room_clashes'] }}</div><div class="hint">room clashes · {{ $s['faculty_clashes'] }} faculty clashes</div></div></div>
@@ -47,34 +72,7 @@
 <div class="row g-3 mb-3">
     {{-- Day × slot heatmap --}}
     <div class="col-12">
-        <div class="card h-100">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-calendar3"></i> When are the rooms busy? (day × time slot, % of rooms in use)</span>
-                <span class="small text-muted d-flex align-items-center gap-2">0% <span class="legend-bar d-inline-block" style="width:120px"></span> {{ $heatmap['max'] }}%</span>
-            </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table heat mb-0">
-                        <thead><tr><th></th>@foreach($slots as $sl)<th>{{ $sl->label }}<br><small class="text-muted fw-normal">{{ $sl->range() }}</small></th>@endforeach</tr></thead>
-                        <tbody>
-                        @foreach($days as $d)
-                            <tr>
-                                <th class="text-start">{{ Days::name($d) }}</th>
-                                @foreach($slots as $sl)
-                                    @php($c = $heatmap['cells'][$d][$sl->id])
-                                    <td class="cell" style="background:{{ Heat::bg($c['pct'], max(1, $heatmap['max'])) }};color:{{ Heat::fg($c['pct'], max(1, $heatmap['max'])) }}"
-                                        data-bs-toggle="tooltip" title="{{ Days::name($d) }} {{ $c['slot_range'] }} — {{ $c['rooms_in_use'] }} rooms in use, {{ $c['free'] }} free ({{ $c['level'] }})">
-                                        {{ $c['pct'] }}%<small>{{ $c['free'] }} free</small>
-                                    </td>
-                                @endforeach
-                            </tr>
-                        @endforeach
-                        </tbody>
-                    </table>
-                </div>
-                <div class="small text-muted mt-2">Darker = more rooms in use. Click a day in the <a href="{{ route('timetable') }}">timetable</a> to see exactly which rooms.</div>
-            </div>
-        </div>
+        @include('analytics._heatmap', ['deptPicker' => true, 'pickerDepartments' => $allDepartments])
     </div>
 
     {{-- slot frequency --}}

@@ -48,6 +48,11 @@
             <div class="hint"><a href="{{ route('analytics') }}#clashes">review in analytics <i class="bi bi-arrow-right"></i></a></div></div>
     </div>
 </div>
+
+<div class="mb-4" id="heat">
+    @include('analytics._heatmap', ['heatmap' => $heat['heatmap'], 'slots' => $heat['slots'], 'days' => $heat['days'], 'scope' => $heat['scope'],
+        'deptPicker' => true, 'pickerDepartments' => \App\Models\Department::orderBy('code')->get(), 'pickerRoute' => route('dashboard')])
+</div>
 @endif
 
 <div class="row g-3">

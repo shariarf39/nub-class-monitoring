@@ -18,7 +18,7 @@ class DashboardController extends Controller
 
         // VC goes straight to the full analytics dashboard
         if ($user->isVc()) {
-            return redirect()->route('analytics');
+            return redirect()->route('analytics', $request->only('department_id'));
         }
 
         $deptIds = $user->managedDepartmentIds();
@@ -41,6 +41,12 @@ class DashboardController extends Controller
             ->orderBy('date')->orderBy('start_time')->limit(10)->get();
 
         $stats = $semester ? $analytics->build($semester) : null;
+
+        // day × slot heatmap: the whole university, or one department measured against its own allocated rooms.
+        // Department heads see their (first) department by default.
+        $heatDept = $request->has('department_id') ? ($request->integer('department_id') ?: null)
+            : (! $user->hasGlobalAccess() ? ($deptIds[0] ?? null) : null);
+        $heat = $stats && $heatDept ? $analytics->build($semester, ['department_id' => $heatDept]) : $stats;
         $deptRows = $stats
             ? $stats['departments']->filter(fn ($r) => in_array($r['department']->id, $deptIds, true))->values()
             : collect();
@@ -61,6 +67,6 @@ class DashboardController extends Controller
                 ])->sortByDesc('classrooms')->values()
             : collect();
 
-        return view('dashboard', compact('user', 'semester', 'departments', 'pendingForMe', 'myBookings', 'stats', 'deptRows', 'classCounts', 'allocSummary'));
+        return view('dashboard', compact('user', 'semester', 'departments', 'pendingForMe', 'myBookings', 'stats', 'heat', 'deptRows', 'classCounts', 'allocSummary'));
     }
 }

@@ -24,6 +24,12 @@
 </div>
 @endif
 
+@if($stats)
+<div class="mb-3">
+    @include('analytics._heatmap', ['heatmap' => $stats['heatmap'], 'slots' => $stats['slots'], 'days' => $stats['days'], 'scope' => $stats['scope']])
+</div>
+@endif
+
 <div class="row g-3">
     <div class="col-lg-9">
         @foreach(Days::ALL as $code => $name)

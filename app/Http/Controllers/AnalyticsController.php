@@ -15,18 +15,33 @@ class AnalyticsController extends Controller
         if (! $semester) {
             return redirect()->route('admin.semesters.create')->with('error', 'Create a semester first.');
         }
-        $filters = ['building' => $request->input('building'), 'type' => $request->input('type')];
+        $filters = $this->filters($request);
         $data = $analytics->build($semester, $filters);
 
-        return view('analytics.index', $data + ['semester' => $semester, 'filters' => $filters]);
+        return view('analytics.index', $data + [
+            'semester' => $semester,
+            'filters' => $filters,
+            'allDepartments' => \App\Models\Department::orderBy('code')->get(),
+            'myDepartmentIds' => $request->user()->managedDepartmentIds(),
+        ]);
     }
 
-    public function export(string $type, AnalyticsService $analytics): StreamedResponse
+    private function filters(Request $request): array
+    {
+        return [
+            'building' => $request->input('building'),
+            'type' => $request->input('type'),
+            'department_id' => $request->integer('department_id') ?: null,
+        ];
+    }
+
+    public function export(Request $request, string $type, AnalyticsService $analytics): StreamedResponse
     {
         $semester = Semester::current();
         abort_unless($semester, 404);
-        $data = $analytics->build($semester);
-        $name = str($semester->name)->slug().'-'.$type.'.csv';
+        $filters = $this->filters($request);
+        $data = $analytics->build($semester, $filters);
+        $name = str($semester->name)->slug().($data['scope']['department'] ? '-'.str($data['scope']['department']->code)->slug() : '').'-'.$type.'.csv';
 
         return response()->streamDownload(function () use ($type, $data) {
             $out = fopen('php://output', 'w');

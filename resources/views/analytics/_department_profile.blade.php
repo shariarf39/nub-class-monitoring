@@ -88,9 +88,15 @@
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <span class="d-flex align-items-center gap-2"><i class="bi bi-bullseye text-primary"></i> Department detail: {!! $fd->badge() !!} <span class="fw-normal">{{ $fd->name }}</span></span>
             <div class="dept-picker d-print-none">
-                @foreach($active as $r)
-                    <a href="{{ request()->fullUrlWithQuery(['focus' => $r['department']->id]) }}#focus" class="{{ $r['department']->id === $fd->id ? 'active' : '' }}">{{ $r['department']->code }}</a>
-                @endforeach
+                @if($scope['department'] ?? null)
+                    @foreach($allDepartments as $pd)
+                        <a href="{{ request()->fullUrlWithQuery(['department_id' => $pd->id, 'focus' => null]) }}#focus" class="{{ $pd->id === $fd->id ? 'active' : '' }}">{{ $pd->code }}</a>
+                    @endforeach
+                @else
+                    @foreach($active as $r)
+                        <a href="{{ request()->fullUrlWithQuery(['focus' => $r['department']->id]) }}#focus" class="{{ $r['department']->id === $fd->id ? 'active' : '' }}">{{ $r['department']->code }}</a>
+                    @endforeach
+                @endif
             </div>
         </div>
         <div class="card-body">
