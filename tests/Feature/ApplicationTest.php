@@ -36,7 +36,10 @@ class ApplicationTest extends TestCase
         $cse = Department::where('code', 'CSE')->first();
         $ecse = Department::where('code', 'ECSE')->first();
         $this->assertSame(418, ClassSchedule::where('department_id', $cse->id)->count());
-        $this->assertSame(240, ClassSchedule::where('department_id', $ecse->id)->count());
+        $this->assertSame(251, ClassSchedule::where('department_id', $ecse->id)->count());
+        // nothing is taught in the Friday Jumu'ah break: merged cells across it are split in two
+        $this->assertSame(0, ClassSchedule::where('day', 'FRI')->where('start_time', '<', '14:10:00')->where('end_time', '>', '13:00:00')->count());
+        $this->assertSame(13, ClassSchedule::where('department_id', $ecse->id)->where('start_time', '14:10:00')->where('end_time', '15:00:00')->where('week_pattern', 'all')->count());
         // every routine from the zip is loaded
         foreach (['EEE' => 74, 'EEEE' => 261, 'CE' => 83, 'ME' => 87, 'LLB' => 158, 'LLM' => 7, 'ELL' => 258, 'BANGLA' => 94, 'BPH' => 124] as $code => $n) {
             $this->assertSame($n, ClassSchedule::whereHas('department', fn ($q) => $q->where('code', $code))->count(), $code);

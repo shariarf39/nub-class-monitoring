@@ -33,7 +33,7 @@ The seeder loads the real data in `database/seeders/data/`:
 
 * `rooms.xlsx`: 103 classrooms in TB / MB / Basement, with the Day and Evening department allocation for Fall 2026, plus 44 labs.
 * `cse_fall2026.xlsx`: the CSE day routine (418 classes, Sat–Thu).
-* `ecse_fall2026.xlsx`: the ECSE weekend routine (240 classes, Friday, including odd/even-week labs). The original file had a *Faculty Information* sheet with contact details; it was removed, because only the routine sheet is needed.
+* `ecse_fall2026.xlsx`: the ECSE weekend routine (251 classes, Friday, including odd/even-week labs). A merged cell that runs across the Jumu'ah break (12:10–1:00 and 2:10–3:00 sit side by side in the sheet) is split into two classes, so nothing is shown in the 1:00–2:10 break. The original file had a *Faculty Information* sheet with contact details; it was removed, because only the routine sheet is needed.
 * `*_fall2026.csv`: the other routines from the routine zip. They were PDFs and one image, converted to the flat upload format:
 
 | Department | Classes |
@@ -50,7 +50,7 @@ The seeder loads the real data in `database/seeders/data/`:
 
 * `eeee_saturday_labs.json`: the EEE evening Saturday labs. They run on listed dates only, so they are stored as 39 approved bookings rather than weekly classes.
 
-In total, 1,804 weekly classes are loaded.
+In total, 1,815 weekly classes are loaded.
 
 Online classes in the routines have no room, so they are not stored.
 

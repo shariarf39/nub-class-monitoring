@@ -425,27 +425,37 @@ class RoutineImporter
                     $this->skip("{$sheet}!".Coordinate::stringFromColumnIndex($c)."$r: could not read \"".str_replace("\n", ' ', $text).'".');
                     continue;
                 }
-                [$start, $end] = $periods[$c];
+                // a merged cell covers several periods; split it where the periods are not back to back
+                // (e.g. 12:10-1:00 and 2:10-3:00 sit side by side with the Jumu'ah break between them)
+                $runs = [[$periods[$c][0], $periods[$c][1]]];
                 if (isset($grid['merge']["$r:$c"])) {
                     $rightCol = $grid['merge']["$r:$c"][3];
                     foreach ($periodCols as $j => $c2) {
                         if ($j > $i && $c2 <= $rightCol) {
-                            $end = $periods[$c2][1];
+                            [$ps, $pe] = $periods[$c2];
+                            $last = count($runs) - 1;
+                            if (Time::toMinutes($ps) - Time::toMinutes($runs[$last][1]) > 10) {
+                                $runs[] = [$ps, $pe];
+                            } else {
+                                $runs[$last][1] = $pe;
+                            }
                         }
                     }
                 }
-                $entries[] = [
-                    'ref' => "{$sheet}!".Coordinate::stringFromColumnIndex($c).$r,
-                    'day' => $day,
-                    'start' => $start,
-                    'end' => $end,
-                    'room' => $roomLabel,
-                    'is_lab' => $room['is_lab'] || $week !== 'all',
-                    'course' => $parsed['course'],
-                    'section' => $parsed['section'],
-                    'faculty' => $parsed['faculty'],
-                    'week' => $week,
-                ];
+                foreach ($runs as [$start, $end]) {
+                    $entries[] = [
+                        'ref' => "{$sheet}!".Coordinate::stringFromColumnIndex($c).$r,
+                        'day' => $day,
+                        'start' => $start,
+                        'end' => $end,
+                        'room' => $roomLabel,
+                        'is_lab' => $room['is_lab'] || $week !== 'all',
+                        'course' => $parsed['course'],
+                        'section' => $parsed['section'],
+                        'faculty' => $parsed['faculty'],
+                        'week' => $week,
+                    ];
+                }
             }
         }
 
