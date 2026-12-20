@@ -1,0 +1,232 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ClassSchedule;
+use App\Models\Department;
+use App\Models\Room;
+use App\Models\Semester;
+use App\Models\TimeSlot;
+use App\Services\AvailabilityService;
+use App\Support\Days;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+
+/**
+ * Routine viewer: the same routine seen by department, section (batch), teacher, room, course or day.
+ */
+class RoutineController extends Controller
+{
+    public const VIEWS = [
+        'department' => ['Department', 'building'],
+        'section' => ['Section / batch', 'people'],
+        'faculty' => ['Teacher', 'person-badge'],
+        'room' => ['Room', 'door-open'],
+        'course' => ['Course', 'journal-bookmark'],
+        'day' => ['Day', 'calendar-day'],
+    ];
+
+    public function __construct(private AvailabilityService $availability) {}
+
+    public function index(Request $request)
+    {
+        $semester = Semester::current();
+        $state = $this->state($request);
+        $classes = $semester ? $this->classes($semester, $state) : collect();
+        $slots = TimeSlot::ordered();
+
+        $deptClasses = $semester && $state['department']
+            ? ClassSchedule::where('semester_id', $semester->id)->where('department_id', $state['department']->id)
+            : null;
+
+        return view('routine.index', [
+            'semester' => $semester,
+            'state' => $state,
+            'views' => self::VIEWS,
+            'classes' => $classes,
+            'slots' => $slots,
+            'grid' => $this->grid($classes, $slots, $state['view'] === 'day' ? [$state['day']] : Days::codes()),
+            'summary' => $this->summary($classes),
+            'departments' => Department::orderBy('code')->get(),
+            'rooms' => Room::where('is_active', true)->orderByRaw("FIELD(building,'MB','TB','BASEMENT')")->orderBy('number')->get(),
+            'sections' => $deptClasses ? (clone $deptClasses)->whereNotNull('section')->where('section', '!=', '')->distinct()->orderBy('section')->pluck('section')->sort(SORT_NATURAL | SORT_FLAG_CASE)->values() : collect(),
+            'faculties' => $deptClasses ? (clone $deptClasses)->whereNotNull('faculty')->where('faculty', '!=', '')->distinct()->orderBy('faculty')->pluck('faculty')->sort(SORT_NATURAL | SORT_FLAG_CASE)->values() : collect(),
+            'courses' => $deptClasses ? (clone $deptClasses)->distinct()->orderBy('course_code')->pluck('course_code')->sort(SORT_NATURAL | SORT_FLAG_CASE)->values() : collect(),
+            'title' => $this->title($state),
+        ]);
+    }
+
+    public function export(Request $request)
+    {
+        $semester = Semester::current();
+        abort_unless($semester, 404);
+        $state = $this->state($request);
+        $classes = $this->classes($semester, $state);
+        $slots = TimeSlot::ordered();
+        $days = $state['view'] === 'day' ? [$state['day']] : Days::codes();
+        $grid = $this->grid($classes, $slots, $days);
+        $title = $this->title($state).' — '.$semester->name;
+
+        $book = new Spreadsheet();
+        $sh = $book->getActiveSheet()->setTitle('Weekly grid');
+        $sh->setCellValue('A1', $title)->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+        $sh->setCellValue('A2', 'Northern University Bangladesh · exported '.now()->format('d M Y H:i'));
+        $sh->setCellValue('A4', 'Day');
+        foreach ($slots->values() as $i => $s) {
+            $col = $i + 2;
+            $sh->setCellValue([$col, 4], $s->label."\n".$s->range());
+            $sh->getColumnDimensionByColumn($col)->setWidth(24);
+        }
+        $sh->getColumnDimension('A')->setWidth(13);
+        $row = 5;
+        foreach ($days as $day) {
+            if (empty($grid[$day]) && $state['view'] !== 'day') {
+                continue;
+            }
+            $sh->setCellValue([1, $row], Days::name($day));
+            foreach ($slots->values() as $i => $s) {
+                $items = $grid[$day][$s->id] ?? [];
+                $sh->setCellValue([$i + 2, $row], collect($items)->map(fn ($c) => $this->line($c, $state['view']))->join("\n"));
+                if (count($items) === 1) {
+                    $hex = ltrim($items[0]->department->color, '#');
+                    $sh->getStyle([$i + 2, $row])->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($hex);
+                    $sh->getStyle([$i + 2, $row])->getFont()->getColor()->setRGB(ltrim(Department::contrastFor('#'.$hex), '#'));
+                }
+            }
+            $row++;
+        }
+        $last = $row - 1;
+        $lastCol = Coordinate::stringFromColumnIndex($slots->count() + 1);
+        $range = 'A4:'.$lastCol.max(4, $last);
+        $sh->getStyle($range)->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP);
+        $sh->getStyle($range)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('CBD5E1');
+        $sh->getStyle('A4:'.$lastCol.'4')->getFont()->setBold(true);
+        $sh->getStyle('A5:A'.max(5, $last))->getFont()->setBold(true);
+
+        $list = $book->createSheet()->setTitle('List');
+        $list->fromArray(['Day', 'Start', 'End', 'Course', 'Section', 'Faculty', 'Room', 'Department', 'Type', 'Weeks'], null, 'A1');
+        $r = 2;
+        foreach ($classes as $c) {
+            $list->fromArray([Days::name($c->day), substr($c->start_time, 0, 5), substr($c->end_time, 0, 5), $c->course_code, $c->section, $c->faculty,
+                $c->room?->label(), $c->department->code, $c->class_type, $c->week_pattern], null, 'A'.$r++);
+        }
+        $list->getStyle('A1:J1')->getFont()->setBold(true);
+        foreach (range('A', 'J') as $col) {
+            $list->getColumnDimension($col)->setAutoSize(true);
+        }
+        $list->setAutoFilter('A1:J'.max(1, $r - 1));
+        $list->freezePane('A2');
+
+        $file = str($title)->slug().'.xlsx';
+        return response()->streamDownload(fn () => (new Xlsx($book))->save('php://output'), $file, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    // ------------------------------------------------------------------
+
+    private function state(Request $request): array
+    {
+        $user = $request->user();
+        $view = array_key_exists($request->input('view'), self::VIEWS) ? $request->input('view') : 'department';
+        $deptId = $request->integer('department_id') ?: ($user->managedDepartmentIds()[0] ?? Department::orderBy('code')->value('id'));
+
+        return [
+            'view' => $view,
+            'department' => Department::find($deptId),
+            'section' => strtoupper(trim((string) $request->input('section'))) ?: null,
+            'faculty' => strtoupper(trim((string) $request->input('faculty'))) ?: null,
+            'course' => strtoupper(trim((string) $request->input('course'))) ?: null,
+            'room' => $request->integer('room_id') ? Room::find($request->integer('room_id')) : null,
+            'day' => Days::parse($request->input('day')) ?? Days::fromDate(today()),
+            'layout' => $request->input('layout') === 'list' ? 'list' : 'grid',
+            'all_departments' => $request->boolean('all_departments'),
+        ];
+    }
+
+    private function classes(Semester $semester, array $st): Collection
+    {
+        $q = ClassSchedule::with(['department', 'room'])->where('semester_id', $semester->id);
+        $dept = $st['department']?->id;
+
+        match ($st['view']) {
+            'department' => $q->where('department_id', $dept),
+            'section' => $q->where('department_id', $dept)->where('section', $st['section'] ?? '__none__'),
+            'faculty' => $q->where('department_id', $dept)->where('faculty', $st['faculty'] ?? '__none__'),
+            'course' => $q->when(! $st['all_departments'], fn ($q) => $q->where('department_id', $dept))->where('course_code', $st['course'] ?? '__none__'),
+            'room' => $q->where('room_id', $st['room']?->id ?? 0),
+            'day' => $q->where('day', $st['day'])->when(! $st['all_departments'], fn ($q) => $q->where('department_id', $dept)),
+        };
+
+        return $q->get()->sortBy(fn ($c) => Days::order($c->day).$c->start_time.$c->room?->code)->values();
+    }
+
+    /** day => slot_id => [classes] */
+    private function grid(Collection $classes, Collection $slots, array $days): array
+    {
+        $grid = array_fill_keys($days, []);
+        foreach ($classes as $c) {
+            if (! array_key_exists($c->day, $grid)) {
+                continue;
+            }
+            foreach ($slots as $s) {
+                if ($this->availability->occupies($c->startMinutes(), $c->endMinutes(), $s)) {
+                    $grid[$c->day][$s->id][] = $c;
+                }
+            }
+        }
+        return $grid;
+    }
+
+    private function summary(Collection $classes): array
+    {
+        return [
+            'classes' => $classes->count(),
+            'hours' => round($classes->sum(fn ($c) => $c->durationMinutes() * ($c->week_pattern === 'all' ? 1 : .5)) / 60, 1),
+            'days' => $classes->pluck('day')->unique()->count(),
+            'rooms' => $classes->pluck('room_id')->unique()->count(),
+            'faculty' => $classes->pluck('faculty')->filter()->unique()->count(),
+            'sections' => $classes->map(fn ($c) => $c->course_code.'|'.$c->section)->unique()->count(),
+            'labs' => $classes->where('class_type', 'lab')->count(),
+            'first' => $classes->min('start_time'),
+            'last' => $classes->max('end_time'),
+        ];
+    }
+
+    private function title(array $st): string
+    {
+        $d = $st['department']?->code;
+        return match ($st['view']) {
+            'department' => "{$d} routine",
+            'section' => "{$d} section ".($st['section'] ?? '—').' routine',
+            'faculty' => "{$d} teacher ".($st['faculty'] ?? '—').' routine',
+            'course' => ($st['course'] ?? 'Course').' routine',
+            'room' => 'Room '.($st['room']?->label() ?? '—').' routine',
+            'day' => Days::name($st['day']).' routine'.($st['all_departments'] ? ' (all departments)' : " ({$d})"),
+        };
+    }
+
+    private function line(ClassSchedule $c, string $view): string
+    {
+        $parts = [$c->course_code.($c->section ? " ({$c->section})" : '')];
+        if ($view !== 'faculty' && $c->faculty) {
+            $parts[] = $c->faculty;
+        }
+        if ($view !== 'room') {
+            $parts[] = $c->room?->label();
+        }
+        if (in_array($view, ['room', 'course', 'day'], true)) {
+            $parts[] = $c->department->code;
+        }
+        if ($c->week_pattern !== 'all') {
+            $parts[] = $c->week_pattern;
+        }
+        return implode(' · ', array_filter($parts));
+    }
+}

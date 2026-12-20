@@ -1,0 +1,20 @@
+# Serve the app from the project folder (http://localhost/My_Project/Class_Monitoring)
+# without "/public" in the URL. Every request is routed into public/, so files in the
+# project root (.env, vendor, storage, routine files …) are never served directly.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # pass the Authorization header through
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    RewriteRule ^$ public/ [L]
+    RewriteCond %{REQUEST_URI} !/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# extra safety if mod_rewrite is ever disabled
+<FilesMatch "^\.|\.(env|log|sql|zip|xlsx|json|lock|md)$">
+    Require all denied
+</FilesMatch>
+Options -Indexes

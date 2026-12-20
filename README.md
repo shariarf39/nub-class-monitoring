@@ -1,0 +1,206 @@
+# NUB Class & Room Monitoring System
+
+A Laravel 12 app for Northern University Bangladesh. It records every department's class routine room by room, shows which rooms are free at any time, handles room bookings with approval, and gives the VC an analytics dashboard on how rooms are used.
+
+No Node/npm build step is needed. The UI uses Bootstrap 5, Bootstrap Icons, the Inter font and Chart.js from a CDN. It has a responsive sidebar with collapsible groups that remember which ones you left open:
+
+* Routine
+* Exams & teachers
+* Rooms
+* Bookings
+* Administration
+
+On phones the sidebar becomes a slide-in menu.
+
+## Setup (XAMPP)
+
+```bash
+composer install
+cp .env.example .env        # then set DB_DATABASE=class_monitoring, DB_USERNAME=root
+php artisan key:generate
+# create the MySQL database "class_monitoring" (utf8mb4) in phpMyAdmin
+php artisan migrate:fresh --seed
+```
+
+Open **http://localhost/My_Project/Class_Monitoring** (Apache from XAMPP). There is no `/public` in the address:
+
+* the `.htaccess` in the project folder sends every request to `public/`, and
+* it blocks direct access to `.env`, `vendor/`, the data files and other private files.
+
+`APP_URL` in `.env` must match that address. `php artisan serve` (http://localhost:8000) still works for development.
+
+The seeder loads the real data in `database/seeders/data/`:
+
+* `rooms.xlsx`: 103 classrooms in TB / MB / Basement, with the Day and Evening department allocation for Fall 2026, plus 44 labs.
+* `cse_fall2026.xlsx`: the CSE day routine (418 classes, Sat–Thu).
+* `ecse_fall2026.xlsx`: the ECSE weekend routine (240 classes, Friday, including odd/even-week labs). The original file had a *Faculty Information* sheet with contact details; it was removed, because only the routine sheet is needed.
+* `*_fall2026.csv`: the other routines from the routine zip. They were PDFs and one image, converted to the flat upload format:
+
+| Department | Classes |
+|---|---|
+| EEE | 74 |
+| EEEE | 261 |
+| CE | 83 |
+| ME | 87 |
+| LLB | 158 |
+| LLM | 7 |
+| ELL | 258 |
+| BANGLA | 94 |
+| BPH | 124 |
+
+* `eeee_saturday_labs.json`: the EEE evening Saturday labs. They run on listed dates only, so they are stored as 39 approved bookings rather than weekly classes.
+
+In total, 1,804 weekly classes are loaded.
+
+Online classes in the routines have no room, so they are not stored.
+
+The routines name five rooms that are not in the room list (`SB011`, `SB015`, `SB017`, `SB018` and `106 (MB)`). They were created automatically and need their capacity set in *Admin → Rooms*.
+
+The remaining room clashes reported in Analytics come from the routines themselves:
+
+* CE and ME diploma classes listed in the same room at the same time.
+* Two Bangla classes in room 318 (TB) on Wednesday.
+
+## Accounts created by the seeder (password: `password`, change it after the first login)
+
+| Role | Email | Can do |
+|---|---|---|
+| Super Admin | admin@nub.ac.bd | Everything: users, departments and colours, time slots, semesters, rooms |
+| ACAD | acad@nub.ac.bd | Routines of every department, semesters, rooms and allocation, approve department bookings, book rooms for a department |
+| Vice Chancellor | vc@nub.ac.bd | The full analytics dashboard (read-only) |
+| Department Head / Coordinator | cse@, eee@, textile@, ceme@, bba@, law@, ell@, bangla@, pharmacy@, institute@ (all @nub.ac.bd) | Their own departments' routine (manual entry and bulk upload), book rooms, approve ACAD bookings made for them |
+
+**Nothing is public.** Every page, including Find Free Room, Timetable and the reports, requires signing in. Opening any address without a session goes to the sign-in page.
+
+## Features
+
+* **Classroom allocation** (*Room allocation* in the menu, and a summary on the dashboard): for each department, the number of classrooms it holds (day and evening), its labs and seats, and the list of its rooms by building.
+* **Add classes** (many at once): a spreadsheet-like grid that shares one semester and department.
+  * Pick a slot to fill the start and end times.
+  * The room list marks each room ✓ free or ✗ busy (with which class) for that row's time, and lists the department's own rooms first.
+  * Every row is checked live: a taken room blocks saving, and a busy teacher or section shows a warning. Rows are also checked against each other.
+  * Rows can be duplicated, removed, or pasted straight from Excel or Google Sheets. Pasted rows accept *Slot 3*, *1:00 PM*, *401 MB* and similar.
+  * All rows are saved together or none are.
+* **Routine viewer**: one routine seen six ways, each as a weekly grid (days × slots) or a list, with print and Excel export (grid and list sheets):
+  * by department;
+  * by section or batch (the students' routine);
+  * by teacher;
+  * by room;
+  * by course (optionally across all departments);
+  * by day.
+* **Live now**: the classes running at this moment with their progress, what starts next, free rooms by building, and today's cancellations and bookings. It refreshes every minute, and any date and time can be inspected.
+* **Exam routine** (*Exams & teachers → Exam routine*): mid-term, final, class-test, lab and make-up exams by date, time and room.
+  * *Add exams* is a multi-row form: date, start and end, course, title, section, room, students, invigilators. Duplicate a row to seat one course in several rooms.
+  * Checks when saving:
+    * a room cannot hold two different exams at once, or an exam during an approved booking;
+    * a section cannot sit two exams at once;
+    * a regular class in the room blocks the exam, unless *cancel regular classes* is ticked, which cancels those classes for that date (reason: exam).
+  * Warnings: an invigilator on duty in two rooms at once, and more students than the room seats.
+  * The list is grouped by date, with filters (exam type, department, date range, section, course or invigilator), an issue panel, Excel export and print.
+  * An exam occupies its room for that date. Find free room, the timetable (amber chip), Live now and bookings all respect it.
+  * Department heads manage their own department's exams; ACAD and the super admin manage all; everyone signed in can view.
+* **Teacher-wise load** (*Exams & teachers → Teacher load*): one row per teacher, using the initials in the routine within each department. It shows:
+  * contact hours a week (odd/even-week labs count as half; a class shared as `TAS/MLK` counts for both teachers);
+  * classes, theory and lab, courses and sections;
+  * hours on each day (Sat → Fri) as a heat strip, and the busiest day;
+  * the longest back-to-back run (gaps of 15 minutes or less);
+  * evening classes, teaching clashes, exam invigilation duties and cancelled classes.
+
+  Each teacher gets a load band: **Overload** above the maximum hours (default 18), **High** above 80% of it, **Normal**, or **Light** below the minimum (default 6). Both limits can be changed on the page. The list can be filtered by department, teacher or course and band, and sorted by any column. Clicking a teacher opens their weekly routine. It exports to CSV.
+* **Class cancellations** (*Cancelled classes* in the menu; also the ✕ on a class in the timetable for a date, or the calendar-✕ button in the class schedule):
+  * ACAD can cancel any department's classes. A department head or coordinator can cancel only their own department's classes.
+  * Choose a date, tick the classes and give a reason (faculty leave, holiday, exam, event, rescheduled, other). ACAD can choose *All departments* to cancel a whole day, for example a holiday.
+  * On that date only, the class disappears from the room and the slot shows as **free**. The room can then be found in *Find free room* and booked. On every other date the class runs as usual.
+  * *Restore* puts the class back. Restoring is refused if the room has been booked for that time in the meantime.
+* **Find a free room** for a date or a weekday and a slot or custom time, filtered by building (TB / MB / Basement), room type and seats. When you search by date, approved bookings and the odd/even teaching week are taken into account.
+* **Timetable**: a grid of rooms × time slots for each day. Classes are colour-coded by department, bookings are dark, and free cells are striped green.
+* **Free-slot report**: for each slot of a day, the list of free rooms. It can be printed or saved as PDF.
+* **Room page**: one room's weekly routine, its utilisation, its allocation and its upcoming bookings.
+* **Department report**: a department's routine by day, its rank, its score and its allocated rooms.
+* **Analytics (VC dashboard)**:
+  * a day × slot heatmap
+  * how often each slot is used (High / Medium / Low / Idle)
+  * classes in session per hour
+  * utilisation per day
+  * a department performance ranking
+  * a department × slot table
+  * building utilisation
+  * the most and least used rooms
+  * room and faculty clashes
+  * booking statistics
+
+  Everything can be exported to CSV.
+* **Semesters**: Spring, Summer and Fall. You can create a new semester and copy the room allocation from an earlier one, and you can switch between semesters from the navigation bar.
+* **Routine entry**:
+  * manual entry, which warns about room clashes
+  * bulk upload of `.xlsx` / `.csv` in three layouts:
+    1. CSE-style grid: day blocks, then Course / Section / Faculty for each slot.
+    2. ECSE-style period grid: cells like `CSE 4351-9B #FZA`. Merged cells become longer classes, and Odd/Even rows become odd/even-week labs.
+    3. Flat list (*Routine → Bulk upload → Download template*).
+
+  Each upload shows a report of anything it skipped and any clash it found, and it can be rolled back.
+* **Bookings**:
+  * A department requests a free room; ACAD approves it.
+  * ACAD books a room for a department; the department approves it.
+  * Requests are handled first come, first served. A later request cannot be approved while an earlier overlapping request is still waiting, and approving one request rejects the others that overlap it.
+  * A booking cannot overlap a scheduled class or an approved booking.
+
+### What the analytics show
+
+* University utilisation, peak and quietest times, a day × slot heatmap, an hourly profile and utilisation by day and by building.
+* Department ranking (score, use of own rooms, clashes) and a department × slot heatmap. Each department's highest slot is marked ▲ and its lowest used slot ▼.
+* **Department slot frequency** table, one row per department:
+  * its highest and lowest slot (with class counts) and its unused slots;
+  * its busiest and quietest day;
+  * its morning / afternoon / evening split;
+  * its lab share, average class length and classes per day;
+  * its number of cancellations.
+* **Department detail** (pick a department): its own day × slot heatmap, the faculty with the most classes and the rooms it uses most.
+* **Cancellations**: counts by reason, by department (with a cancellation rate) and by slot.
+* The most and least used rooms, room and faculty clashes, and booking statistics.
+
+### How the analytics are calculated
+
+* A **room-slot** is one room in one standard slot on one day. The slots are set in *Admin → Time slots*. A class counts in a slot when it covers at least 15 minutes of it. Odd/even-week labs count as half.
+* **Department score** = 60% × *use of own rooms* + 25% × *share of its classes held in its own rooms* + 15% × *share of its classes with no clash*.
+* **Use of own rooms** is the share of the slots in the department's allocated rooms, within its shift, in which the department holds a class. The day shift is Sat–Thu day slots. The evening shift is Sat–Thu evening slots plus all of Friday.
+
+## Adding or replacing a routine
+
+A department can enter its routine in the Excel template, or upload an Excel file in the CSE grid or ECSE period layout. Ticking *replace* swaps out the department's previous routine for that semester.
+
+## Tests
+
+```bash
+php artisan test   # uses the MySQL database "class_monitoring_test"
+```
+
+The 29 feature tests cover:
+
+* the login-only access rules, and every role's pages;
+* importing the real routines and rolling an upload back;
+* clash checks for single and multi-row class entry;
+* the booking workflow (FCFS, ACAD ↔ department approval);
+* cancellations freeing a room for one date;
+* the routine viewer and its exports;
+* the exam routine (room blocking, auto-cancelling classes, permissions);
+* the teacher load report.
+
+## Project layout
+
+| Path | What it holds |
+|---|---|
+| `app/Services/AvailabilityService.php` | Which rooms are free or busy on a weekday or date: classes, cancellations, bookings, exams |
+| `app/Services/AnalyticsService.php` | All analytics numbers (utilisation, frequency, rankings, cancellations) |
+| `app/Services/BookingService.php` | Booking rules: FCFS, approvals, conflict checks |
+| `app/Services/RoutineImporter.php` | Excel/CSV routine import (grid, period and flat layouts) |
+| `app/Services/ConflictChecker.php` | Room, teacher and section clash checks for class entry |
+| `app/Http/Controllers/` | One controller per area: routine, schedules, exams, faculty load, cancellations, bookings, reports, analytics, admin |
+| `resources/views/` | Blade views; `layouts/app.blade.php` holds the sidebar layout |
+| `public/css/app.css` | The theme (no build step) |
+| `database/seeders/data/` | The Fall 2026 rooms and routines that the seeder loads |
+
+## Security notes
+
+* Every seeded account uses the password `password`. Change them, or create real accounts and delete the demo ones, before using this anywhere other than a local machine.
+* `.env` is not committed; copy `.env.example` and set your own database credentials and `APP_KEY`.

@@ -1,0 +1,265 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Booking;
+use App\Models\Department;
+use App\Models\Room;
+use App\Models\RoomAllocation;
+use App\Models\Semester;
+use App\Models\TimeSlot;
+use App\Models\User;
+use App\Services\RoutineImporter;
+use App\Support\RoomCode;
+use Illuminate\Database\Seeder;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+
+class DatabaseSeeder extends Seeder
+{
+    /** code => [name, shift, colour] */
+    private const DEPARTMENTS = [
+        'CSE' => ['Computer Science & Engineering', 'day', '#2563eb'],
+        'ECSE' => ['Computer Science & Engineering (Evening/Weekend)', 'evening', '#60a5fa'],
+        'EEE' => ['Electrical & Electronic Engineering', 'day', '#dc2626'],
+        'EEEE' => ['Electrical & Electronic Engineering (Evening)', 'evening', '#f87171'],
+        'BTX' => ['Textile Engineering', 'day', '#16a34a'],
+        'EBTX' => ['Textile Engineering (Evening)', 'evening', '#86efac'],
+        'CE' => ['Civil Engineering', 'day', '#ea580c'],
+        'ME' => ['Mechanical Engineering', 'day', '#92400e'],
+        'CEME' => ['Civil & Mechanical Engineering (Evening)', 'evening', '#f59e0b'],
+        'BBA' => ['Business Administration', 'day', '#7c3aed'],
+        'LLB' => ['Law (LLB)', 'day', '#0f766e'],
+        'LLM' => ['Law (LLM)', 'evening', '#2dd4bf'],
+        'ELL' => ['English Language & Literature', 'day', '#db2777'],
+        'BANGLA' => ['Bangla', 'day', '#65a30d'],
+        'BPH' => ['Pharmacy (B.Pharm)', 'day', '#0891b2'],
+        'MPHARM' => ['Pharmacy (M.Pharm)', 'evening', '#67e8f9'],
+        'INSTITUTE' => ['Institute / Diploma', 'day', '#475569'],
+    ];
+
+    /** spellings used in the room sheet → department code */
+    private const ALIASES = [
+        'CSE' => 'CSE', 'ECSE' => 'ECSE', 'EEE' => 'EEE', 'EEEE' => 'EEEE', 'BTX' => 'BTX', 'EBTX' => 'EBTX',
+        'CE' => 'CE', 'ME' => 'ME', 'CE & ME' => 'CEME', 'ME & CE' => 'CEME', 'BBA' => 'BBA', 'LLB' => 'LLB',
+        'LLM' => 'LLM', 'ELL' => 'ELL', 'BANGLA' => 'BANGLA', 'B. PH' => 'BPH', 'B.PH' => 'BPH',
+        'M.PHARM' => 'MPHARM', 'INSTITUTE' => 'INSTITUTE', 'DIPLOMA' => 'INSTITUTE', 'BBA/CSE' => 'BBA',
+    ];
+
+    /** lab sheet group → [day owner, evening user] */
+    private const LAB_GROUPS = [
+        'CSE' => ['CSE', 'ECSE'], 'BBA' => ['BBA', null], 'EEE' => ['EEE', 'EEEE'],
+        'CE & ME' => ['CEME', 'CEME'], 'TEXTILE' => ['BTX', 'EBTX'], 'PHARMACY' => ['BPH', 'MPHARM'],
+    ];
+
+    public function run(): void
+    {
+        $depts = [];
+        foreach (self::DEPARTMENTS as $code => [$name, $shift, $color]) {
+            $depts[$code] = Department::updateOrCreate(['code' => $code], compact('name', 'shift', 'color'));
+        }
+
+        $this->seedTimeSlots();
+
+        $semester = Semester::updateOrCreate(['term' => 'Fall', 'year' => 2026], [
+            'name' => 'Fall 2026',
+            'start_date' => '2026-09-12',
+            'end_date' => '2026-12-31',
+            'notes' => 'Week 1 = 12–18 Sep 2026 (odd week).',
+        ]);
+        $semester->activate();
+
+        $this->seedRooms($semester, $depts);
+        $this->seedUsers($depts);
+        $this->seedRoutines($semester, $depts);
+    }
+
+    private function seedTimeSlots(): void
+    {
+        if (TimeSlot::exists()) {
+            return;
+        }
+        $slots = [
+            ['Slot 1', '08:00', '09:20', 'day'],
+            ['Slot 2', '09:30', '10:50', 'day'],
+            ['Slot 3', '11:00', '12:20', 'day'],
+            ['Slot 4', '13:00', '14:20', 'day'],
+            ['Slot 5', '14:30', '15:50', 'day'],
+            ['Slot 6', '16:00', '17:20', 'day'],
+            ['Evening 1', '17:30', '18:50', 'evening'],
+            ['Evening 2', '19:00', '20:20', 'evening'],
+            ['Evening 3', '20:30', '21:30', 'evening'],
+        ];
+        foreach ($slots as $i => [$label, $s, $e, $shift]) {
+            TimeSlot::create(['label' => $label, 'start_time' => $s, 'end_time' => $e, 'shift' => $shift, 'sort' => $i + 1]);
+        }
+    }
+
+    private function dept(array $depts, ?string $label): ?Department
+    {
+        $key = strtoupper(trim((string) $label));
+        $code = self::ALIASES[$key] ?? null;
+        return $code ? $depts[$code] : null;
+    }
+
+    private function seedRooms(Semester $semester, array $depts): void
+    {
+        $path = database_path('seeders/data/rooms.xlsx');
+        if (! is_file($path)) {
+            $this->command?->warn('rooms.xlsx not found — skipping rooms.');
+            return;
+        }
+        $book = IOFactory::load($path);
+
+        // classrooms + day/evening allocation
+        $sheet = $book->getSheetByName('All Day_Fall-26');
+        $rows = $sheet->toArray(null, true, false, false);
+        $count = 0;
+        foreach ($rows as $row) {
+            [$label, $capacity, $day, $evening] = array_pad($row, 4, null);
+            $p = RoomCode::parse((string) $label);
+            if (! $p || ! is_numeric($capacity)) {
+                continue;
+            }
+            $room = Room::updateOrCreate(
+                ['building' => $p['building'], 'number' => $p['number']],
+                ['capacity' => (int) $capacity, 'type' => 'classroom', 'is_active' => true]
+            );
+            $count++;
+            foreach (['day' => $day, 'evening' => $evening] as $shift => $value) {
+                $d = $this->dept($depts, $value);
+                RoomAllocation::updateOrCreate(
+                    ['semester_id' => $semester->id, 'room_id' => $room->id, 'shift' => $shift],
+                    ['department_id' => $d?->id, 'note' => $d ? null : (trim((string) $value) ?: null)]
+                );
+            }
+        }
+
+        // labs
+        $sheet = $book->getSheetByName('Lab Room Info');
+        $group = null;
+        $labs = 0;
+        foreach ($sheet->toArray(null, true, false, false) as $row) {
+            [$a, $b, $c] = array_pad($row, 3, null);
+            $key = strtoupper(trim((string) $a));
+            if (isset(self::LAB_GROUPS[$key])) {
+                $group = self::LAB_GROUPS[$key];
+                continue;
+            }
+            if (! $group || ! is_numeric($a) || ! $b) {
+                continue;
+            }
+            $p = RoomCode::parse((string) $b);
+            if (! $p) {
+                continue;
+            }
+            $owner = $depts[$group[0]];
+            $room = Room::firstOrNew(['building' => $p['building'], 'number' => $p['number']]);
+            if (! $room->exists) {
+                $room->fill(['type' => 'lab', 'capacity' => 40, 'is_active' => true]);
+                $room->owner_department_id = $owner->id;
+                foreach (['day' => $group[0], 'evening' => $group[1]] as $shift => $code) {
+                    if ($code) {
+                        $room->save();
+                        RoomAllocation::updateOrCreate(
+                            ['semester_id' => $semester->id, 'room_id' => $room->id, 'shift' => $shift],
+                            ['department_id' => $depts[$code]->id]
+                        );
+                    }
+                }
+            }
+            $room->lab_name = trim((string) $c);
+            $room->save();
+            $labs++;
+        }
+
+        $this->command?->info("Rooms: {$count} classrooms, {$labs} labs.");
+    }
+
+    private function seedUsers(array $depts): void
+    {
+        $users = [
+            ['Super Admin', 'admin@nub.ac.bd', 'super_admin', 'System Administrator', []],
+            ['Academic Office', 'acad@nub.ac.bd', 'acad', 'Academic Affairs (ACAD)', []],
+            ['Vice Chancellor', 'vc@nub.ac.bd', 'vc', 'Vice Chancellor', []],
+            ['CSE Head / Coordinator', 'cse@nub.ac.bd', 'dept_admin', 'Head, Dept. of CSE', ['CSE', 'ECSE']],
+            ['EEE Head / Coordinator', 'eee@nub.ac.bd', 'dept_admin', 'Head, Dept. of EEE', ['EEE', 'EEEE']],
+            ['Textile Head / Coordinator', 'textile@nub.ac.bd', 'dept_admin', 'Head, Dept. of Textile', ['BTX', 'EBTX']],
+            ['CE & ME Coordinator', 'ceme@nub.ac.bd', 'dept_admin', 'Coordinator, CE & ME', ['CE', 'ME', 'CEME']],
+            ['BBA Head / Coordinator', 'bba@nub.ac.bd', 'dept_admin', 'Head, Dept. of Business Administration', ['BBA']],
+            ['Law Head / Coordinator', 'law@nub.ac.bd', 'dept_admin', 'Head, Dept. of Law', ['LLB', 'LLM']],
+            ['ELL Head / Coordinator', 'ell@nub.ac.bd', 'dept_admin', 'Head, Dept. of ELL', ['ELL']],
+            ['Bangla Head / Coordinator', 'bangla@nub.ac.bd', 'dept_admin', 'Head, Dept. of Bangla', ['BANGLA']],
+            ['Pharmacy Head / Coordinator', 'pharmacy@nub.ac.bd', 'dept_admin', 'Head, Dept. of Pharmacy', ['BPH', 'MPHARM']],
+            ['Institute Coordinator', 'institute@nub.ac.bd', 'dept_admin', 'Coordinator, Institute', ['INSTITUTE']],
+        ];
+        foreach ($users as [$name, $email, $role, $designation, $codes]) {
+            $user = User::firstOrCreate(['email' => $email], [
+                'name' => $name, 'password' => 'password', 'role' => $role,
+                'designation' => $designation, 'is_active' => true,
+            ]);
+            $user->departments()->sync(array_map(fn ($c) => $depts[$c]->id, $codes));
+        }
+    }
+
+    private function seedRoutines(Semester $semester, array $depts): void
+    {
+        $importer = app(RoutineImporter::class);
+        $files = [
+            ['cse_fall2026.xlsx', 'CSE', 'grid', null],
+            ['ecse_fall2026.xlsx', 'ECSE', 'period', 'FRI'],
+            // converted from the PDF / image routines in the routine zip (flat CSV)
+            ['eee_fall2026.csv', 'EEE', 'flat', null],
+            ['eeee_fall2026.csv', 'EEEE', 'flat', null],
+            ['ce_fall2026.csv', 'CE', 'flat', null],
+            ['me_fall2026.csv', 'ME', 'flat', null],
+            ['llb_fall2026.csv', 'LLB', 'flat', null],
+            ['llm_fall2026.csv', 'LLM', 'flat', null],
+            ['ell_fall2026.csv', 'ELL', 'flat', null],
+            ['bangla_fall2026.csv', 'BANGLA', 'flat', null],
+            ['bph_fall2026.csv', 'BPH', 'flat', null],
+        ];
+        foreach ($files as [$file, $code, $format, $day]) {
+            $path = database_path('seeders/data/'.$file);
+            if (! is_file($path)) {
+                continue;
+            }
+            $batch = $importer->import($path, $file, $semester, $depts[$code], $format, $day, true);
+            $this->command?->info("{$code}: {$batch->rows_imported} classes imported, {$batch->rows_skipped} cells skipped, ".count($batch->warnings ?? []).' notes.');
+        }
+        $this->seedDatedLabs($semester, $depts['EEEE']);
+    }
+
+    /** EEE evening Saturday labs run on specific dates only: stored as approved bookings. */
+    private function seedDatedLabs(Semester $semester, Department $dept): void
+    {
+        $path = database_path('seeders/data/eeee_saturday_labs.json');
+        if (! is_file($path)) {
+            return;
+        }
+        $user = User::where('email', 'eee@nub.ac.bd')->first();
+        $acad = User::where('email', 'acad@nub.ac.bd')->first();
+        $count = 0;
+        foreach (json_decode(file_get_contents($path), true) as $lab) {
+            $p = RoomCode::parse($lab['room']);
+            $room = Room::where('number', $p['number'])->where('building', $p['building'])->first();
+            if (! $room) {
+                continue;
+            }
+            Booking::updateOrCreate([
+                'room_id' => $room->id, 'date' => $lab['date'],
+                'start_time' => sprintf('%02d:%02d:00', intdiv($lab['start'], 60), $lab['start'] % 60),
+            ], [
+                'semester_id' => $semester->id, 'department_id' => $dept->id, 'requested_by' => $user?->id,
+                'initiated_by' => 'department',
+                'end_time' => sprintf('%02d:%02d:00', intdiv($lab['end'], 60), $lab['end'] % 60),
+                'purpose' => 'extra_class',
+                'title' => "{$lab['course']} lab ({$lab['section']}) – {$lab['faculty']}",
+                'description' => 'Saturday lab from the EEE evening routine (runs on listed dates only).',
+                'status' => 'approved',
+                'acad_approved_by' => $acad?->id, 'acad_approved_at' => now(),
+            ]);
+            $count++;
+        }
+        $this->command?->info("EEEE: {$count} dated Saturday lab sessions stored as approved bookings.");
+    }
+}

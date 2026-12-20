@@ -1,0 +1,8 @@
+day,start_time,end_time,room,course_code,section,faculty,class_type,week_pattern
+FRI,09:30,12:30,106 (MB),LLM 6307,2A,MFH,,all
+FRI,09:30,12:30,B002,LLM 6206,1A,MZR,,all
+FRI,15:00,18:00,106 (MB),LLM 6101,1A,SS,,all
+SAT,11:00,14:00,106 (MB),LLM 6308,2A,RJ,,all
+SAT,11:00,14:00,B002,LLM 6102,1A,RAR,,all
+SAT,15:00,18:00,106 (MB),LLM 6205,2A,DSU,,all
+SAT,15:00,18:00,B002,LLM 6311,3A,MAU,,all

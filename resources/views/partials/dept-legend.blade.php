@@ -1,0 +1,11 @@
+@php($legend = $departments ?? \App\Models\Department::orderBy('code')->get())
+<div class="dept-legend small">
+    <span class="text-muted me-1">Department colours:</span>
+    @foreach($legend as $d)
+        <span class="badge" style="background:{{ $d->color }};color:{{ $d->textColor() }}" title="{{ $d->name }}">{{ $d->code }}</span>
+    @endforeach
+    <span class="badge" style="background:#111827">Booking</span>
+    <span class="badge exam-badge"><i class="bi bi-pencil-square"></i> Exam</span>
+    <span class="badge border text-success" style="background:#ecfdf5">Free</span>
+    <span class="badge border text-secondary text-decoration-line-through" style="background:#fff;border-style:dashed !important">Cancelled</span>
+</div>

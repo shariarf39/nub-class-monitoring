@@ -1,0 +1,392 @@
+[
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "309 MB",
+"course": "EEE 2218",
+"section": "5A,B",
+"faculty": "AN",
+"date": "2026-09-19"
+},
+{
+"day": "SAT",
+"start": 1200,
+"end": 1320,
+"room": "309 MB",
+"course": "EEE 4328",
+"section": "9G,H",
+"faculty": "MLA",
+"date": "2026-09-19"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "309 MB",
+"course": "EEE 1102",
+"section": "2C,D",
+"faculty": "MSU",
+"date": "2026-09-26"
+},
+{
+"day": "SAT",
+"start": 1200,
+"end": 1320,
+"room": "309 MB",
+"course": "EEE 1306",
+"section": "2A,B",
+"faculty": "MMU",
+"date": "2026-09-26"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "309 MB",
+"course": "EEE 1102",
+"section": "2E,F",
+"faculty": "PD",
+"date": "2026-10-03"
+},
+{
+"day": "SAT",
+"start": 1200,
+"end": 1320,
+"room": "309 MB",
+"course": "EEE 4328",
+"section": "9I,J",
+"faculty": "MLA",
+"date": "2026-10-03"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "309 MB",
+"course": "EEE 4328",
+"section": "9A,B",
+"faculty": "MJ",
+"date": "2026-10-10"
+},
+{
+"day": "SAT",
+"start": 1200,
+"end": 1320,
+"room": "309 MB",
+"course": "EEE 1306",
+"section": "2C,D",
+"faculty": "MMU",
+"date": "2026-10-10"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "309 MB",
+"course": "EEE 1306",
+"section": "2G,H",
+"faculty": "MNI",
+"date": "2026-10-17"
+},
+{
+"day": "SAT",
+"start": 1200,
+"end": 1320,
+"room": "309 MB",
+"course": "EEE 4328",
+"section": "9C,D",
+"faculty": "MJ",
+"date": "2026-10-17"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "308 MB",
+"course": "EEE 4274",
+"section": "8E,F",
+"faculty": "MRHR",
+"date": "2026-09-19"
+},
+{
+"day": "SAT",
+"start": 1200,
+"end": 1320,
+"room": "308 MB",
+"course": "EEE 4328",
+"section": "9E,F",
+"faculty": "MJ",
+"date": "2026-09-19"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "308 MB",
+"course": "EEE 4274",
+"section": "8A,B",
+"faculty": "NJK",
+"date": "2026-09-26"
+},
+{
+"day": "SAT",
+"start": 1200,
+"end": 1320,
+"room": "308 MB",
+"course": "EEE 2218",
+"section": "5C,D",
+"faculty": "YJR",
+"date": "2026-09-26"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "308 MB",
+"course": "EEE 2218",
+"section": "5E,F",
+"faculty": "YJR",
+"date": "2026-10-03"
+},
+{
+"day": "SAT",
+"start": 1200,
+"end": 1320,
+"room": "308 MB",
+"course": "EEE 1306",
+"section": "2E,F",
+"faculty": "MNI",
+"date": "2026-10-03"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "308 MB",
+"course": "EEE 4274",
+"section": "8C,D",
+"faculty": "NJK",
+"date": "2026-10-10"
+},
+{
+"day": "SAT",
+"start": 1200,
+"end": 1320,
+"room": "308 MB",
+"course": "EEE 2218",
+"section": "5G,H",
+"faculty": "SAH",
+"date": "2026-10-10"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "308 MB",
+"course": "EEE 1102",
+"section": "2A,B",
+"faculty": "MSU",
+"date": "2026-10-17"
+},
+{
+"day": "SAT",
+"start": 1200,
+"end": 1320,
+"room": "308 MB",
+"course": "EEE 1102",
+"section": "2G,H",
+"faculty": "SAH",
+"date": "2026-10-17"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "305 MB",
+"course": "EEE 3128",
+"section": "6A,B",
+"faculty": "TOS",
+"date": "2026-09-19"
+},
+{
+"day": "SAT",
+"start": 1200,
+"end": 1320,
+"room": "305 MB",
+"course": "EEE 2322",
+"section": "5A,B",
+"faculty": "BM",
+"date": "2026-09-19"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "305 MB",
+"course": "EEE 2322",
+"section": "5C,D",
+"faculty": "BM",
+"date": "2026-09-26"
+},
+{
+"day": "SAT",
+"start": 1200,
+"end": 1320,
+"room": "305 MB",
+"course": "EEE 3128",
+"section": "6C,D",
+"faculty": "TOS",
+"date": "2026-09-26"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "305 MB",
+"course": "EEE 3128",
+"section": "6E,F",
+"faculty": "MR",
+"date": "2026-10-03"
+},
+{
+"day": "SAT",
+"start": 1200,
+"end": 1320,
+"room": "305 MB",
+"course": "EEE 2322",
+"section": "5E,F",
+"faculty": "TBA",
+"date": "2026-10-03"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "305 MB",
+"course": "EEE 2322",
+"section": "5G",
+"faculty": "MRR",
+"date": "2026-10-10"
+},
+{
+"day": "SAT",
+"start": 1200,
+"end": 1320,
+"room": "305 MB",
+"course": "EEE 3338",
+"section": "6G,H",
+"faculty": "MF",
+"date": "2026-10-10"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "305 MB",
+"course": "EEE 3232",
+"section": "6E,F",
+"faculty": "MMR",
+"date": "2026-10-17"
+},
+{
+"day": "SAT",
+"start": 1200,
+"end": 1320,
+"room": "305 MB",
+"course": "EEE 3128",
+"section": "6I,J",
+"faculty": "MRR",
+"date": "2026-10-17"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "310 MB",
+"course": "CHM 1202",
+"section": "2A,B",
+"faculty": "DSS",
+"date": "2026-09-26"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "310 MB",
+"course": "CHM 1202",
+"section": "2C,D",
+"faculty": "DSS",
+"date": "2026-10-10"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "208 MB",
+"course": "EEE 3232",
+"section": "6A,B",
+"faculty": "MMR",
+"date": "2026-09-19"
+},
+{
+"day": "SAT",
+"start": 1200,
+"end": 1320,
+"room": "208 MB",
+"course": "EEE 3338",
+"section": "6A,B",
+"faculty": "AANS",
+"date": "2026-09-19"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "208 MB",
+"course": "EEE 3338",
+"section": "6C,D",
+"faculty": "AANS",
+"date": "2026-09-26"
+},
+{
+"day": "SAT",
+"start": 1200,
+"end": 1320,
+"room": "208 MB",
+"course": "EEE 3232",
+"section": "6C,D",
+"faculty": "MMR",
+"date": "2026-09-26"
+},
+{
+"day": "SAT",
+"start": 1200,
+"end": 1320,
+"room": "208 MB",
+"course": "EEE 3338",
+"section": "6E,F",
+"faculty": "MF",
+"date": "2026-10-03"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "208 MB",
+"course": "EEE 3128",
+"section": "6G,H",
+"faculty": "MR",
+"date": "2026-10-10"
+},
+{
+"day": "SAT",
+"start": 1080,
+"end": 1200,
+"room": "208 MB",
+"course": "EEE 3338",
+"section": "6I,J",
+"faculty": "MF",
+"date": "2026-10-17"
+}
+]

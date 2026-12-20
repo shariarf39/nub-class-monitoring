@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ClassSchedule;
+use App\Models\Department;
+use App\Models\Semester;
+use App\Models\TimeSlot;
+use App\Services\AnalyticsService;
+use App\Services\AvailabilityService;
+use App\Support\Days;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+
+class ReportController extends Controller
+{
+    /** "At what time which rooms are free" — full printable report for one day. */
+    public function freeSlots(Request $request, AvailabilityService $availability)
+    {
+        $semester = Semester::current();
+        $date = $request->filled('date') ? Carbon::parse($request->input('date')) : null;
+        $day = $date ? Days::fromDate($date) : (Days::parse($request->input('day')) ?? Days::fromDate(today()));
+        $filters = ['building' => $request->input('building'), 'type' => $request->input('type')];
+
+        [$rooms, $slots, $cells] = $semester
+            ? $availability->dayGrid($semester, $day, $date, $filters)
+            : [collect(), collect(), []];
+
+        $report = [];
+        foreach ($slots as $s) {
+            $free = $rooms->filter(fn ($r) => empty($cells[$r->id][$s->id]));
+            $report[] = [
+                'slot' => $s,
+                'free' => $free->groupBy('building'),
+                'free_count' => $free->count(),
+                'busy_count' => $rooms->count() - $free->count(),
+                'pct_busy' => $rooms->count() ? round(($rooms->count() - $free->count()) / $rooms->count() * 100) : 0,
+            ];
+        }
+
+        // rooms with no class at all that day
+        $idleAllDay = $rooms->filter(fn ($r) => empty($cells[$r->id]));
+
+        return view('public.free-report', compact('semester', 'date', 'day', 'filters', 'rooms', 'report', 'idleAllDay'));
+    }
+
+    /** How many classrooms / labs each department has been given (Day & Evening), with the room lists. */
+    public function allocation(Request $request)
+    {
+        $semester = Semester::current();
+        $allocations = $semester
+            ? \App\Models\RoomAllocation::with(['room', 'department'])->where('semester_id', $semester->id)
+                ->whereHas('room', fn ($q) => $q->where('is_active', true))->get()
+            : collect();
+        $usage = $semester
+            ? ClassSchedule::where('semester_id', $semester->id)->selectRaw('department_id, count(*) n')->groupBy('department_id')->pluck('n', 'department_id')
+            : collect();
+
+        $departments = Department::orderBy('code')->get()->map(function (Department $d) use ($allocations, $usage) {
+            $mine = $allocations->where('department_id', $d->id);
+            $rooms = $mine->pluck('room')->unique('id');
+            $classrooms = $rooms->where('type', 'classroom');
+            $labs = $rooms->where('type', 'lab');
+            return [
+                'department' => $d,
+                'day' => $mine->where('shift', 'day')->filter(fn ($a) => $a->room->type === 'classroom')->count(),
+                'evening' => $mine->where('shift', 'evening')->filter(fn ($a) => $a->room->type === 'classroom')->count(),
+                'classrooms' => $classrooms->count(),
+                'labs' => $labs->count(),
+                'seats' => $classrooms->sum('capacity'),
+                'by_building' => $rooms->sortBy('number')->groupBy('building'),
+                'shift_of' => $mine->groupBy('room_id')->map(fn ($g) => $g->pluck('shift')->all()),
+                'classes' => $usage[$d->id] ?? 0,
+            ];
+        })->filter(fn ($r) => $r['classrooms'] + $r['labs'] > 0)->sortByDesc('classrooms')->values();
+
+        $unassigned = $allocations->whereNull('department_id')->groupBy(fn ($a) => $a->note ?: 'Not set');
+
+        return view('reports.allocation', [
+            'semester' => $semester,
+            'rows' => $departments,
+            'unassigned' => $unassigned,
+            'totals' => [
+                'classrooms' => \App\Models\Room::where('is_active', true)->where('type', 'classroom')->count(),
+                'labs' => \App\Models\Room::where('is_active', true)->where('type', 'lab')->count(),
+                'seats' => \App\Models\Room::where('is_active', true)->where('type', 'classroom')->sum('capacity'),
+                'allocated' => $allocations->whereNotNull('department_id')->filter(fn ($a) => $a->room->type === 'classroom')->unique('room_id')->count(),
+                'departments' => $departments->count(),
+            ],
+        ]);
+    }
+
+    /** Department routine + its analytics. */
+    public function department(Department $department, Request $request, AnalyticsService $analytics)
+    {
+        $semester = Semester::current();
+        $classes = $semester
+            ? ClassSchedule::with('room')->where('semester_id', $semester->id)->where('department_id', $department->id)
+                ->get()->sortBy(fn ($c) => Days::order($c->day).$c->start_time.$c->room?->number)
+            : collect();
+
+        $stats = $semester ? $analytics->build($semester) : null;
+        $row = $stats ? $stats['departments']->first(fn ($r) => $r['department']->id === $department->id) : null;
+
+        $allocations = $semester
+            ? $semester->allocations()->with('room')->where('department_id', $department->id)->get()
+            : collect();
+
+        return view('public.department', [
+            'department' => $department,
+            'semester' => $semester,
+            'classes' => $classes,
+            'byDay' => $classes->groupBy('day'),
+            'row' => $row,
+            'allocations' => $allocations,
+            'slots' => TimeSlot::ordered(),
+            'rankOf' => $stats ? $stats['departments']->whereNotNull('rank')->count() : 0,
+        ]);
+    }
+}

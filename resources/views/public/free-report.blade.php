@@ -1,0 +1,80 @@
+@extends('layouts.app')
+@section('title', 'Free-slot report')
+@section('content')
+@use(App\Support\Days)
+@use(App\Support\Heat)
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3">
+    <div>
+        <h3 class="page-title"><i class="bi bi-file-earmark-text text-primary"></i> Free classroom report — {{ Days::name($day) }}{{ $date ? ', '.$date->format('d M Y') : '' }}</h3>
+        <div class="page-sub">For every time slot: how many rooms are busy and exactly which rooms are free. {{ $semester?->name }}.</div>
+    </div>
+    <button onclick="window.print()" class="btn btn-outline-secondary btn-sm d-print-none"><i class="bi bi-printer"></i> Print / PDF</button>
+</div>
+
+<form class="card mb-3 d-print-none" method="GET">
+    <div class="card-body py-2 row g-2 align-items-end">
+        <div class="col-auto">
+            <label class="form-label small mb-0">Day</label>
+            <select name="day" class="form-select form-select-sm">
+                @foreach(Days::ALL as $k => $v)<option value="{{ $k }}" @selected($day === $k)>{{ $v }}</option>@endforeach
+            </select>
+        </div>
+        <div class="col-auto">
+            <label class="form-label small mb-0">or date</label>
+            <input type="date" name="date" value="{{ $date?->toDateString() }}" class="form-control form-control-sm">
+        </div>
+        @include('partials.filters')
+        <div class="col-auto"><button class="btn btn-primary btn-sm">Show report</button></div>
+    </div>
+</form>
+
+<div class="card mb-3 break-avoid">
+    <div class="card-header">Summary</div>
+    <div class="card-body p-0">
+        <table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>Slot</th><th>Time</th><th class="text-end">Busy</th><th class="text-end">Free</th><th style="width:35%">Occupancy</th><th>Frequency</th></tr></thead>
+            @foreach($report as $r)
+                <tr>
+                    <td class="fw-semibold">{{ $r['slot']->label }}</td>
+                    <td>{{ $r['slot']->range() }}</td>
+                    <td class="text-end text-danger">{{ $r['busy_count'] }}</td>
+                    <td class="text-end text-success fw-bold">{{ $r['free_count'] }}</td>
+                    <td><div class="progress"><div class="progress-bar" style="width:{{ $r['pct_busy'] }}%;background:{{ Heat::bg($r['pct_busy']) }}"></div></div><small class="text-muted">{{ $r['pct_busy'] }}% busy</small></td>
+                    <td>{!! Heat::levelBadge(\App\Services\AnalyticsService::level($r['pct_busy'])) !!}</td>
+                </tr>
+            @endforeach
+        </table>
+    </div>
+</div>
+
+@foreach($report as $r)
+    <div class="card mb-2 break-avoid">
+        <div class="card-header d-flex justify-content-between">
+            <span>{{ $r['slot']->label }} · {{ $r['slot']->range() }}</span>
+            <span class="text-success">{{ $r['free_count'] }} free</span>
+        </div>
+        <div class="card-body py-2">
+            @forelse($r['free'] as $building => $rooms)
+                <div class="mb-1"><strong class="me-2">{{ $building }}:</strong>
+                    @foreach($rooms as $room)
+                        <a href="{{ route('rooms.show', $room) }}" class="badge text-decoration-none {{ $room->type === 'lab' ? 'bg-secondary' : 'bg-success' }} me-1 mb-1" title="{{ $room->capacity }} seats {{ $room->lab_name }}">{{ $room->number }}</a>
+                    @endforeach
+                </div>
+            @empty
+                <span class="text-danger">No free room in this slot.</span>
+            @endforelse
+        </div>
+    </div>
+@endforeach
+
+<div class="card mt-3">
+    <div class="card-header">Rooms with no class all day ({{ $idleAllDay->count() }})</div>
+    <div class="card-body">
+        @forelse($idleAllDay as $room)
+            <a href="{{ route('rooms.show', $room) }}" class="badge bg-light text-dark border me-1 mb-1 text-decoration-none">{{ $room->label() }}</a>
+        @empty
+            <span class="text-muted">Every room has at least one class.</span>
+        @endforelse
+    </div>
+</div>
+@endsection

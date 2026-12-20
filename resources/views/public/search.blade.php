@@ -1,0 +1,141 @@
+@extends('layouts.app')
+@section('title', 'Find a free room')
+@section('content')
+@use(App\Support\Days)
+@use(App\Support\Time)
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3">
+    <div>
+        <h3 class="page-title"><i class="bi bi-search text-primary"></i> Find a free classroom</h3>
+        <div class="page-sub">Which rooms are empty at a given time? Results use the {{ $semester?->name ?? '—' }} routine{{ $date ? ' and approved bookings for that date' : '' }}.</div>
+    </div>
+    <div class="text-end small text-muted">
+        @if($date && $weekNo)
+            {{ $date->format('l, d M Y') }} · Teaching week {{ $weekNo }} ({{ $parity }})
+        @endif
+    </div>
+</div>
+
+<form class="card mb-3" method="GET">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-auto">
+            <label class="form-label small mb-0">Search by</label>
+            <select name="mode" class="form-select form-select-sm" onchange="document.getElementById('byDate').classList.toggle('d-none', this.value!=='date');document.getElementById('byDay').classList.toggle('d-none', this.value==='date')">
+                <option value="date" @selected($mode==='date')>Date</option>
+                <option value="weekday" @selected($mode==='weekday')>Weekday (routine)</option>
+            </select>
+        </div>
+        <div class="col-auto {{ $mode==='date' ? '' : 'd-none' }}" id="byDate">
+            <label class="form-label small mb-0">Date</label>
+            <input type="date" name="date" value="{{ ($date ?? today())->toDateString() }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-auto {{ $mode==='date' ? 'd-none' : '' }}" id="byDay">
+            <label class="form-label small mb-0">Day</label>
+            <select name="day" class="form-select form-select-sm">
+                @foreach(Days::ALL as $k => $v)<option value="{{ $k }}" @selected($day===$k)>{{ $v }}</option>@endforeach
+            </select>
+        </div>
+        <div class="col-auto">
+            <label class="form-label small mb-0">Time slot</label>
+            <select name="slot" class="form-select form-select-sm">
+                <option value="">Custom time →</option>
+                @foreach($slots as $s)<option value="{{ $s->id }}" @selected($slot?->id === $s->id)>{{ $s->label }} ({{ $s->range() }})</option>@endforeach
+            </select>
+        </div>
+        <div class="col-auto">
+            <label class="form-label small mb-0">From</label>
+            <input type="time" name="start_time" value="{{ substr($start,0,5) }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-auto">
+            <label class="form-label small mb-0">To</label>
+            <input type="time" name="end_time" value="{{ substr($end,0,5) }}" class="form-control form-control-sm">
+        </div>
+        @include('partials.filters')
+        <div class="col-auto">
+            <label class="form-label small mb-0">Min. seats</label>
+            <input type="number" name="min_capacity" min="1" value="{{ $filters['min_capacity'] }}" class="form-control form-control-sm" style="width:90px">
+        </div>
+        <div class="col-auto"><button class="btn btn-primary btn-sm"><i class="bi bi-search"></i> Search</button></div>
+    </div>
+</form>
+
+@if(! $semester)
+    <div class="alert alert-warning">No semester has been created yet.</div>
+@else
+    @if($outside)
+        <div class="alert alert-warning">The selected date is outside {{ $semester->name }} ({{ $semester->start_date->format('d M') }} – {{ $semester->end_date->format('d M Y') }}).</div>
+    @endif
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-3"><div class="kpi accent"><div class="label">Free rooms</div><div class="value text-success">{{ $free->count() }}</div><div class="hint">{{ Days::name($day) }}, {{ Time::range($start, $end) }}</div></div></div>
+        <div class="col-md-3"><div class="kpi"><div class="label">Rooms in use</div><div class="value text-danger">{{ $busy->count() }}</div><div class="hint">class or approved booking</div></div></div>
+        <div class="col-md-3"><div class="kpi"><div class="label">Free seats</div><div class="value">{{ number_format($free->sum('capacity')) }}</div><div class="hint">total capacity of free rooms</div></div></div>
+        <div class="col-md-3"><div class="kpi"><div class="label">Free by building</div>
+            <div class="hint mt-1">@foreach($free->groupBy('building') as $b => $list)<span class="badge bg-light text-dark border me-1">{{ $b }}: {{ $list->count() }}</span>@endforeach</div></div></div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between"><span><i class="bi bi-door-open text-success"></i> Free rooms</span>
+                    <a class="small" href="{{ route('reports.free', array_filter(['date' => $date?->toDateString(), 'day' => $date ? null : $day, 'building' => $filters['building'], 'type' => $filters['type']])) }}">Full-day free-slot report →</a></div>
+                <div class="card-body">
+                    @forelse($free->groupBy('building') as $building => $rooms)
+                        <h6 class="text-muted mt-2">{{ \App\Support\RoomCode::BUILDINGS[$building] ?? $building }} <span class="badge bg-success">{{ $rooms->count() }}</span></h6>
+                        <div class="row g-2 mb-2">
+                            @foreach($rooms as $room)
+                                @php($a = $room->semesterAllocations->firstWhere('shift', 'day'))
+                                <div class="col-6 col-md-4 col-xl-3">
+                                    <div class="border rounded p-2 bg-white room-card {{ $room->type === 'lab' ? 'lab' : '' }} h-100">
+                                        <div class="d-flex justify-content-between">
+                                            <a href="{{ route('rooms.show', $room) }}" class="fw-bold text-decoration-none">{{ $room->label() }}</a>
+                                            <span class="text-muted small"><i class="bi bi-people"></i> {{ $room->capacity ?? '?' }}</span>
+                                        </div>
+                                        <div class="small text-muted text-truncate">{{ $room->type === 'lab' ? ($room->lab_name ?: 'Lab') : 'Classroom' }}</div>
+                                        <div class="small">
+                                            @if($a?->department)<span class="badge" style="background:{{ $a->department->color }};color:{{ $a->department->textColor() }}">{{ $a->department->code }}</span>@endif
+                                            @if($room->pendingRequests)<span class="badge bg-warning text-dark" title="Pending booking requests">{{ $room->pendingRequests }} request</span>@endif
+                                        </div>
+                                        @auth
+                                            @if(auth()->user()->canEditSchedules() && $date)
+                                                <a class="btn btn-outline-success btn-sm py-0 mt-1 w-100" href="{{ route('bookings.create', ['room_id' => $room->id, 'date' => $date->toDateString(), 'start_time' => substr($start,0,5), 'end_time' => substr($end,0,5)]) }}"><i class="bi bi-bookmark-plus"></i> Book</a>
+                                            @endif
+                                        @endauth
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @empty
+                        <div class="text-muted">No free room matches the filters.</div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-door-closed text-danger"></i> Rooms in use</div>
+                <div class="card-body p-0" style="max-height:70vh;overflow:auto">
+                    <table class="table table-sm mb-0">
+                        @foreach($busy as $room)
+                            <tr>
+                                <td class="fw-semibold"><a href="{{ route('rooms.show', $room) }}" class="text-decoration-none">{{ $room->label() }}</a></td>
+                                <td>
+                                    @foreach($room->occupiedBy as $c)
+                                        <div><span class="badge" style="background:{{ $c->department->color }};color:{{ $c->department->textColor() }}">{{ $c->department->code }}</span>
+                                            {{ $c->title() }} <span class="text-muted">{{ $c->faculty }} · {{ Time::pretty($c->start_time) }}–{{ Time::pretty($c->end_time) }}</span></div>
+                                    @endforeach
+                                    @foreach($room->examBy ?? [] as $x)
+                                        <div><span class="badge text-bg-warning">Exam</span> {{ $x->department->code }} — {{ $x->course_code }} {{ $x->section }} <span class="text-muted">{{ $x->timeRange() }}</span></div>
+                                    @endforeach
+                                    @foreach($room->bookedBy as $b)
+                                        <div><span class="badge bg-dark">Booked</span> {{ $b->department->code }} — {{ $b->purposeLabel() }} <span class="text-muted">{{ $b->timeRange() }}</span></div>
+                                    @endforeach
+                                </td>
+                            </tr>
+                        @endforeach
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+@endif
+@endsection

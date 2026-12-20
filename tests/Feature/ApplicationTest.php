@@ -1,0 +1,409 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Booking;
+use App\Models\ClassSchedule;
+use App\Models\Department;
+use App\Models\Room;
+use App\Models\Semester;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Tests\TestCase;
+
+class ApplicationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected bool $seed = true;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // a date inside Fall 2026 that is in the future relative to "today" in tests
+        Carbon::setTestNow('2026-10-01 09:00:00');
+    }
+
+    private function user(string $email): User
+    {
+        return User::where('email', $email)->firstOrFail();
+    }
+
+    public function test_seed_imported_real_routines(): void
+    {
+        $cse = Department::where('code', 'CSE')->first();
+        $ecse = Department::where('code', 'ECSE')->first();
+        $this->assertSame(418, ClassSchedule::where('department_id', $cse->id)->count());
+        $this->assertSame(240, ClassSchedule::where('department_id', $ecse->id)->count());
+        // every routine from the zip is loaded
+        foreach (['EEE' => 74, 'EEEE' => 261, 'CE' => 83, 'ME' => 87, 'LLB' => 158, 'LLM' => 7, 'ELL' => 258, 'BANGLA' => 94, 'BPH' => 124] as $code => $n) {
+            $this->assertSame($n, ClassSchedule::whereHas('department', fn ($q) => $q->where('code', $code))->count(), $code);
+        }
+        $this->assertSame(39, Booking::where('status', 'approved')->count()); // EEE evening Saturday labs
+        // only rooms that the routines name but the room list lacks are auto-created
+        $this->assertEqualsCanonicalizing(['106 (MB)', 'SB011 (MB)', 'SB015 (MB)', 'SB017 (MB)', 'SB018 (MB)'],
+            Room::where('notes', 'like', 'Auto-created%')->get()->map->label()->all());
+        // ECSE labs use odd/even weeks, merged cells give 100-minute classes
+        $this->assertTrue(ClassSchedule::where('department_id', $ecse->id)->where('week_pattern', 'odd')->exists());
+        $this->assertTrue(ClassSchedule::where('department_id', $ecse->id)->where('start_time', '08:00:00')->where('end_time', '09:40:00')->exists());
+    }
+
+    public function test_nothing_is_public_without_login(): void
+    {
+        $room = Room::first();
+        $dept = Department::where('code', 'CSE')->first();
+        $pages = [
+            '/find-room', '/find-room?mode=weekday&day=MON&slot=2', '/find-room?date=2026-10-03&start_time=10:00&end_time=11:00&building=TB',
+            '/timetable', '/timetable?day=FRI', '/timetable?date=2026-10-02&department_id='.$dept->id,
+            '/rooms/'.$room->id, '/reports/free-slots?day=SUN', '/reports/department/'.$dept->id, '/allocation',
+        ];
+        $this->get('/login')->assertOk()->assertSee('Sign in');
+        foreach (array_merge(['/', '/dashboard', '/analytics', '/schedules'], $pages) as $url) {
+            $this->get($url)->assertRedirect('/login');
+        }
+        // every signed-in role can use the room pages
+        foreach (['admin@nub.ac.bd', 'acad@nub.ac.bd', 'vc@nub.ac.bd', 'bangla@nub.ac.bd'] as $email) {
+            foreach ($pages as $url) {
+                $this->actingAs($this->user($email))->get($url)->assertOk();
+            }
+        }
+        $this->actingAs($this->user('admin@nub.ac.bd'))->get('/allocation')
+            ->assertSee('Classroom allocation by department')->assertSee('BANGLA');
+        $this->actingAs($this->user('cse@nub.ac.bd'))->get('/')->assertRedirect('/dashboard');
+    }
+
+    public function test_every_role_can_open_its_pages(): void
+    {
+        $common = ['/dashboard', '/allocation', '/analytics?focus=1', '/find-room', '/analytics', '/analytics/export/rooms', '/analytics/export/departments', '/analytics/export/slots'];
+        $editor = ['/cancellations', '/cancellations/create', '/schedules', '/schedules/create', '/imports', '/imports/create', '/imports/template', '/bookings', '/bookings/create', '/bookings/approvals', '/imports/1'];
+        $acad = ['/admin/semesters', '/admin/semesters/create', '/admin/rooms', '/admin/rooms/create', '/admin/allocations', '/admin/allocations?building=TB'];
+        $super = ['/admin/departments', '/admin/departments/create', '/admin/users', '/admin/users/create', '/admin/time-slots'];
+
+        $matrix = [
+            'admin@nub.ac.bd' => [array_merge($common, $editor, $acad, $super), []],
+            'acad@nub.ac.bd' => [array_merge($common, $editor, $acad), $super],
+            'cse@nub.ac.bd' => [array_merge($common, $editor), array_merge($acad, $super)],
+            'vc@nub.ac.bd' => [['/analytics', '/analytics/export/rooms'], array_merge(['/schedules', '/imports/create'], $acad, $super)],
+        ];
+
+        foreach ($matrix as $email => [$allowed, $denied]) {
+            $u = $this->user($email);
+            foreach ($allowed as $url) {
+                $this->actingAs($u)->get($url)->assertOk();
+            }
+            foreach ($denied as $url) {
+                $this->actingAs($u)->get($url)->assertForbidden();
+            }
+        }
+        $this->actingAs($this->user('vc@nub.ac.bd'))->get('/dashboard')->assertRedirect('/analytics');
+    }
+
+    public function test_department_admin_cannot_touch_other_departments(): void
+    {
+        $eee = $this->user('eee@nub.ac.bd');
+        $cseClass = ClassSchedule::whereHas('department', fn ($q) => $q->where('code', 'CSE'))->first();
+        $this->actingAs($eee)->get("/schedules/{$cseClass->id}/edit")->assertForbidden();
+        $this->actingAs($eee)->delete("/schedules/{$cseClass->id}")->assertForbidden();
+        $this->actingAs($eee)->get('/imports/1')->assertForbidden();
+    }
+
+    public function test_manual_class_entry_detects_room_clash(): void
+    {
+        $cse = $this->user('cse@nub.ac.bd');
+        $existing = ClassSchedule::with('department')->whereHas('department', fn ($q) => $q->where('code', 'CSE'))->first();
+        $payload = [
+            'semester_id' => $existing->semester_id, 'department_id' => $existing->department_id, 'room_id' => $existing->room_id,
+            'day' => $existing->day, 'start_time' => substr($existing->start_time, 0, 5), 'end_time' => substr($existing->end_time, 0, 5),
+            'course_code' => 'CSE 9999', 'section' => 'Z', 'faculty' => 'TST', 'class_type' => 'theory', 'week_pattern' => 'all',
+        ];
+        $this->actingAs($cse)->post('/schedules', $payload)->assertSessionHasErrors('room_id');
+        $this->actingAs($cse)->post('/schedules', $payload + ['allow_clash' => 1])->assertRedirect();
+        $this->assertDatabaseHas('class_schedules', ['course_code' => 'CSE 9999']);
+    }
+
+    public function test_flat_template_upload_imports_and_rolls_back(): void
+    {
+        $cse = $this->user('cse@nub.ac.bd');
+        $dept = Department::where('code', 'CSE')->first();
+        $csv = "day,start_time,end_time,room,course_code,section,faculty,class_type,week_pattern\n"
+            ."Thursday,16:00,17:20,618 (MB),CSE 1234,9Z,ABC,theory,all\n"
+            ."Thursday,16:00,17:20,999 (MB),CSE 1235,9Y,ABC,theory,all\n"
+            ."Funday,16:00,17:20,618 (MB),CSE 1236,9X,ABC,theory,all\n";
+        $file = UploadedFile::fake()->createWithContent('routine.csv', $csv);
+
+        $res = $this->actingAs($cse)->post('/imports', [
+            'semester_id' => Semester::active()->id, 'department_id' => $dept->id, 'format' => 'auto', 'file' => $file,
+        ]);
+        $res->assertRedirect();
+        $batch = \App\Models\ImportBatch::latest('id')->first();
+        $this->assertSame('flat', $batch->format);
+        $this->assertSame(2, $batch->rows_imported);
+        $this->assertSame(1, $batch->rows_skipped);
+        $this->assertTrue(Room::where('number', '999')->exists()); // unknown room auto-created + warned
+        $this->assertSame(418, ClassSchedule::where('department_id', $dept->id)->count() - 2); // replace not ticked
+
+        $this->actingAs($cse)->delete("/imports/{$batch->id}")->assertRedirect('/imports');
+        $this->assertSame(418, ClassSchedule::where('department_id', $dept->id)->count());
+    }
+
+    public function test_booking_workflow_department_to_acad_first_come_first_served(): void
+    {
+        $cse = $this->user('cse@nub.ac.bd');
+        $eee = $this->user('eee@nub.ac.bd');
+        $acad = $this->user('acad@nub.ac.bd');
+        $room = Room::where('number', '318')->where('building', 'TB')->first();
+        $date = '2026-10-08'; // Thursday
+        $base = ['room_id' => $room->id, 'date' => $date, 'start_time' => '17:30', 'end_time' => '18:50', 'purpose' => 'seminar', 'title' => 'Seminar'];
+
+        $this->actingAs($cse)->post('/bookings', $base + ['department_id' => Department::where('code', 'CSE')->value('id')])->assertRedirect();
+        $this->actingAs($eee)->post('/bookings', $base + ['department_id' => Department::where('code', 'EEE')->value('id')])->assertRedirect();
+        [$first, $second] = Booking::where('room_id', $room->id)->whereDate('date', $date)->orderBy('id')->get()->all();
+        $this->assertSame('pending_acad', $first->status);
+
+        // department admin cannot approve its own request, and cannot book for another department
+        $this->actingAs($cse)->post("/bookings/{$first->id}/approve")->assertForbidden();
+        $this->actingAs($cse)->post('/bookings', $base + ['department_id' => Department::where('code', 'EEE')->value('id')])->assertSessionHasErrors('department_id');
+
+        // FCFS: the later request cannot jump the queue
+        $this->actingAs($acad)->post("/bookings/{$second->id}/approve")->assertSessionHasErrors('booking');
+        $this->actingAs($acad)->post("/bookings/{$first->id}/approve")->assertRedirect();
+        $this->assertSame('approved', $first->fresh()->status);
+        $this->assertSame('rejected', $second->fresh()->status);
+
+        // the slot is now taken for that date
+        $this->actingAs($eee)->post('/bookings', $base + ['department_id' => Department::where('code', 'EEE')->value('id')])->assertSessionHasErrors('room_id');
+        $this->actingAs($eee)->get("/find-room?date={$date}&start_time=17:30&end_time=18:50&building=TB")->assertOk()->assertSee('Booked');
+        $this->actingAs($eee)->get("/timetable?date={$date}&building=TB")->assertOk()->assertSee('Seminar');
+    }
+
+    public function test_acad_booking_needs_department_approval(): void
+    {
+        $acad = $this->user('acad@nub.ac.bd');
+        $cse = $this->user('cse@nub.ac.bd');
+        $room = Room::where('number', '318')->where('building', 'TB')->first();
+        $this->actingAs($acad)->post('/bookings', [
+            'room_id' => $room->id, 'department_id' => Department::where('code', 'CSE')->value('id'), 'date' => '2026-10-08',
+            'start_time' => '19:00', 'end_time' => '20:20', 'purpose' => 'exam', 'title' => 'Mid-term',
+        ])->assertRedirect();
+        $b = Booking::latest('id')->first();
+        $this->assertSame('pending_department', $b->status);
+        $this->actingAs($acad)->post("/bookings/{$b->id}/approve")->assertForbidden();
+        $this->actingAs($cse)->post("/bookings/{$b->id}/approve")->assertRedirect();
+        $this->assertSame('approved', $b->fresh()->status);
+    }
+
+    public function test_cannot_book_over_a_scheduled_class(): void
+    {
+        $cse = $this->user('cse@nub.ac.bd');
+        $class = ClassSchedule::where('day', 'SAT')->where('week_pattern', 'all')->first();
+        // next Saturday in the semester
+        $this->actingAs($cse)->post('/bookings', [
+            'room_id' => $class->room_id, 'department_id' => Department::where('code', 'CSE')->value('id'), 'date' => '2026-10-03',
+            'start_time' => substr($class->start_time, 0, 5), 'end_time' => substr($class->end_time, 0, 5),
+            'purpose' => 'meeting', 'title' => 'Meeting',
+        ])->assertSessionHasErrors('room_id');
+    }
+
+    public function test_new_semester_copies_allocations_and_analytics_handles_empty(): void
+    {
+        $admin = $this->user('admin@nub.ac.bd');
+        $fall = Semester::active();
+        $this->actingAs($admin)->post('/admin/semesters', [
+            'term' => 'Spring', 'year' => 2027, 'start_date' => '2027-01-16', 'end_date' => '2027-05-15', 'copy_from' => $fall->id,
+        ])->assertRedirect();
+        $spring = Semester::where('name', 'Spring 2027')->first();
+        $this->assertSame($fall->allocations()->count(), $spring->allocations()->count());
+        $this->actingAs($admin)->post('/semester/switch', ['semester_id' => $spring->id]);
+        $this->actingAs($admin)->get('/analytics')->assertOk();
+        $this->actingAs($admin)->get('/timetable')->assertOk();
+    }
+
+    public function test_cancelled_class_frees_its_room_for_that_date_only(): void
+    {
+        $cse = $this->user('cse@nub.ac.bd');
+        $eee = $this->user('eee@nub.ac.bd');
+        $acad = $this->user('acad@nub.ac.bd');
+        $class = ClassSchedule::whereHas('department', fn ($q) => $q->where('code', 'CSE'))
+            ->where('day', 'TUE')->where('week_pattern', 'all')->orderBy('id')->first();
+        $date = '2026-10-06'; // Tuesday
+        $slot = ['start_time' => substr($class->start_time, 0, 5), 'end_time' => substr($class->end_time, 0, 5)];
+        $booking = ['room_id' => $class->room_id, 'department_id' => Department::where('code', 'EEE')->value('id'), 'date' => $date,
+            'purpose' => 'seminar', 'title' => 'Seminar in a cancelled slot'] + $slot;
+
+        // the room is busy, so it cannot be booked
+        $this->actingAs($eee)->post('/bookings', $booking)->assertSessionHasErrors('room_id');
+
+        // another department cannot cancel CSE's class; a wrong weekday is refused
+        $this->actingAs($eee)->post('/cancellations', ['date' => $date, 'reason' => 'faculty_leave', 'class_ids' => [$class->id]])->assertForbidden();
+        $this->actingAs($cse)->post('/cancellations', ['date' => '2026-10-07', 'reason' => 'faculty_leave', 'class_ids' => [$class->id]])->assertSessionHasErrors('class_ids');
+
+        $this->actingAs($cse)->get('/cancellations/create?class_schedule_id='.$class->id.'&date='.$date)->assertOk()->assertSee($class->course_code);
+        $this->actingAs($cse)->post('/cancellations', ['date' => $date, 'reason' => 'faculty_leave', 'class_ids' => [$class->id]])->assertRedirect();
+        $x = \App\Models\ClassCancellation::firstOrFail();
+
+        // that date: room free, timetable shows the cancelled chip, booking is allowed
+        $free = app(\App\Services\AvailabilityService::class)->search(\App\Models\Semester::active(), 'TUE',
+            \App\Support\Time::toMinutes($slot['start_time']), \App\Support\Time::toMinutes($slot['end_time']), \Carbon\Carbon::parse($date));
+        $this->assertTrue($free['free']->contains(fn ($r) => $r->id === $class->room_id));
+        $this->actingAs($acad)->get('/timetable?date='.$date)->assertOk()->assertSee('cancelled');
+        // the next Tuesday the class runs as usual
+        $this->actingAs($eee)->post('/bookings', array_merge($booking, ['date' => '2026-10-13']))->assertSessionHasErrors('room_id');
+
+        $this->actingAs($eee)->post('/bookings', $booking)->assertRedirect()->assertSessionHasNoErrors();
+        $b = Booking::where('title', 'Seminar in a cancelled slot')->firstOrFail();
+        $this->actingAs($acad)->post("/bookings/{$b->id}/approve")->assertRedirect();
+
+        // restoring is refused while the room is booked; ACAD sees it in lists and analytics
+        $this->actingAs($cse)->delete('/cancellations/'.$x->id)->assertSessionHas('error');
+        $this->actingAs($acad)->get('/cancellations')->assertOk()->assertSee($class->course_code);
+        $this->actingAs($acad)->get('/analytics?focus='.$class->department_id)->assertOk()
+            ->assertSee('Department slot frequency')->assertSee('Class cancellations this semester')->assertSee('Faculty on leave');
+
+        $this->actingAs($eee)->post("/bookings/{$b->id}/cancel")->assertRedirect();
+        $this->actingAs($cse)->delete('/cancellations/'.$x->id)->assertSessionHas('success');
+        $this->assertSame(0, \App\Models\ClassCancellation::count());
+    }
+
+    public function test_many_classes_can_be_added_at_once_with_clash_checks(): void
+    {
+        $cse = $this->user('cse@nub.ac.bd');
+        $dept = Department::where('code', 'CSE')->first();
+        $sem = \App\Models\Semester::active();
+        $taken = ClassSchedule::where('department_id', $dept->id)->where('week_pattern', 'all')->orderBy('id')->first();
+        $freeRoom = \App\Models\Room::where('number', '106')->where('building', 'MB')->first(); // only LLM uses it
+        $row = fn ($day, $s, $e, $room, $course, $sec, $fac) => ['day' => $day, 'start_time' => $s, 'end_time' => $e, 'room_id' => $room,
+            'course_code' => $course, 'section' => $sec, 'faculty' => $fac, 'class_type' => 'theory', 'week_pattern' => 'all'];
+        $base = ['semester_id' => $sem->id, 'department_id' => $dept->id];
+        $before = ClassSchedule::count();
+
+        // one row clashes with an existing class -> nothing is saved
+        $bad = $base + ['rows' => [
+            $row('SUN', '08:00', '09:20', $freeRoom->id, 'cse 9001', '1z', 'abc'),
+            $row($taken->day, substr($taken->start_time, 0, 5), substr($taken->end_time, 0, 5), $taken->room_id, 'CSE 9002', '1Z', 'XYZ'),
+        ]];
+        $this->actingAs($cse)->post('/schedules', $bad)->assertSessionHasErrors('rows.1.room_id');
+        $this->assertSame($before, ClassSchedule::count());
+
+        // two rows in the same room at the same time clash with each other
+        $self = $base + ['rows' => [$row('SUN', '08:00', '09:20', $freeRoom->id, 'CSE 9001', '1Z', 'ABC'), $row('SUN', '08:30', '09:20', $freeRoom->id, 'CSE 9003', '2Z', 'DEF')]];
+        $this->actingAs($cse)->post('/schedules', $self)->assertSessionHasErrors('rows.1.room_id');
+
+        // live check reports it; room options mark the room busy for the taken slot
+        $json = $this->actingAs($cse)->postJson('/schedules/check', $bad)->assertOk()->json('rows');
+        $this->assertEmpty($json[0]['room']);
+        $this->assertNotEmpty($json[1]['room']);
+        $opts = collect($this->actingAs($cse)->getJson('/schedules/room-options?'.http_build_query(['semester_id' => $sem->id, 'department_id' => $dept->id,
+            'day' => $taken->day, 'start_time' => substr($taken->start_time, 0, 5), 'end_time' => substr($taken->end_time, 0, 5)]))->assertOk()->json());
+        $this->assertFalse($opts->firstWhere('id', $taken->room_id)['free']);
+        $this->assertTrue($opts->first()['own']);
+
+        // a good batch (with one blank row that is ignored) saves every class
+        $good = $base + ['rows' => [
+            $row('SUN', '08:00', '09:20', $freeRoom->id, 'cse 9001', '1z', 'abc'),
+            $row('MON', '08:00', '09:20', $freeRoom->id, 'CSE 9001', '1Z', 'ABC'),
+            $row('TUE', '08:00', '09:20', $freeRoom->id, 'CSE 9001', '1Z', 'ABC'),
+            ['day' => 'SAT', 'class_type' => 'theory', 'week_pattern' => 'all'],
+        ]];
+        $this->actingAs($cse)->get('/schedules/create')->assertOk()->assertSee('Paste from Excel');
+        $this->actingAs($cse)->post('/schedules', $good)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame($before + 3, ClassSchedule::count());
+        $this->assertDatabaseHas('class_schedules', ['course_code' => 'CSE 9001', 'section' => '1Z', 'faculty' => 'ABC', 'day' => 'MON']);
+
+        // another department's admin cannot add CSE classes
+        $this->actingAs($this->user('eee@nub.ac.bd'))->post('/schedules', $good)->assertForbidden();
+    }
+
+    public function test_routine_can_be_viewed_every_way_and_exported(): void
+    {
+        $vc = $this->user('vc@nub.ac.bd');
+        $c = ClassSchedule::with('department')->whereHas('department', fn ($q) => $q->where('code', 'CSE'))->whereNotNull('faculty')->first();
+        $base = ['department_id' => $c->department_id];
+        $urls = [
+            ['view' => 'department'] + $base,
+            ['view' => 'department', 'layout' => 'list'] + $base,
+            ['view' => 'section', 'section' => $c->section] + $base,
+            ['view' => 'faculty', 'faculty' => $c->faculty] + $base,
+            ['view' => 'room', 'room_id' => $c->room_id],
+            ['view' => 'course', 'course' => $c->course_code, 'all_departments' => 1] + $base,
+            ['view' => 'day', 'day' => $c->day] + $base,
+        ];
+        foreach ($urls as $q) {
+            $this->actingAs($vc)->get('/routine?'.http_build_query($q))->assertOk()->assertSee($c->course_code);
+            $res = $this->actingAs($vc)->get('/routine/export?'.http_build_query($q))->assertOk();
+            $this->assertStringContainsString('spreadsheetml', $res->headers->get('Content-Type'));
+        }
+        $this->actingAs($vc)->get('/routine?view=section')->assertOk()->assertSee('Choose a section');
+        $this->actingAs($vc)->get('/now')->assertOk()->assertSee('Running now');
+        $this->actingAs($vc)->get('/now?at=2026-10-06T10:00')->assertOk()->assertSee($c->department->code);
+    }
+
+    public function test_exam_routine_blocks_rooms_and_can_cancel_classes(): void
+    {
+        $cse = $this->user('cse@nub.ac.bd');
+        $eee = $this->user('eee@nub.ac.bd');
+        $vc = $this->user('vc@nub.ac.bd');
+        $sem = Semester::active();
+        $cseId = Department::where('code', 'CSE')->value('id');
+        $class = ClassSchedule::where('department_id', $cseId)->where('day', 'TUE')->where('week_pattern', 'all')->orderBy('id')->first();
+        $date = '2026-10-06'; // Tuesday
+        $s = substr($class->start_time, 0, 5);
+        $e = substr($class->end_time, 0, 5);
+        $row = ['date' => $date, 'start_time' => $s, 'end_time' => $e, 'room_id' => $class->room_id, 'course_code' => 'cse 1101',
+            'section' => '1a', 'students' => 30, 'invigilators' => 'tas, mlk'];
+        $base = ['semester_id' => $sem->id, 'department_id' => $cseId, 'exam_type' => 'mid'];
+
+        // other departments cannot add CSE exams; a class in the room blocks it unless cancelled
+        $this->actingAs($eee)->post('/exams', $base + ['rows' => [$row]])->assertForbidden();
+        $this->actingAs($cse)->post('/exams', $base + ['rows' => [$row]])->assertSessionHasErrors('rows.0.room_id');
+        // a section cannot sit two exams at once, in the same list
+        $this->actingAs($cse)->post('/exams', $base + ['cancel_classes' => 1, 'rows' => [$row, array_merge($row, ['course_code' => 'CSE 1103', 'room_id' => Room::where('id', '!=', $class->room_id)->value('id')])]])
+            ->assertSessionHasErrors('rows.1.section');
+
+        $this->actingAs($cse)->post('/exams', $base + ['cancel_classes' => 1, 'rows' => [$row, ['course_code' => '']]])->assertRedirect()->assertSessionHasNoErrors();
+        $exam = \App\Models\ExamSchedule::firstOrFail();
+        $this->assertSame('CSE 1101', $exam->course_code);
+        $this->assertSame(['TAS', 'MLK'], $exam->invigilatorList());
+        $this->assertTrue(\App\Models\ClassCancellation::where('class_schedule_id', $class->id)->where('reason', 'exam')->exists());
+
+        // the room is taken by the exam: not free, not bookable, shown in timetable
+        $free = app(\App\Services\AvailabilityService::class)->search($sem, 'TUE', \App\Support\Time::toMinutes($s), \App\Support\Time::toMinutes($e), Carbon::parse($date));
+        $this->assertFalse($free['free']->contains(fn ($r) => $r->id === $class->room_id));
+        $this->actingAs($eee)->post('/bookings', ['room_id' => $class->room_id, 'department_id' => Department::where('code', 'EEE')->value('id'),
+            'date' => $date, 'start_time' => $s, 'end_time' => $e, 'purpose' => 'seminar', 'title' => 'x'])->assertSessionHasErrors('room_id');
+        $this->actingAs($vc)->get('/timetable?date='.$date)->assertOk()->assertSee('CSE 1101');
+
+        // another exam in the same room and time is refused
+        $this->actingAs($this->user('acad@nub.ac.bd'))->post('/exams', ['semester_id' => $sem->id, 'department_id' => Department::where('code', 'EEE')->value('id'),
+            'exam_type' => 'mid', 'rows' => [array_merge($row, ['course_code' => 'EEE 2201', 'section' => 'A'])]])->assertSessionHasErrors('rows.0.room_id');
+
+        // everyone can read it; list, export
+        $this->actingAs($vc)->get('/exams')->assertOk()->assertSee('CSE 1101')->assertSee('TAS, MLK');
+        $this->actingAs($vc)->get('/exams?exam_type=final')->assertOk()->assertDontSee('CSE 1101')->assertSee('Final exam routine');
+        $this->assertStringContainsString('spreadsheetml', $this->actingAs($vc)->get('/exams/export')->headers->get('Content-Type'));
+        $this->actingAs($vc)->get('/exams/create')->assertForbidden();
+        $this->actingAs($cse)->get('/exams/create')->assertOk()->assertSee('Add exams');
+
+        $this->actingAs($eee)->delete('/exams/'.$exam->id)->assertForbidden();
+        $this->actingAs($cse)->delete('/exams/'.$exam->id)->assertRedirect();
+        $this->assertSame(0, \App\Models\ExamSchedule::count());
+    }
+
+    public function test_teacher_load_report(): void
+    {
+        $vc = $this->user('vc@nub.ac.bd');
+        $cseId = Department::where('code', 'CSE')->value('id');
+        $c = ClassSchedule::where('department_id', $cseId)->whereNotNull('faculty')->where('faculty', '!=', '')->first();
+        $fac = strtoupper(trim(preg_split('/\s*[\/,&+]\s*/', $c->faculty)[0]));
+
+        $this->actingAs($vc)->get('/reports/faculty-load')->assertOk()->assertSee('Teacher-wise load')->assertSee('Overload');
+        $res = $this->actingAs($vc)->get('/reports/faculty-load?department_id='.$cseId.'&q='.urlencode($fac).'&sort=classes&max=10&min=2');
+        $res->assertOk()->assertSee($fac)->assertSee('/routine?', false);
+        $this->actingAs($this->user('bangla@nub.ac.bd'))->get('/reports/faculty-load?band=Overload')->assertOk();
+
+        $csv = $this->actingAs($vc)->get('/reports/faculty-load/export?department_id='.$cseId)->streamedContent();
+        $this->assertStringContainsString('Contact hours/week', $csv);
+        $this->assertStringContainsString($fac, $csv);
+    }
+}
