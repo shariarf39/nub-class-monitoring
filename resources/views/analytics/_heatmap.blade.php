@@ -23,7 +23,7 @@
                         @if(is_string($v))<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif
                     @endforeach
                     <select name="department_id" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Department">
-                        <option value="">All departments</option>
+                        @if($allOption ?? true)<option value="">All departments</option>@endif
                         @foreach($pickerDepartments as $pd)
                             <option value="{{ $pd->id }}" @selected($hmDept?->id === $pd->id)>{{ $pd->code }} — {{ $pd->name }}</option>
                         @endforeach

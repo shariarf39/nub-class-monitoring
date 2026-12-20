@@ -21,18 +21,32 @@ class AnalyticsController extends Controller
         return view('analytics.index', $data + [
             'semester' => $semester,
             'filters' => $filters,
-            'allDepartments' => \App\Models\Department::orderBy('code')->get(),
+            'allDepartments' => \App\Models\Department::when($this->ownDepartments($request), fn ($q, $ids) => $q->whereIn('id', $ids))->orderBy('code')->get(),
+            'ownOnly' => $this->ownDepartments($request) !== null,
             'myDepartmentIds' => $request->user()->managedDepartmentIds(),
         ]);
     }
 
     private function filters(Request $request): array
     {
+        $dept = $request->integer('department_id') ?: null;
+        $own = $this->ownDepartments($request);
+        if ($own !== null) {
+            abort_if(! $own, 403, 'No department is assigned to you.');
+            $dept = in_array($dept, $own, true) ? $dept : $own[0];
+        }
         return [
             'building' => $request->input('building'),
             'type' => $request->input('type'),
-            'department_id' => $request->integer('department_id') ?: null,
+            'department_id' => $dept,
         ];
+    }
+
+    /** Department heads only see their own department(s); null = may see everything. */
+    private function ownDepartments(Request $request): ?array
+    {
+        $u = $request->user();
+        return $u->isDeptAdmin() && ! $u->hasGlobalAccess() ? $u->managedDepartmentIds() : null;
     }
 
     public function export(Request $request, string $type, AnalyticsService $analytics): StreamedResponse

@@ -29,13 +29,13 @@
 <div class="row g-3 mb-4">
     <div class="col-6 col-xl-3">
         <div class="kpi"><span class="kpi-icon"><i class="bi bi-speedometer"></i></span>
-            <div class="label">Room utilisation</div><div class="value">{{ $stats['summary']['utilization'] }}%</div>
-            <div class="hint">of all room-slots in use</div></div>
+            <div class="label">{{ $own ? $stats['scope']['department']->code.' room use' : 'Room utilisation' }}</div><div class="value">{{ $stats['summary']['utilization'] }}%</div>
+            <div class="hint">{{ $own ? 'of its '.$stats['scope']['rooms'].' allocated room-slots' : 'of all room-slots in use' }}</div></div>
     </div>
     <div class="col-6 col-xl-3">
         <div class="kpi"><span class="kpi-icon green"><i class="bi bi-journal-bookmark"></i></span>
             <div class="label">Classes / week</div><div class="value">{{ number_format($stats['summary']['classes']) }}</div>
-            <div class="hint">across all departments</div></div>
+            <div class="hint">{{ $own ? $stats['scope']['department']->name : 'across all departments' }}</div></div>
     </div>
     <div class="col-6 col-xl-3">
         <div class="kpi"><span class="kpi-icon amber"><i class="bi bi-inbox"></i></span>
@@ -51,7 +51,7 @@
 
 <div class="mb-4" id="heat">
     @include('analytics._heatmap', ['heatmap' => $heat['heatmap'], 'slots' => $heat['slots'], 'days' => $heat['days'], 'scope' => $heat['scope'],
-        'deptPicker' => true, 'pickerDepartments' => \App\Models\Department::orderBy('code')->get(), 'pickerRoute' => route('dashboard')])
+        'deptPicker' => true, 'pickerDepartments' => $pickerDepartments, 'pickerRoute' => route('dashboard'), 'allOption' => ! $own])
 </div>
 @endif
 
@@ -59,8 +59,11 @@
     <div class="col-xl-7">
         <div class="card mb-3">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-diagram-3 me-1 text-primary"></i> Classrooms allocated per department</span>
-                <a href="{{ route('reports.allocation') }}" class="small fw-normal">Full allocation <i class="bi bi-arrow-right"></i></a>
+                <span><i class="bi bi-diagram-3 me-1 text-primary"></i> {{ $own ? 'Classrooms allocated to my department' : 'Classrooms allocated per department' }}</span>
+                <span class="d-flex gap-3">
+                    @if($user->canEditSchedules())<a href="{{ route('my-rooms') }}" class="small fw-normal"><i class="bi bi-pencil-square"></i> {{ $own ? 'Set my rooms' : 'Assign rooms' }}</a>@endif
+                    <a href="{{ route('reports.allocation') }}" class="small fw-normal">All departments <i class="bi bi-arrow-right"></i></a>
+                </span>
             </div>
             <div class="card-body">
                 @forelse($allocSummary as $a)

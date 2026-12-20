@@ -68,7 +68,7 @@
                 @php($al = $allocations->get($room->id, collect()))
                 <tr>
                     <th class="room">
-                        <a href="{{ route('rooms.show', $room) }}" class="text-decoration-none text-dark">{{ $room->label() }}</a>
+                        <a href="{{ route('rooms.show', $room) }}" class="text-decoration-none text-dark">{{ $room->label() }}</a>{!! \App\Support\RoomOwners::tag($room->id) !!}
                         @if($room->type === 'lab')<i class="bi bi-pc-display text-secondary" title="{{ $room->lab_name }}"></i>@endif
                         <div class="fw-normal text-muted" style="font-size:.65rem">
                             @foreach($al as $a)

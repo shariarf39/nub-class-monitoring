@@ -29,7 +29,7 @@
             <div class="col-sm-6 col-lg-3">
                 <label class="form-label">Department</label>
                 <select name="department_id" class="form-select form-select-sm">
-                    <option value="">All departments</option>
+                    <option value="">{{ auth()->user()->isDeptAdmin() && ! auth()->user()->hasGlobalAccess() ? "All my departments" : "All departments" }}</option>
                     @foreach($departments as $d)<option value="{{ $d->id }}" @selected($departmentId === $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach
                 </select>
             </div>

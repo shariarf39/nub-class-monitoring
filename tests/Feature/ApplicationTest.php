@@ -53,7 +53,7 @@ class ApplicationTest extends TestCase
     public function test_nothing_is_public_without_login(): void
     {
         $room = Room::first();
-        $dept = Department::where('code', 'CSE')->first();
+        $dept = Department::where('code', 'BANGLA')->first(); // the department of the department head checked below
         $pages = [
             '/find-room', '/find-room?mode=weekday&day=MON&slot=2', '/find-room?date=2026-10-03&start_time=10:00&end_time=11:00&building=TB',
             '/timetable', '/timetable?day=FRI', '/timetable?date=2026-10-02&department_id='.$dept->id,
@@ -76,8 +76,8 @@ class ApplicationTest extends TestCase
 
     public function test_every_role_can_open_its_pages(): void
     {
-        $common = ['/dashboard', '/allocation', '/analytics?focus=1', '/find-room', '/analytics', '/analytics/export/rooms', '/analytics/export/departments', '/analytics/export/slots'];
-        $editor = ['/cancellations', '/cancellations/create', '/schedules', '/schedules/create', '/imports', '/imports/create', '/imports/template', '/bookings', '/bookings/create', '/bookings/approvals', '/imports/1'];
+        $common = ['/dashboard', '/allocation', '/reports/faculty-load', '/analytics?focus=1', '/find-room', '/analytics', '/analytics/export/rooms', '/analytics/export/departments', '/analytics/export/slots'];
+        $editor = ['/my-rooms', '/my-rooms?shift=evening&building=TB', '/cancellations', '/cancellations/create', '/schedules', '/schedules/create', '/imports', '/imports/create', '/imports/template', '/bookings', '/bookings/create', '/bookings/approvals', '/imports/1'];
         $acad = ['/admin/semesters', '/admin/semesters/create', '/admin/rooms', '/admin/rooms/create', '/admin/allocations', '/admin/allocations?building=TB'];
         $super = ['/admin/departments', '/admin/departments/create', '/admin/users', '/admin/users/create', '/admin/time-slots'];
 
@@ -441,5 +441,59 @@ class ApplicationTest extends TestCase
         $this->actingAs($this->user('acad@nub.ac.bd'))->get('/dashboard?department_id='.$cse->id)->assertOk()->assertSee('allocated');
         $this->actingAs($vc)->get('/dashboard?department_id='.$cse->id)->assertRedirect('/analytics?department_id='.$cse->id);
         $this->actingAs($vc)->get('/reports/department/'.$cse->id)->assertOk()->assertSee('rooms busy?');
+    }
+
+    public function test_departments_set_their_own_rooms_and_see_only_their_own_analytics(): void
+    {
+        $sem = Semester::active();
+        $cse = Department::where('code', 'CSE')->first();
+        $eee = Department::where('code', 'EEE')->first();
+        $cseHead = $this->user('cse@nub.ac.bd');
+        $acad = $this->user('acad@nub.ac.bd');
+        $alloc = fn ($roomId, $shift = 'day') => \App\Models\RoomAllocation::where(['semester_id' => $sem->id, 'room_id' => $roomId, 'shift' => $shift])->value('department_id');
+
+        $free = Room::where('is_active', true)->where('type', 'classroom')
+            ->whereDoesntHave('allocations', fn ($q) => $q->where('semester_id', $sem->id)->where('shift', 'day')->whereNotNull('department_id'))->first();
+        $eeeRoom = \App\Models\RoomAllocation::where('semester_id', $sem->id)->where('shift', 'day')->where('department_id', $eee->id)->value('room_id');
+        $this->assertNotNull($free);
+        $this->assertNotNull($eeeRoom);
+
+        // a department head takes a free room; another department's room is refused; other departments cannot be changed
+        $this->actingAs($cseHead)->get('/my-rooms')->assertOk()->assertSee('My department')->assertSee('Add rooms to CSE');
+        $this->actingAs($cseHead)->post('/my-rooms', ['department_id' => $cse->id, 'shift' => 'day', 'room_ids' => [$free->id, $eeeRoom]])
+            ->assertRedirect()->assertSessionHas('error');
+        $this->assertSame($cse->id, $alloc($free->id));
+        $this->assertSame($eee->id, $alloc($eeeRoom));
+        $this->actingAs($cseHead)->post('/my-rooms', ['department_id' => $eee->id, 'shift' => 'day', 'room_ids' => [$free->id]])->assertForbidden();
+
+        // everyone sees who owns the room
+        $this->actingAs($this->user('vc@nub.ac.bd'))->get('/rooms/'.$free->id)->assertOk()->assertSee('owner-tag', false)->assertSee('Allocated to CSE');
+        $this->actingAs($acad)->get('/timetable?day=SUN')->assertOk()->assertSee('Allocated to CSE');
+
+        // releasing: only its own allocation
+        $mine = \App\Models\RoomAllocation::where(['semester_id' => $sem->id, 'room_id' => $free->id, 'shift' => 'day'])->first();
+        $theirs = \App\Models\RoomAllocation::where(['semester_id' => $sem->id, 'room_id' => $eeeRoom, 'shift' => 'day'])->first();
+        $this->actingAs($cseHead)->delete('/my-rooms/'.$theirs->id)->assertForbidden();
+        $this->actingAs($cseHead)->delete('/my-rooms/'.$mine->id)->assertRedirect();
+        $this->assertNull($alloc($free->id));
+
+        // ACAD can move a room between departments
+        $this->actingAs($acad)->get('/my-rooms?department_id='.$cse->id)->assertOk()->assertSee('Assign rooms to departments');
+        $this->actingAs($acad)->post('/my-rooms', ['department_id' => $cse->id, 'shift' => 'day', 'room_ids' => [$eeeRoom]])->assertSessionHas('success');
+        $this->assertSame($cse->id, $alloc($eeeRoom));
+
+        // a department head's analytics and dashboard are their own department only
+        $this->actingAs($cseHead)->get('/analytics')->assertOk()->assertSee('Computer Science')->assertDontSee('Whole university')
+            ->assertDontSee('All departments (whole university)');
+        $this->actingAs($cseHead)->get('/analytics?department_id='.$eee->id)->assertOk()->assertSee('All figures on this page are for CSE');
+        $csv = $this->actingAs($cseHead)->get('/analytics/export/departments?department_id='.$eee->id)->streamedContent();
+        $this->assertStringContainsString(',CSE,', $csv);
+        $this->assertStringNotContainsString(',EEE,', $csv);
+        $this->actingAs($cseHead)->get('/dashboard?department_id='.$eee->id)->assertOk()->assertSee('CSE room use')->assertDontSee('All departments</option>', false);
+        $this->actingAs($cseHead)->get('/reports/department/'.$eee->id)->assertForbidden();
+        $this->actingAs($cseHead)->get('/reports/department/'.$cse->id)->assertOk();
+        $this->actingAs($cseHead)->get('/reports/faculty-load?department_id='.$eee->id)->assertOk()->assertDontSee('>EEE<', false);
+        // ACAD still sees the whole university
+        $this->actingAs($acad)->get('/analytics')->assertOk()->assertSee('All departments (whole university)');
     }
 }

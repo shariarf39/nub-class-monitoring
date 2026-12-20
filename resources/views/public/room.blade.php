@@ -6,7 +6,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-end mb-3">
     <div>
         <h3 class="page-title"><i class="bi bi-door-closed text-primary"></i> Room {{ $room->label() }}
-            @if($room->type === 'lab')<span class="badge bg-purple" style="background:#7c3aed">Lab</span>@endif</h3>
+            @if($room->type === 'lab')<span class="badge bg-purple" style="background:#7c3aed">Lab</span>@endif {!! \App\Support\RoomOwners::tag($room->id) !!}</h3>
         <div class="page-sub">{{ $room->buildingLabel() }} · Floor {{ $room->floor ?? '—' }} · {{ $room->capacity ?? '?' }} seats
             @if($room->lab_name) · {{ $room->lab_name }} @endif
             @if($room->ownerDepartment) · Lab of {{ $room->ownerDepartment->code }} @endif

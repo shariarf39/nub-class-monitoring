@@ -39,7 +39,7 @@ class FacultyLoadController extends Controller
             'limits' => $limits,
             'sort' => $sort,
             'bands' => $bands,
-            'departments' => Department::orderBy('code')->get(),
+            'departments' => Department::when($request->user()->isDeptAdmin() && ! $request->user()->hasGlobalAccess(), fn ($q) => $q->whereIn('id', $request->user()->managedDepartmentIds()))->orderBy('code')->get(),
             'departmentId' => $request->integer('department_id') ?: null,
             'summary' => [
                 'teachers' => $rows->count(),
@@ -88,11 +88,17 @@ class FacultyLoadController extends Controller
     {
         $limits = $this->limits($request);
         $deptId = $request->integer('department_id') ?: null;
+        $u = $request->user();
+        $own = $u->isDeptAdmin() && ! $u->hasGlobalAccess() ? $u->managedDepartmentIds() : null;
+        if ($own !== null && ! in_array($deptId, $own, true)) {
+            $deptId = null;
+        }
         $q = trim((string) $request->input('q'));
 
         $classes = ClassSchedule::with('department')->where('semester_id', $semester->id)
             ->whereNotNull('faculty')->where('faculty', '!=', '')
             ->when($deptId, fn ($qq) => $qq->where('department_id', $deptId))
+            ->when(! $deptId && $own !== null, fn ($qq) => $qq->whereIn('department_id', $own))
             ->get();
 
         // a class taught jointly ("TAS/MLK") counts for every teacher named
@@ -106,7 +112,8 @@ class FacultyLoadController extends Controller
         }
 
         $exams = ExamSchedule::where('semester_id', $semester->id)->whereNotNull('invigilators')
-            ->when($deptId, fn ($qq) => $qq->where('department_id', $deptId))->get();
+            ->when($deptId, fn ($qq) => $qq->where('department_id', $deptId))
+            ->when(! $deptId && $own !== null, fn ($qq) => $qq->whereIn('department_id', $own))->get();
         $duty = [];
         foreach ($exams as $x) {
             foreach ($x->invigilatorList() as $f) {

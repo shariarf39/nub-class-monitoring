@@ -9,6 +9,7 @@ use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CancellationController;
+use App\Http\Controllers\MyRoomsController;
 use App\Http\Controllers\NowController;
 use App\Http\Controllers\RoutineController;
 use App\Http\Controllers\DashboardController;
@@ -67,6 +68,10 @@ Route::middleware(['auth', 'role'])->group(function () {
         Route::get('imports/template', [ImportController::class, 'template'])->name('imports.template');
         Route::get('imports/{import}', [ImportController::class, 'show'])->name('imports.show');
         Route::delete('imports/{import}', [ImportController::class, 'destroy'])->name('imports.destroy');
+
+        Route::get('my-rooms', [MyRoomsController::class, 'index'])->name('my-rooms');
+        Route::post('my-rooms', [MyRoomsController::class, 'store'])->name('my-rooms.store');
+        Route::delete('my-rooms/{allocation}', [MyRoomsController::class, 'destroy'])->name('my-rooms.destroy');
 
         Route::get('exams/create', [ExamController::class, 'create'])->name('exams.create');
         Route::post('exams', [ExamController::class, 'store'])->name('exams.store');

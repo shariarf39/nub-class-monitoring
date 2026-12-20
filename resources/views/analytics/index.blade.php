@@ -31,7 +31,7 @@
         <div class="col-auto">
             <label class="form-label small mb-0">Department</label>
             <select name="department_id" class="form-select form-select-sm">
-                <option value="">All departments (whole university)</option>
+                @unless($ownOnly)<option value="">All departments (whole university)</option>@endunless
                 @php $mine = $allDepartments->filter(fn ($d) => in_array($d->id, $myDepartmentIds, true) && count($myDepartmentIds) < $allDepartments->count()); @endphp
                 @if($mine->isNotEmpty())
                     <optgroup label="My departments">@foreach($mine as $d)<option value="{{ $d->id }}" @selected(($filters['department_id'] ?? null) === $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach</optgroup>
@@ -55,7 +55,7 @@
             Percentages are out of its <b>{{ $scope['rooms'] }} {{ $scope['basis'] === 'allocated' ? 'allocated' : 'used' }} {{ Str::plural('room', $scope['rooms']) }}</b>
             ({{ $summary['classrooms'] }} classrooms · {{ $summary['labs'] }} labs){{ $scope['basis'] === 'used' ? ', because it has no room allocation this semester' : '' }}.
         </div>
-        <a href="{{ request()->fullUrlWithQuery(['department_id' => null, 'focus' => null]) }}" class="btn btn-sm btn-light text-nowrap"><i class="bi bi-x-lg me-1"></i>Whole university</a>
+        @unless($ownOnly)<a href="{{ request()->fullUrlWithQuery(['department_id' => null, 'focus' => null]) }}" class="btn btn-sm btn-light text-nowrap"><i class="bi bi-x-lg me-1"></i>Whole university</a>@endunless
     </div>
 @endif
 
@@ -72,7 +72,7 @@
 <div class="row g-3 mb-3">
     {{-- Day × slot heatmap --}}
     <div class="col-12">
-        @include('analytics._heatmap', ['deptPicker' => true, 'pickerDepartments' => $allDepartments])
+        @include('analytics._heatmap', ['deptPicker' => true, 'pickerDepartments' => $allDepartments, 'allOption' => ! $ownOnly])
     </div>
 
     {{-- slot frequency --}}

@@ -53,12 +53,13 @@
                 $editor ? ['exams.create', 'journal-plus', 'Add exams', ['exams.create']] : null,
                 ['reports.faculty-load', 'person-workspace', 'Teacher load', 'reports.faculty-load*'],
             ])],
-            ['key' => 'rooms', 'label' => 'Rooms', 'icon' => 'door-open', 'items' => [
+            ['key' => 'rooms', 'label' => 'Rooms', 'icon' => 'door-open', 'items' => array_filter([
                 ['find-room', 'search', 'Find free room', null],
                 ['timetable', 'grid-3x3-gap', 'Room timetable', ['timetable', 'rooms.show']],
                 ['reports.free', 'file-earmark-text', 'Free-slot report', ['reports.free', 'reports.department']],
                 ['reports.allocation', 'diagram-3', 'Room allocation', null],
-            ]],
+                $editor ? ['my-rooms', 'door-open', $u->hasGlobalAccess() ? 'Assign rooms to depts' : 'My department rooms', null] : null,
+            ])],
         ];
         if ($editor) {
             $groups[] = ['key' => 'bookings', 'label' => 'Bookings', 'icon' => 'bookmark-check', 'badge' => $navPending ?: null, 'items' => [

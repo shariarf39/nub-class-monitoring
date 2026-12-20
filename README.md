@@ -74,6 +74,12 @@ The remaining room clashes reported in Analytics come from the routines themselv
 
 ## Features
 
+* **Department rooms** (*Rooms → My department rooms*; for ACAD and the super admin, *Assign rooms to depts*): each department sets which classrooms and labs are its own, for the day and evening shift of the current semester.
+  * Department heads can take a room that nobody holds and release their own rooms. A room that belongs to another department cannot be taken; ACAD has to move it.
+  * ACAD and the super admin can give any room to any department, including moving it from one department to another.
+  * The page shows each room's seats, type and owner, and how many of the department's classes already run there, which helps when choosing.
+  * Ownership shows everywhere: a coloured department tag (🌙 for the evening shift) next to the room in the timetable, Find free room, the room page and the allocation report.
+* **Each department sees its own analysis.** A department head's dashboard, analytics, CSV exports, department report and teacher load show only their own department(s), measured against their allocated rooms. ACAD, the super admin and the VC see the whole university and can pick any department.
 * **Classroom allocation** (*Room allocation* in the menu, and a summary on the dashboard): for each department, the number of classrooms it holds (day and evening), its labs and seats, and the list of its rooms by building.
 * **Add classes** (many at once): a spreadsheet-like grid that shares one semester and department.
   * Pick a slot to fill the start and end times.
@@ -189,7 +195,7 @@ A department can enter its routine in the Excel template, or upload an Excel fil
 php artisan test   # uses the MySQL database "class_monitoring_test"
 ```
 
-The 30 feature tests cover:
+The 31 feature tests cover:
 
 * the login-only access rules, and every role's pages;
 * importing the real routines and rolling an upload back;
@@ -199,7 +205,8 @@ The 30 feature tests cover:
 * the routine viewer and its exports;
 * the exam routine (room blocking, auto-cancelling classes, permissions);
 * the teacher load report;
-* the analytics department filter (percentages out of the department's allocated rooms).
+* the analytics department filter (percentages out of the department's allocated rooms);
+* departments setting their own rooms, and department heads seeing only their own analytics.
 
 ## Project layout
 

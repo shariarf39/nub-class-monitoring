@@ -87,7 +87,7 @@
                                 <div class="col-6 col-md-4 col-xl-3">
                                     <div class="border rounded p-2 bg-white room-card {{ $room->type === 'lab' ? 'lab' : '' }} h-100">
                                         <div class="d-flex justify-content-between">
-                                            <a href="{{ route('rooms.show', $room) }}" class="fw-bold text-decoration-none">{{ $room->label() }}</a>
+                                            <a href="{{ route('rooms.show', $room) }}" class="fw-bold text-decoration-none">{{ $room->label() }}</a>{!! \App\Support\RoomOwners::tag($room->id) !!}
                                             <span class="text-muted small"><i class="bi bi-people"></i> {{ $room->capacity ?? '?' }}</span>
                                         </div>
                                         <div class="small text-muted text-truncate">{{ $room->type === 'lab' ? ($room->lab_name ?: 'Lab') : 'Classroom' }}</div>
@@ -117,7 +117,7 @@
                     <table class="table table-sm mb-0">
                         @foreach($busy as $room)
                             <tr>
-                                <td class="fw-semibold"><a href="{{ route('rooms.show', $room) }}" class="text-decoration-none">{{ $room->label() }}</a></td>
+                                <td class="fw-semibold"><a href="{{ route('rooms.show', $room) }}" class="text-decoration-none">{{ $room->label() }}</a>{!! \App\Support\RoomOwners::tag($room->id) !!}</td>
                                 <td>
                                     @foreach($room->occupiedBy as $c)
                                         <div><span class="badge" style="background:{{ $c->department->color }};color:{{ $c->department->textColor() }}">{{ $c->department->code }}</span>
