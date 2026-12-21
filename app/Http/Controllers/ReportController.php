@@ -29,9 +29,15 @@ class ReportController extends Controller
         $report = [];
         foreach ($slots as $s) {
             $free = $rooms->filter(fn ($r) => empty($cells[$r->id][$s->id]));
+            $freeClass = $free->where('type', '!=', 'lab');
+            $freeLab = $free->where('type', 'lab');
             $report[] = [
                 'slot' => $s,
-                'free' => $free->groupBy('building'),
+                // classrooms and labs are listed apart
+                'free' => $freeClass->groupBy('building'),
+                'free_labs' => $freeLab->groupBy('building'),
+                'free_class_count' => $freeClass->count(),
+                'free_lab_count' => $freeLab->count(),
                 'free_count' => $free->count(),
                 'busy_count' => $rooms->count() - $free->count(),
                 'pct_busy' => $rooms->count() ? round(($rooms->count() - $free->count()) / $rooms->count() * 100) : 0,

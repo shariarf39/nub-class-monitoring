@@ -34,35 +34,124 @@
             Room capacity: used vs idle{{ $capDept ? ' · '.$capDept->code : ' · whole university' }}</span>
         <span class="small text-muted fw-normal">{{ $capPeriod ? $capPeriod['label'].' ('.$capPeriod['days'].' '.Str::plural('day', $capPeriod['days']).')' : 'typical week' }} · 1 room-slot = 1 room × 1 time slot × 1 day</span>
     </div>
-    <div class="card-body">
-        <div class="row g-3 align-items-stretch mb-3">
-            <div class="col-6 col-lg-3"><div class="cap-tile">
-                <div class="label">Total room-slots</div><div class="value">{{ number_format($capTotal) }}</div>
-                <div class="hint">
+    <div class="card-body" data-cap-card>
+        @php
+            $bd = $byWindow ? ($capRow['breakdown'] ?? null) : ($cap['summary']['breakdown'] ?? null);
+            // the first and last slot of the day in this scope's hours
+            $edgeSlots = $byWindow && $capDept->shift !== 'evening' ? $cap['slots']->where('shift', 'day')->values() : $cap['slots']->values();
+            $edgeText = $edgeSlots->count() > 2
+                ? $edgeSlots->first()->label.' ('.$edgeSlots->first()->range().') and '.$edgeSlots->last()->label.' ('.$edgeSlots->last()->range().')'
+                : null;
+            if ($byWindow && $capDept->shift === 'evening') {
+                $edgeText = 'the first and last slot of each day (Sat–Thu: Evening 1 and 3; Friday: the first and last slot)';
+            }
+            $modes = $bd && $edgeText ? ['all' => 'All slots', 'core' => 'Without first & last slot'] : ['all' => 'All slots'];
+            $split = fn ($mode, $field) => $bd ? 'Classrooms '.$fmt($bd['classroom'][$mode][$field]).' · Labs '.$fmt($bd['lab'][$mode][$field]) : null;
+        @endphp
+        @if(count($modes) > 1)
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <div class="btn-group btn-group-sm" role="group" aria-label="Hours counted">
+                    @foreach($modes as $m => $label)
+                        <button type="button" class="btn btn-outline-primary {{ $m === 'all' ? 'active' : '' }}" data-cap-mode-btn="{{ $m }}" aria-pressed="{{ $m === 'all' ? 'true' : 'false' }}">{{ $label }}</button>
+                    @endforeach
+                </div>
+                <span class="small text-muted" data-cap-mode-note="core" hidden>Leaves out {{ $edgeText }}.</span>
+            </div>
+        @endif
+        @foreach($modes as $mode => $modeLabel)
+            @php
+                if ($bd) {
+                    $mt = $bd['all'][$mode];
+                    [$mTotal, $mOwn, $mOther, $mIdle] = [$mt['total'], $mt['own'], $byWindow ? $mt['other'] : 0, $mt['idle']];
+                } else {
+                    [$mTotal, $mOwn, $mOther, $mIdle] = [$capTotal, $capOwn, $capOther, $capIdle];
+                }
+                $mPct = fn ($v) => $mTotal ? round($v / $mTotal * 100, 1) : 0;
+                $splitRows = [];
+                foreach ($bd ? ['classroom' => 'Classrooms', 'lab' => 'Labs', 'all' => 'All rooms'] : [] as $t => $tl) {
+                    $v = $bd[$t][$mode];
+                    $splitRows[] = [$t, $tl, $v, (int) round($v['idle'] / max(1, $v['total']) * 100)];
+                }
+            @endphp
+            <div data-cap-mode="{{ $mode }}" @if($mode !== 'all') hidden @endif>
+                <div class="row g-3 align-items-stretch mb-3">
+                    <div class="col-6 col-lg-3"><div class="cap-tile">
+                        <div class="label">Total room-slots</div><div class="value">{{ number_format($mTotal) }}</div>
+                        <div class="hint">
+                            @if($byWindow)
+                                {{ $capRow['allocated_rooms'] }} allocated {{ Str::plural('room', $capRow['allocated_rooms']) }} × {{ $capDept->shift === 'evening' ? 'evening' : 'day' }}-shift hours{{ $capPeriod ? ' on '.$capPeriod['days'].' '.Str::plural('date', $capPeriod['days']) : '' }}
+                            @else
+                                {{ $cap['summary']['rooms'] }} rooms × {{ $capPeriod ? $capPeriod['days'].' '.Str::plural('date', $capPeriod['days']) : '7 days' }} × {{ $mode === 'core' ? $capSlots - 2 : $capSlots }} slots
+                            @endif
+                            @if($bd)<br>{{ $split($mode, 'total') }}@endif
+                        </div></div></div>
+                    <div class="col-6 col-lg-3"><div class="cap-tile used">
+                        <div class="label">Used{{ $byWindow ? ' by '.$capDept->code : '' }}</div><div class="value">{{ $fmt($mOwn) }}</div>
+                        <div class="hint">{{ $mPct($mOwn) }}% of capacity @if($bd)<br>{{ $split($mode, 'own') }}@endif</div></div></div>
                     @if($byWindow)
-                        {{ $capRow['allocated_rooms'] }} allocated {{ Str::plural('room', $capRow['allocated_rooms']) }} × {{ $capDept->shift === 'evening' ? 'evening' : 'day' }}-shift hours{{ $capPeriod ? ' on '.$capPeriod['days'].' '.Str::plural('date', $capPeriod['days']) : '' }}
-                    @else
-                        {{ $cap['summary']['rooms'] }} rooms × {{ $capPeriod ? $capPeriod['days'].' '.Str::plural('date', $capPeriod['days']) : '7 days' }} × {{ $capSlots }} slots
+                        <div class="col-6 col-lg-3"><div class="cap-tile other">
+                            <div class="label">Used by other depts</div><div class="value">{{ $fmt($mOther) }}</div>
+                            <div class="hint">{{ $mPct($mOther) }}% · in {{ $capDept->code }}'s rooms @if($bd)<br>{{ $split($mode, 'other') }}@endif</div></div></div>
                     @endif
-                </div></div></div>
-            <div class="col-6 col-lg-3"><div class="cap-tile used">
-                <div class="label">Used{{ $byWindow ? ' by '.$capDept->code : '' }}</div><div class="value">{{ $fmt($capOwn) }}</div>
-                <div class="hint">{{ $capPct($capOwn) }}% of capacity</div></div></div>
-            @if($byWindow)
-                <div class="col-6 col-lg-3"><div class="cap-tile other">
-                    <div class="label">Used by other depts</div><div class="value">{{ $fmt($capOther) }}</div>
-                    <div class="hint">{{ $capPct($capOther) }}% · in {{ $capDept->code }}'s rooms</div></div></div>
-            @endif
-            <div class="col-6 col-lg-3"><div class="cap-tile idle">
-                <div class="label">Idle (unused)</div><div class="value">{{ $fmt($capIdle) }}</div>
-                <div class="hint">{{ $capPct($capIdle) }}% of capacity is empty</div></div></div>
-        </div>
+                    <div class="col-6 col-lg-3"><div class="cap-tile idle">
+                        <div class="label">Idle (unused)</div><div class="value">{{ $fmt($mIdle) }}</div>
+                        <div class="hint">{{ $mPct($mIdle) }}% of capacity is empty @if($bd)<br>{{ $split($mode, 'idle') }}@endif</div></div></div>
+                </div>
 
-        <div class="cap-bar" role="img" aria-label="Used {{ $capPct($capOwn) }} percent, used by others {{ $capPct($capOther) }} percent, idle {{ $capPct($capIdle) }} percent">
-            <span class="seg used" style="width: {{ $capPct($capOwn) }}%" title="Used{{ $byWindow ? ' by '.$capDept->code : '' }}: {{ $fmt($capOwn) }} ({{ $capPct($capOwn) }}%)"></span>
-            @if($capOther > 0)<span class="seg other" style="width: {{ $capPct($capOther) }}%" title="Used by other departments: {{ $fmt($capOther) }} ({{ $capPct($capOther) }}%)"></span>@endif
-            <span class="seg idle" style="width: {{ $capPct($capIdle) }}%" title="Idle: {{ $fmt($capIdle) }} ({{ $capPct($capIdle) }}%)"></span>
-        </div>
+                <div class="cap-bar" role="img" aria-label="Used {{ $mPct($mOwn) }} percent, used by others {{ $mPct($mOther) }} percent, idle {{ $mPct($mIdle) }} percent">
+                    <span class="seg used" style="width: {{ $mPct($mOwn) }}%" title="Used{{ $byWindow ? ' by '.$capDept->code : '' }}: {{ $fmt($mOwn) }} ({{ $mPct($mOwn) }}%)"></span>
+                    @if($mOther > 0)<span class="seg other" style="width: {{ $mPct($mOther) }}%" title="Used by other departments: {{ $fmt($mOther) }} ({{ $mPct($mOther) }}%)"></span>@endif
+                    <span class="seg idle" style="width: {{ $mPct($mIdle) }}%" title="Idle: {{ $fmt($mIdle) }} ({{ $mPct($mIdle) }}%)"></span>
+                </div>
+
+                @if($bd)
+                    <div class="table-responsive mt-3">
+                        <table class="table table-sm align-middle mb-0 cap-split">
+                            <thead><tr>
+                                <th>Rooms</th><th class="text-end">Count</th><th class="text-end">Room-slots</th>
+                                <th class="text-end">Used{{ $byWindow ? ' by '.$capDept->code : '' }}</th>
+                                @if($byWindow)<th class="text-end">Other depts</th>@endif
+                                <th class="text-end">Idle</th><th style="min-width:9rem">Idle share</th>
+                            </tr></thead>
+                            <tbody>
+                            @foreach($splitRows as [$t, $tl, $v, $ip])
+                                <tr class="{{ $t === 'all' ? 'fw-semibold table-light' : '' }}">
+                                    <td>@if($t === 'lab')<i class="bi bi-pc-display me-1 text-secondary"></i>@elseif($t === 'classroom')<i class="bi bi-easel me-1 text-secondary"></i>@endif{{ $tl }}</td>
+                                    <td class="text-end">{{ $bd['rooms'][$t] }}</td>
+                                    <td class="text-end">{{ number_format($v['total']) }}</td>
+                                    <td class="text-end">{{ $fmt($v['own']) }}</td>
+                                    @if($byWindow)<td class="text-end">{{ $fmt($v['other']) }}</td>@endif
+                                    <td class="text-end">{{ number_format($v['idle']) }}</td>
+                                    <td><div class="d-flex align-items-center gap-2"><div class="bar-track flex-grow-1"><div class="bar-fill idle-fill" style="width:{{ $ip }}%"></div></div><span class="small" style="width:2.6rem">{{ $ip }}%</span></div></td>
+                                </tr>
+                            @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+        @endforeach
+        @once
+            <script>
+                document.addEventListener('click', function (e) {
+                    var b = e.target.closest('[data-cap-mode-btn]');
+                    if (!b) return;
+                    var card = b.closest('[data-cap-card]'), m = b.getAttribute('data-cap-mode-btn');
+                    card.querySelectorAll('[data-cap-mode-btn]').forEach(function (x) {
+                        var on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-pressed', on ? 'true' : 'false');
+                    });
+                    card.querySelectorAll('[data-cap-mode],[data-cap-mode-note]').forEach(function (x) {
+                        x.hidden = (x.getAttribute('data-cap-mode') || x.getAttribute('data-cap-mode-note')) !== m;
+                    });
+                    try { localStorage.setItem('capMode', m); } catch (_) {}
+                });
+                document.addEventListener('DOMContentLoaded', function () {
+                    var m; try { m = localStorage.getItem('capMode'); } catch (_) {}
+                    if (m && m !== 'all') document.querySelectorAll('[data-cap-mode-btn="' + m + '"]').forEach(function (b) { b.click(); });
+                });
+            </script>
+        @endonce
+
         <div class="legend-row mt-2">
             <span><i class="lg-sw cap-used"></i> Used{{ $byWindow ? ' by '.$capDept->code : ' (a class is running)' }}</span>
             @if($byWindow)<span><i class="lg-sw cap-other"></i> Used by another department</span>@endif
@@ -131,35 +220,54 @@
         @endif
 
         @if($capRows->isNotEmpty())
-            <div class="table-responsive mt-3">
-                <table class="table table-sm align-middle mb-0">
-                    <thead><tr>
-                        <th>Department</th><th class="text-end">Rooms</th><th class="text-end">Room-slots</th>
-                        <th class="text-end">Used by dept</th><th class="text-end">Used by others</th><th class="text-end">Idle</th><th style="min-width:9rem">Idle share</th>
-                    </tr></thead>
-                    <tbody>
-                    @foreach($capRows as $r)
-                        <tr>
-                            <td><span class="dept-swatch me-1" style="background:{{ $r['department']->color }}"></span><a href="{{ route('reports.department', $r['department']) }}" class="fw-semibold text-body">{{ $r['department']->code }}</a>
-                                <span class="small text-muted">{{ $r['department']->shift === 'evening' ? 'evening' : 'day' }}</span></td>
-                            <td class="text-end">{{ $r['allocated_rooms'] }}</td>
-                            <td class="text-end">{{ number_format($r['window_cells']) }}</td>
-                            <td class="text-end">{{ $fmt($r['own_used']) }}</td>
-                            <td class="text-end">{{ $fmt($r['other_used']) }}</td>
-                            <td class="text-end fw-semibold">{{ number_format($r['idle_allocated']) }}</td>
-                            <td><div class="d-flex align-items-center gap-2"><div class="bar-track flex-grow-1"><div class="bar-fill idle-fill" style="width:{{ $idlePctOf($r) }}%"></div></div><span class="small" style="width:2.6rem">{{ $idlePctOf($r) }}%</span></div></td>
-                        </tr>
-                    @endforeach
-                    </tbody>
-                    <tfoot><tr class="fw-semibold">
-                        <td>All allocated rooms</td><td class="text-end">{{ $capRows->sum('allocated_rooms') }}</td>
-                        <td class="text-end">{{ number_format($capRows->sum('window_cells')) }}</td>
-                        <td class="text-end">{{ $fmt($capRows->sum('own_used')) }}</td><td class="text-end">{{ $fmt($capRows->sum('other_used')) }}</td>
-                        <td class="text-end">{{ number_format($capRows->sum('idle_allocated')) }}</td>
-                        <td>{{ round($capRows->sum('idle_allocated') / max(1, $capRows->sum('window_cells')) * 100) }}% idle</td>
-                    </tr></tfoot>
-                </table>
-            </div>
+            @foreach($modes as $mode => $modeLabel)
+                @php
+                    // per department: [row, total, own, other, idle, idle classrooms, idle labs, rooms classroom, rooms lab]
+                    $dRows = $capRows->map(function ($r) use ($mode) {
+                        $b = $r['breakdown'] ?? null;
+                        return $b
+                            ? [$r, $b['all'][$mode]['total'], $b['all'][$mode]['own'], $b['all'][$mode]['other'], $b['all'][$mode]['idle'],
+                               $b['classroom'][$mode]['idle'], $b['lab'][$mode]['idle'], $b['rooms']['classroom'], $b['rooms']['lab']]
+                            : [$r, $r['window_cells'], $r['own_used'], $r['other_used'], $r['idle_allocated'], null, null, null, null];
+                    })->sortByDesc(fn ($x) => $x[4])->values();
+                    $dSum = fn ($k) => $dRows->sum(fn ($x) => $x[$k] ?? 0);
+                    $dPct = fn ($idle, $total) => (int) round($idle / max(1, $total) * 100);
+                @endphp
+                <div class="table-responsive mt-3" data-cap-mode="{{ $mode }}" @if($mode !== 'all') hidden @endif>
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr>
+                            <th>Department</th><th class="text-end">Rooms</th><th class="text-end">Room-slots</th>
+                            <th class="text-end">Used by dept</th><th class="text-end">Used by others</th>
+                            <th class="text-end">Idle classrooms</th><th class="text-end">Idle labs</th>
+                            <th class="text-end">Idle</th><th style="min-width:9rem">Idle share</th>
+                        </tr></thead>
+                        <tbody>
+                        @foreach($dRows as [$r, $tot, $own, $oth, $idl, $idC, $idL, $nC, $nL])
+                            <tr>
+                                <td><span class="dept-swatch me-1" style="background:{{ $r['department']->color }}"></span><a href="{{ route('reports.department', $r['department']) }}" class="fw-semibold text-body">{{ $r['department']->code }}</a>
+                                    <span class="small text-muted">{{ $r['department']->shift === 'evening' ? 'evening' : 'day' }}</span></td>
+                                <td class="text-end" title="{{ $nC !== null ? $nC.' classrooms, '.$nL.' labs' : '' }}">{{ $r['allocated_rooms'] }}@if($nL)<span class="small text-muted"> ({{ $nL }} lab{{ $nL > 1 ? 's' : '' }})</span>@endif</td>
+                                <td class="text-end">{{ number_format($tot) }}</td>
+                                <td class="text-end">{{ $fmt($own) }}</td>
+                                <td class="text-end">{{ $fmt($oth) }}</td>
+                                <td class="text-end">{{ $idC !== null ? number_format($idC) : '–' }}</td>
+                                <td class="text-end">{{ $idL !== null ? number_format($idL) : '–' }}</td>
+                                <td class="text-end fw-semibold">{{ number_format($idl) }}</td>
+                                <td><div class="d-flex align-items-center gap-2"><div class="bar-track flex-grow-1"><div class="bar-fill idle-fill" style="width:{{ $dPct($idl, $tot) }}%"></div></div><span class="small" style="width:2.6rem">{{ $dPct($idl, $tot) }}%</span></div></td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                        <tfoot><tr class="fw-semibold">
+                            <td>All allocated rooms</td><td class="text-end">{{ $capRows->sum('allocated_rooms') }}</td>
+                            <td class="text-end">{{ number_format($dSum(1)) }}</td>
+                            <td class="text-end">{{ $fmt($dSum(2)) }}</td><td class="text-end">{{ $fmt($dSum(3)) }}</td>
+                            <td class="text-end">{{ number_format($dSum(5)) }}</td><td class="text-end">{{ number_format($dSum(6)) }}</td>
+                            <td class="text-end">{{ number_format($dSum(4)) }}</td>
+                            <td>{{ $dPct($dSum(4), $dSum(1)) }}% idle</td>
+                        </tr></tfoot>
+                    </table>
+                </div>
+            @endforeach
             <div class="small text-muted mt-1">Room-slots for each department = its allocated rooms × its own shift hours. A room shared by a day and an evening department is counted once for each shift.</div>
         @endif
     </div>

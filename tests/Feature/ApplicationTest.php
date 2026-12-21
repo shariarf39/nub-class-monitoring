@@ -478,6 +478,31 @@ class ApplicationTest extends TestCase
             ->assertSee('Where is the idle?')->assertSee('215/216 · 100%')->assertSee('not missing data');
     }
 
+    public function test_capacity_splits_classrooms_and_labs_and_core_hours_and_free_lists_keep_labs_apart(): void
+    {
+        $sem = \App\Models\Semester::where('is_active', true)->first();
+        $cse = Department::where('code', 'CSE')->first();
+        $b = app(\App\Services\AnalyticsService::class)->build($sem, ['department_id' => $cse->id])['departments']->first()['breakdown'];
+        $this->assertSame(['classroom' => 28, 'lab' => 8, 'all' => 36], $b['rooms']);
+        // all slots: 36 rooms x 6 slots x 6 days; without 8:00 and 4:00: 36 x 4 x 6
+        $this->assertSame(['total' => 1296, 'own' => 414.0, 'other' => 1.0, 'idle' => 881], $b['all']['all']);
+        $this->assertSame(['total' => 864, 'own' => 405.0, 'other' => 1.0, 'idle' => 458], $b['all']['core']);
+        $this->assertSame(['total' => 672, 'own' => 318.0, 'other' => 1.0, 'idle' => 353], $b['classroom']['core']);
+        // the same numbers on real dates (one Saturday–Thursday week)
+        $d = app(\App\Services\DateCapacityService::class)->build($sem, \Carbon\Carbon::parse('2026-12-19'), \Carbon\Carbon::parse('2026-12-24'), ['department_id' => $cse->id]);
+        $this->assertSame(353, $d['departments']->first()['breakdown']['classroom']['core']['idle']);
+
+        $u = $this->user('cse@nub.ac.bd');
+        $this->actingAs($u)->get('/dashboard')->assertOk()
+            ->assertSee('Without first &amp; last slot', false)->assertSee('Classrooms 672 · Labs 192');
+        $this->actingAs($u)->get('/now?at=2026-12-22T11:30')->assertOk()
+            ->assertSee('Free classrooms right now')->assertSee('Free labs right now');
+        $this->actingAs($u)->get('/find-room?date=2026-12-22&start_time=11:00&end_time=12:20')->assertOk()
+            ->assertSee('Free classrooms')->assertSee('Free labs');
+        $this->actingAs($u)->get('/reports/free-slots?date=2026-12-22')->assertOk()
+            ->assertSee('Free classrooms')->assertSee('labs free');
+    }
+
     public function test_room_timetable_filters_by_date_and_department(): void
     {
         $bba = Department::where('code', 'BBA')->first();

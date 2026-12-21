@@ -51,9 +51,13 @@ class NowController extends Controller
             'examsNow' => $examsNow,
             'todayExams' => $exams,
             'cancelledToday' => $availability->cancellationsOn($at),
-            'freeByBuilding' => $free->groupBy('building'),
-            'roomTotal' => $rooms->count(),
-            'freeTotal' => $free->count(),
+            // free classrooms and free labs are listed apart
+            'freeByBuilding' => $free->where('type', '!=', 'lab')->groupBy('building'),
+            'freeLabsByBuilding' => $free->where('type', 'lab')->groupBy('building'),
+            'roomTotal' => $rooms->where('type', '!=', 'lab')->count(),
+            'freeTotal' => $free->where('type', '!=', 'lab')->count(),
+            'labTotal' => $rooms->where('type', 'lab')->count(),
+            'freeLabTotal' => $free->where('type', 'lab')->count(),
             'classesToday' => $classes->count(),
             'byDept' => $running->groupBy(fn ($c) => $c->department->code)->map->count()->sortDesc(),
         ]);

@@ -10,6 +10,7 @@ use App\Models\ExamSchedule;
 use App\Models\RoomAllocation;
 use App\Models\Semester;
 use App\Models\TimeSlot;
+use App\Support\CapacityBreakdown;
 use App\Support\Days;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
@@ -74,6 +75,7 @@ class DateCapacityService
         $deptAgg = [];   // deptId => [window, own, other]
         $totals = ['total' => 0, 'own' => 0, 'other' => 0, 'classes' => 0, 'cancelled' => 0, 'bookings' => 0, 'exams' => 0];
         $max = 0;
+        $scopeBd = CapacityBreakdown::make();
 
         foreach (CarbonPeriod::create($from, $to) as $date) {
             $ds = $date->toDateString();
@@ -119,15 +121,26 @@ class DateCapacityService
 
             // per-department window (allocated rooms × that department's shift hours on this weekday)
             foreach ($allocations as $a) {
-                foreach ($window($a->shift, $day) as $sid) {
+                $win = $window($a->shift, $day);
+                $type = CapacityBreakdown::type($rooms[$a->room_id]->type ?? null);
+                foreach ($win as $sid) {
                     $used = $occ[$a->room_id][$sid] ?? [];
                     $own = isset($used[$a->department_id]);
                     $agg = &$deptAgg[$a->department_id];
-                    $agg = $agg ?? ['window' => 0, 'own' => 0, 'other' => 0];
+                    $agg = $agg ?? ['window' => 0, 'own' => 0, 'other' => 0, 'bd' => CapacityBreakdown::make()];
                     $agg['window']++;
                     $agg['own'] += $own ? 1 : 0;
                     $agg['other'] += ! $own && $used ? 1 : 0;
+                    CapacityBreakdown::add($agg['bd'], $type, $a->room_id, CapacityBreakdown::isEdge($sid, $win), $own ? 1 : 0, ! $own && $used ? 1 : 0);
                     unset($agg);
+                }
+            }
+            if (! $deptId) {
+                foreach ($scopeRoomIds as $r) {
+                    $type = CapacityBreakdown::type($rooms[$r]->type ?? null);
+                    foreach ($allSlotIds as $sid) {
+                        CapacityBreakdown::add($scopeBd, $type, $r, CapacityBreakdown::isEdge($sid, $allSlotIds), empty($occ[$r][$sid]) ? 0 : 1, 0);
+                    }
                 }
             }
 
@@ -184,6 +197,7 @@ class DateCapacityService
             'own_used' => $a['own'],
             'other_used' => $a['other'],
             'idle_allocated' => $a['window'] - $a['own'] - $a['other'],
+            'breakdown' => CapacityBreakdown::finish($a['bd']),
         ])->when($deptId, fn ($c) => $c->filter(fn ($r) => $r['department']->id === $deptId))
             ->sortByDesc('idle_allocated')->values();
 
@@ -195,6 +209,7 @@ class DateCapacityService
             'heatmap' => ['cells' => $cells, 'max' => $max],
             'rooms' => count($scopeRoomIds),
             'totals' => $totals,
+            'breakdown' => CapacityBreakdown::finish($scopeBd),
             'departments' => $deptRows,
             'outside_term' => collect($dates)->where('in_term', false)->count(),
         ];
@@ -216,6 +231,7 @@ class DateCapacityService
                 'total_cells' => $t['total'],
                 'occupied_cells' => $t['own'] + $t['other'],
                 'free_cells' => $t['idle'],
+                'breakdown' => $d['breakdown'],
             ],
             'slots' => $d['slots'],
             'heatmap' => $d['heatmap'],

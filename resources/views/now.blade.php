@@ -33,7 +33,7 @@
     <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon rose"><i class="bi bi-broadcast"></i></span>
         <div class="label">Classes running</div><div class="value">{{ $running->count() }}</div><div class="hint">{{ $bookingsNow->count() }} bookings in use too</div></div></div>
     <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon green"><i class="bi bi-door-open"></i></span>
-        <div class="label">Rooms free now</div><div class="value">{{ $freeTotal }}</div><div class="hint">of {{ $roomTotal }} rooms · {{ $roomTotal ? round($freeTotal / $roomTotal * 100) : 0 }}%</div></div></div>
+        <div class="label">Classrooms free now</div><div class="value">{{ $freeTotal }}</div><div class="hint">of {{ $roomTotal }} classrooms · {{ $roomTotal ? round($freeTotal / $roomTotal * 100) : 0 }}% · labs free: {{ $freeLabTotal }} of {{ $labTotal }}</div></div></div>
     <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon"><i class="bi bi-hourglass-split"></i></span>
         <div class="label">Starting next</div><div class="value">{{ $startingNext->count() }}</div><div class="hint">{{ $nextStart ? 'at '.Time::pretty($nextStart) : 'no more classes today' }}</div></div></div>
     <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon amber"><i class="bi bi-calendar-x"></i></span>
@@ -102,20 +102,37 @@
     <div class="col-xl-4">
         <div class="card mb-3">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-door-open me-1 text-success"></i> Free rooms right now</span>
-                <a href="{{ route('find-room', ['date' => $at->toDateString(), 'start_time' => $at->format('H:i'), 'end_time' => $at->copy()->addMinutes(80)->format('H:i')]) }}" class="small fw-normal">Find &amp; book</a>
+                <span><i class="bi bi-door-open me-1 text-success"></i> Free classrooms right now <span class="badge bg-success-subtle text-success-emphasis ms-1">{{ $freeTotal }}</span></span>
+                <a href="{{ route('find-room', ['date' => $at->toDateString(), 'start_time' => $at->format('H:i'), 'end_time' => $at->copy()->addMinutes(80)->format('H:i'), 'type' => 'classroom']) }}" class="small fw-normal">Find &amp; book</a>
             </div>
             <div class="card-body">
                 <div class="legend-row mb-2">
-                    <span><span class="room-pill mb-0">101</span> classroom</span>
-                    <span><span class="room-pill lab mb-0">101</span> lab</span>
-                    <span class="text-muted">· all free now; click to open the room</span>
+                    <span><span class="room-pill mb-0">101</span> free classroom</span>
+                    <span class="text-muted">· click to open the room</span>
                 </div>
                 @forelse($freeByBuilding as $b => $list)
                     <div class="small fw-semibold text-muted mb-1">{{ $buildingNames[$b] ?? $b }} · {{ $list->count() }}</div>
-                    <div class="mb-3">@foreach($list->sortBy('number') as $r)<a href="{{ route('rooms.show', $r) }}" class="room-pill {{ $r->type === 'lab' ? 'lab' : '' }}">{{ $r->number }}</a>@endforeach</div>
+                    <div class="mb-3">@foreach($list->sortBy('number') as $r)<a href="{{ route('rooms.show', $r) }}" class="room-pill">{{ $r->number }}</a>@endforeach</div>
                 @empty
-                    <div class="text-muted small">Every room is in use.</div>
+                    <div class="text-muted small">Every classroom is in use.</div>
+                @endforelse
+            </div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-pc-display me-1" style="color:#7c3aed"></i> Free labs right now <span class="badge bg-light text-dark border ms-1">{{ $freeLabTotal }} of {{ $labTotal }}</span></span>
+                <a href="{{ route('find-room', ['date' => $at->toDateString(), 'start_time' => $at->format('H:i'), 'end_time' => $at->copy()->addMinutes(80)->format('H:i'), 'type' => 'lab']) }}" class="small fw-normal">Find a lab</a>
+            </div>
+            <div class="card-body">
+                <div class="legend-row mb-2">
+                    <span><span class="room-pill lab mb-0">101</span> free lab</span>
+                    <span class="text-muted">· shown apart from classrooms</span>
+                </div>
+                @forelse($freeLabsByBuilding as $b => $list)
+                    <div class="small fw-semibold text-muted mb-1">{{ $buildingNames[$b] ?? $b }} · {{ $list->count() }}</div>
+                    <div class="mb-3">@foreach($list->sortBy('number') as $r)<a href="{{ route('rooms.show', $r) }}" class="room-pill lab" title="{{ $r->lab_name }}">{{ $r->number }}</a>@endforeach</div>
+                @empty
+                    <div class="text-muted small">Every lab is in use.</div>
                 @endforelse
             </div>
         </div>

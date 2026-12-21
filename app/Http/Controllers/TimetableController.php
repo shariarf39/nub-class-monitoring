@@ -37,10 +37,12 @@ class TimetableController extends Controller
             ? $semester->allocations()->with('department')->get()->groupBy('room_id')
             : collect();
 
-        // per-slot free counts for the footer
-        $freeBySlot = [];
+        // per-slot free counts for the footer, classrooms and labs apart
+        $freeBySlot = ['classroom' => [], 'lab' => []];
         foreach ($slots as $s) {
-            $freeBySlot[$s->id] = $rooms->filter(fn ($r) => empty($cells[$r->id][$s->id]))->count();
+            $free = $rooms->filter(fn ($r) => empty($cells[$r->id][$s->id]));
+            $freeBySlot['classroom'][$s->id] = $free->where('type', '!=', 'lab')->count();
+            $freeBySlot['lab'][$s->id] = $free->where('type', 'lab')->count();
         }
 
         return view('public.timetable', [

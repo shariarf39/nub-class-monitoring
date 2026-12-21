@@ -61,6 +61,12 @@ In total, 2,481 weekly classes are loaded.
 
 `rooms.xlsx` gives a few room-shifts to a department that never teaches there, or to nobody. The seeder (`DatabaseSeeder::ALLOCATION_FIXES`) reassigns them to the department that uses them every week: 621 (MB) day to CE, 626 (MB) day to ME, B016 (MB) day to CE, 106 (TB) day to BTX and evening to EBTX, 625 (MB) evening to M.Pharm, 208 (MB) and 111 (TB) evening to EEEE, and 106 (MB) evening to LLM. Rooms that two departments both use are left as the sheet has them. The reason is stored in each allocation's note.
 
+### Classrooms, labs and core hours
+
+The capacity card counts classrooms and labs apart: each tile shows the split, a table gives rooms, room-slots, used and idle for classrooms, labs and all rooms, and the department table has idle-classroom and idle-lab columns. A toggle, **All slots / Without first & last slot**, recounts everything without the first and last slot of each day in the department's hours (8:00 and 4:00 for a day department). For CSE this gives 458 idle of 864 room-slots, or 353 of 672 on classrooms alone.
+
+Free-room lists show classrooms and labs apart: Live now has "Free classrooms right now" and a separate "Free labs right now" card, Find a free room lists free classrooms first and free labs in their own card, the free-slot report has free-classroom and free-lab columns and lists, and the room timetable footer has a row for each.
+
 ### Why idle capacity is high
 
 Idle is counted only on each department's own rooms and hours, so it shows free hours in the published routine, not missing data. The capacity card has a "Where is the idle?" breakdown by time slot and by day. For example, CSE uses 36 rooms but its routine has one class at 8:00 and eight at 4:00, and Wednesday and Thursday carry about a third of Monday's load. The evening departments (ECSE, EEEE, EBTX, CEME) teach almost only on Friday, so their Saturday–Thursday evening hours are empty. INSTITUTE had no routine in the files.

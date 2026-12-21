@@ -9,6 +9,7 @@ use App\Models\Room;
 use App\Models\RoomAllocation;
 use App\Models\Semester;
 use App\Models\TimeSlot;
+use App\Support\CapacityBreakdown;
 use App\Support\Days;
 use App\Support\RoomCode;
 use App\Support\Time;
@@ -138,6 +139,7 @@ class AnalyticsService
                 'room_clashes' => count($clashes['room']),
                 'faculty_clashes' => count($clashes['faculty']),
                 'never_used_rooms' => $roomStats->where('classes', 0)->count(),
+                'breakdown' => $this->breakdown($days),
             ],
             'heatmap' => $heatmap,
             'slotTotals' => $slotTotals,
@@ -161,6 +163,22 @@ class AnalyticsService
             'slots' => $this->slots,
             'days' => $days,
         ];
+    }
+
+    /** Classrooms vs labs, all slots vs without the first and last slot of the day, over the rooms in scope. */
+    private function breakdown(array $days): array
+    {
+        $bd = CapacityBreakdown::make();
+        $slotIds = $this->slots->pluck('id')->all();
+        foreach ($this->denIds as $roomId) {
+            $type = CapacityBreakdown::type($this->rooms[$roomId]->type ?? null);
+            foreach ($days as $day) {
+                foreach ($slotIds as $sid) {
+                    CapacityBreakdown::add($bd, $type, $roomId, CapacityBreakdown::isEdge($sid, $slotIds), $this->cell($roomId, $day, $sid), 0);
+                }
+            }
+        }
+        return CapacityBreakdown::finish($bd);
     }
 
     public static function level(float $pct): string
@@ -486,13 +504,17 @@ class AnalyticsService
             $ownUsed = 0.0;
             $anyUsed = 0.0;
             $idleBy = ['day' => [], 'slot' => []]; // where the idle room-slots are: [key => [idle, total]]
+            $bd = CapacityBreakdown::make();
             foreach ($allocs as $a) {
+                $type = CapacityBreakdown::type($this->rooms[$a->room_id]->type ?? null);
                 foreach ($this->shiftWindow($a->shift) as [$day, $slotIds]) {
                     foreach ($slotIds as $sid) {
                         $windowCells++;
-                        $ownUsed += $this->cell($a->room_id, $day, $sid, $d->id);
+                        $own = $this->cell($a->room_id, $day, $sid, $d->id);
+                        $ownUsed += $own;
                         $any = $this->cell($a->room_id, $day, $sid);
                         $anyUsed += $any;
+                        CapacityBreakdown::add($bd, $type, $a->room_id, CapacityBreakdown::isEdge($sid, $slotIds), $own, max(0, $any - $own));
                         foreach (['day' => $day, 'slot' => $sid] as $k => $key) {
                             $idleBy[$k][$key][0] = ($idleBy[$k][$key][0] ?? 0) + (1 - $any);
                             $idleBy[$k][$key][1] = ($idleBy[$k][$key][1] ?? 0) + 1;
@@ -574,6 +596,7 @@ class AnalyticsService
                 'idle_allocated' => $windowCells ? (int) round($windowCells - $anyUsed) : 0,
                 'own_used' => round($ownUsed, 1),
                 'idle_by_day' => $idleBy['day'],
+                'breakdown' => CapacityBreakdown::finish($bd),
                 'idle_by_slot' => $idleBy['slot'],
                 'other_used' => round(max(0, $anyUsed - $ownUsed), 1),
                 'in_own_rooms' => $inOwn,

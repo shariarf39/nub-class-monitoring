@@ -167,12 +167,15 @@
         @endforeach
         </tbody>
         <tfoot>
-            <tr>
-                <th class="room bg-light">Free rooms</th>
-                @foreach($slots as $s)
-                    <th class="text-center bg-light text-success">{{ $freeBySlot[$s->id] }} / {{ $rooms->count() }}</th>
-                @endforeach
-            </tr>
+            @foreach(['classroom' => ['Free classrooms', 'text-success'], 'lab' => ['Free labs', 'text-secondary']] as $ft => [$fl, $fc])
+                @continue($rooms->where('type', $ft === 'lab' ? '=' : '!=', 'lab')->isEmpty())
+                <tr>
+                    <th class="room bg-light">{{ $fl }}</th>
+                    @foreach($slots as $s)
+                        <th class="text-center bg-light {{ $fc }}">{{ $freeBySlot[$ft][$s->id] }} / {{ $rooms->where('type', $ft === 'lab' ? '=' : '!=', 'lab')->count() }}</th>
+                    @endforeach
+                </tr>
+            @endforeach
         </tfoot>
     </table>
 </div>
