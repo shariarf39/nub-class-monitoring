@@ -43,7 +43,7 @@ class ApplicationTest extends TestCase
         $this->assertSame(13, ClassSchedule::where('department_id', $ecse->id)->where('start_time', '14:10:00')->where('end_time', '15:00:00')->where('week_pattern', 'all')->count());
         // every routine from the zip is loaded
         // CE / ME Friday diploma batches belong to CEME; BTX day and EBTX (Friday) come from the Textile PDFs
-        foreach (['EEE' => 78, 'EEEE' => 313, 'CE' => 32, 'ME' => 35, 'CEME' => 119, 'BTX' => 145, 'EBTX' => 238, 'LLB' => 166, 'LLM' => 7, 'ELL' => 258, 'BANGLA' => 94, 'BPH' => 124] as $code => $n) {
+        foreach (['EEE' => 78, 'EEEE' => 313, 'CE' => 32, 'ME' => 35, 'CEME' => 119, 'BTX' => 145, 'EBTX' => 238, 'BBA' => 196, 'LLB' => 166, 'LLM' => 7, 'ELL' => 258, 'BANGLA' => 94, 'BPH' => 124] as $code => $n) {
             $this->assertSame($n, ClassSchedule::whereHas('department', fn ($q) => $q->where('code', $code))->count(), $code);
         }
         $this->assertSame(39, Booking::where('status', 'approved')->count()); // EEE evening Saturday labs
@@ -460,6 +460,22 @@ class ApplicationTest extends TestCase
         $res = $this->actingAs($this->user('cse@nub.ac.bd'))->get('/dashboard'.$q.'&department_id='.$eee->id)->assertOk();
         $this->assertSame($cse->id, $res->viewData('f')['department_id']); // a department head cannot switch to another department
         $this->actingAs($this->user('cse@nub.ac.bd'))->get('/reports/department/'.$cse->id.$q)->assertOk()->assertSee('Date by date');
+    }
+
+    public function test_room_timetable_filters_by_date_and_department(): void
+    {
+        $bba = Department::where('code', 'BBA')->first();
+        $u = $this->user('acad@nub.ac.bd');
+        // Sunday 4 Oct 2026: BBA's MAT 2120-B is in B003 on Sundays only (B006 on Tuesdays)
+        $res = $this->actingAs($u)->get('/timetable?date=2026-10-04&department_id='.$bba->id)->assertOk()
+            ->assertSee('Sunday, 04 Oct 2026')->assertSee('Showing <b>BBA</b>', false)->assertSee('MAT 2120');
+        $used = \App\Models\Room::whereIn('id', array_keys($res->viewData('cells')))->pluck('number')->all();
+        $this->assertContains('B003', $used);
+        $this->assertNotContains('B006', $used);
+        $this->assertTrue($res->viewData('rooms')->every(fn ($r) => in_array($r->number, $used, true)
+            || \App\Models\RoomAllocation::where('room_id', $r->id)->where('department_id', $bba->id)->exists()));
+        // a date outside the semester shows no routine classes
+        $this->assertSame([], $this->actingAs($u)->get('/timetable?date=2027-03-07')->assertOk()->assertSee('outside')->viewData('cells'));
     }
 
     public function test_teacher_load_report(): void

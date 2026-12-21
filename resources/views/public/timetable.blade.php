@@ -11,40 +11,81 @@
     <button onclick="window.print()" class="btn btn-outline-secondary btn-sm d-print-none"><i class="bi bi-printer"></i> Print</button>
 </div>
 
-<form class="card mb-2 d-print-none" method="GET">
-    <div class="card-body py-2 row g-2 align-items-end">
-        <div class="col-auto">
-            <label class="form-label small mb-0">Day</label>
-            <div class="btn-group btn-group-sm" role="group">
-                @foreach(Days::ALL as $k => $v)
-                    <a href="{{ request()->fullUrlWithQuery(['day' => $k, 'date' => null]) }}" class="btn {{ $day === $k && ! $date ? 'btn-primary' : 'btn-outline-primary' }}">{{ substr($v,0,3) }}</a>
-                @endforeach
+@php
+    $ttDate = $date ?? null;
+    $ttBase = $ttDate ?? today();
+    $ttGo = fn (array $q) => request()->fullUrlWithQuery($q);
+    $ttMine = auth()->user()->managedDepartmentIds();
+    $ttDept = $filters['department_id'] ? $departments->firstWhere('id', $filters['department_id']) : null;
+@endphp
+<form class="card filter-bar mb-2 d-print-none" method="GET">
+    <div class="card-body py-2">
+        <div class="row g-2 align-items-end">
+            <div class="col-auto">
+                <label class="form-label small mb-0">Date</label>
+                <div class="input-group input-group-sm">
+                    <a class="btn btn-outline-primary" href="{{ $ttGo(['date' => $ttBase->copy()->subDay()->toDateString(), 'day' => null]) }}" title="Previous day"><i class="bi bi-chevron-left"></i></a>
+                    <input type="date" name="date" value="{{ $ttDate?->toDateString() }}" class="form-control" onchange="this.form.submit()" style="max-width:10rem">
+                    <a class="btn btn-outline-primary" href="{{ $ttGo(['date' => $ttBase->copy()->addDay()->toDateString(), 'day' => null]) }}" title="Next day"><i class="bi bi-chevron-right"></i></a>
+                </div>
+            </div>
+            <div class="col-auto">
+                <label class="form-label small mb-0">Department</label>
+                <select name="department_id" class="form-select form-select-sm">
+                    <option value="">All departments</option>
+                    @if($ttMine && count($ttMine) < $departments->count())
+                        <optgroup label="My departments">@foreach($departments->whereIn('id', $ttMine) as $d)<option value="{{ $d->id }}" @selected($filters['department_id'] === $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach</optgroup>
+                        <optgroup label="Other departments">@foreach($departments->whereNotIn('id', $ttMine) as $d)<option value="{{ $d->id }}" @selected($filters['department_id'] === $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach</optgroup>
+                    @else
+                        @foreach($departments as $d)<option value="{{ $d->id }}" @selected($filters['department_id'] === $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach
+                    @endif
+                </select>
+            </div>
+            @include('partials.filters')
+            <div class="col-auto">
+                <label class="form-label small mb-0">Shift</label>
+                <select name="shift" class="form-select form-select-sm">
+                    <option value="">Day + evening</option>
+                    <option value="day" @selected($filters['shift']==='day')>Day slots</option>
+                    <option value="evening" @selected($filters['shift']==='evening')>Evening slots</option>
+                </select>
+            </div>
+            @unless($ttDate)<input type="hidden" name="day" value="{{ $day }}">@endunless
+            <div class="col-auto d-flex gap-1">
+                <button class="btn btn-primary btn-sm"><i class="bi bi-funnel me-1"></i>Apply</button>
+                @if($ttDate || array_filter($filters))<a href="{{ route('timetable') }}" class="btn btn-light btn-sm"><i class="bi bi-x-lg"></i> Clear</a>@endif
             </div>
         </div>
-        <div class="col-auto">
-            <label class="form-label small mb-0">or a date (includes bookings)</label>
-            <input type="date" name="date" value="{{ $date?->toDateString() }}" class="form-control form-control-sm" onchange="this.form.submit()">
+        <div class="d-flex flex-wrap align-items-center gap-1 mt-2 small">
+            <span class="text-muted me-1">Date:</span>
+            <a href="{{ $ttGo(['date' => today()->toDateString(), 'day' => null]) }}" class="period-pill {{ $ttDate?->isToday() ? 'active' : '' }}">Today</a>
+            <a href="{{ $ttGo(['date' => today()->addDay()->toDateString(), 'day' => null]) }}" class="period-pill {{ $ttDate?->isTomorrow() ? 'active' : '' }}">Tomorrow</a>
+            <span class="text-muted ms-2 me-1">or the weekly routine of:</span>
+            @foreach(Days::ALL as $k => $v)
+                <a href="{{ $ttGo(['day' => $k, 'date' => null]) }}" class="period-pill {{ $day === $k && ! $ttDate ? 'active' : '' }}">{{ substr($v, 0, 3) }}</a>
+            @endforeach
+            @if($ttMine && ! $ttDept)
+                <a href="{{ $ttGo(['department_id' => $ttMine[0]]) }}" class="period-pill ms-2"><i class="bi bi-building"></i> My department</a>
+            @endif
         </div>
-        <input type="hidden" name="day" value="{{ $day }}">
-        @include('partials.filters')
-        <div class="col-auto">
-            <label class="form-label small mb-0">Department</label>
-            <select name="department_id" class="form-select form-select-sm">
-                <option value="">All departments</option>
-                @foreach($departments as $d)<option value="{{ $d->id }}" @selected($filters['department_id'] === $d->id)>{{ $d->code }}</option>@endforeach
-            </select>
-        </div>
-        <div class="col-auto">
-            <label class="form-label small mb-0">Shift</label>
-            <select name="shift" class="form-select form-select-sm">
-                <option value="">Day + evening</option>
-                <option value="day" @selected($filters['shift']==='day')>Day slots</option>
-                <option value="evening" @selected($filters['shift']==='evening')>Evening slots</option>
-            </select>
-        </div>
-        <div class="col-auto"><button class="btn btn-primary btn-sm">Apply</button></div>
     </div>
 </form>
+
+<div class="scope-banner mb-2 small" @if($ttDept) style="--dept: {{ $ttDept->color }}" @endif>
+    @if($ttDept)<span class="dept-swatch" style="background:{{ $ttDept->color }}"></span>@endif
+    <div class="flex-grow-1">
+        @if($ttDate)
+            <b>{{ $ttDate->format('l, d M Y') }}</b>{{ $semester && $parity ? ' · teaching week '.$semester->weekNumber($ttDate).' ('.$parity.')' : '' }}:
+            the routine for that date, minus cancelled classes, plus approved bookings and exams.
+            @if($semester && ! $semester->contains($ttDate)) <span class="text-danger">This date is outside {{ $semester->name }}, so no routine classes are shown.</span>@endif
+        @else
+            <b>Every {{ Days::name($day) }}</b> in the weekly routine (both odd- and even-week labs). Pick a date to see bookings, exams and cancellations.
+        @endif
+        @if($ttDept)
+            Showing <b>{{ $ttDept->code }}</b>: its classes, in the rooms allocated to it and any other room it uses.
+        @endif
+    </div>
+</div>
 
 <div class="mb-2">@include('partials.dept-legend')</div>
 

@@ -218,6 +218,7 @@ class DatabaseSeeder extends Seeder
             ['ceme_fall2026.csv', 'CEME', 'flat', null],
             ['btx_fall2026.csv', 'BTX', 'flat', null],
             ['ebtx_fall2026.csv', 'EBTX', 'flat', null],
+            ['bba_fall2026.csv', 'BBA', 'flat', null],
             ['llb_fall2026.csv', 'LLB', 'flat', null],
             ['llm_fall2026.csv', 'LLM', 'flat', null],
             ['ell_fall2026.csv', 'ELL', 'flat', null],

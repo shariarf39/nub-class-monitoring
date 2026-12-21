@@ -22,6 +22,9 @@ class AvailabilityService
      */
     public function classesOn(Semester $semester, string $day, ?Carbon $date = null, bool $withCancelled = false): Collection
     {
+        if ($date && $semester->start_date && $semester->end_date && ! $semester->contains($date)) {
+            return collect(); // no routine classes outside the semester
+        }
         $parity = $date ? $semester->weekParity($date) : null;
         $cancelled = $date && ! $withCancelled ? $this->cancelledIdsOn($date) : [];
 
