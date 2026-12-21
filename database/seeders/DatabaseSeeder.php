@@ -53,6 +53,24 @@ class DatabaseSeeder extends Seeder
         'CE & ME' => ['CEME', 'CEME'], 'TEXTILE' => ['BTX', 'EBTX'], 'PHARMACY' => ['BPH', 'MPHARM'],
     ];
 
+    /**
+     * Corrections to rooms.xlsx, checked against the Fall 2026 routines: the room sheet gives these
+     * room-shifts to a department that never teaches there (or to nobody), while another department
+     * uses them every week. Rooms two departments both use are left as the sheet has them.
+     * [room, shift, department, why]
+     */
+    private const ALLOCATION_FIXES = [
+        ['621 (MB)', 'day', 'CE', 'CE teaches 26 room-slots here, ME 6'],
+        ['626 (MB)', 'day', 'ME', 'ME teaches 18 room-slots here, CE none'],
+        ['B016 (MB)', 'day', 'CE', 'BBA has no class here, CE has 3'],
+        ['106 (TB)', 'day', 'BTX', 'ELL has no class here, BTX has 6'],
+        ['106 (TB)', 'evening', 'EBTX', 'EEEE has no class here, EBTX has 4 (Friday)'],
+        ['625 (MB)', 'evening', 'MPHARM', 'M.Pharm teaches here on Friday; B.Pharm has no evening class'],
+        ['208 (MB)', 'evening', 'EEEE', 'no evening owner; EEEE has 18 room-slots here'],
+        ['111 (TB)', 'evening', 'EEEE', 'no evening owner; EEEE has 3 room-slots here'],
+        ['106 (MB)', 'evening', 'LLM', 'no owner; all LLM classes are here'],
+    ];
+
     public function run(): void
     {
         $depts = [];
@@ -73,6 +91,24 @@ class DatabaseSeeder extends Seeder
         $this->seedRooms($semester, $depts);
         $this->seedUsers($depts);
         $this->seedRoutines($semester, $depts);
+        $this->fixAllocations($semester, $depts);
+    }
+
+    private function fixAllocations(Semester $semester, array $depts): void
+    {
+        foreach (self::ALLOCATION_FIXES as [$label, $shift, $code, $why]) {
+            $p = RoomCode::parse($label);
+            $room = $p ? Room::where('building', $p['building'])->where('number', $p['number'])->first() : null;
+            if (! $room) {
+                $this->command?->warn("Allocation fix skipped, room not found: {$label}");
+                continue;
+            }
+            RoomAllocation::updateOrCreate(
+                ['semester_id' => $semester->id, 'room_id' => $room->id, 'shift' => $shift],
+                ['department_id' => $depts[$code]->id, 'note' => $why]
+            );
+        }
+        $this->command?->info('Room allocations corrected: '.count(self::ALLOCATION_FIXES).'.');
     }
 
     private function seedTimeSlots(): void

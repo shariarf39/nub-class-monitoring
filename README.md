@@ -55,7 +55,15 @@ The seeder loads the real data in `database/seeders/data/`:
 
 * `eeee_saturday_labs.json`: the EEE evening Saturday labs. They run on listed dates only, so they are stored as 39 approved bookings rather than weekly classes.
 
-In total, 2,481 weekly classes are loaded. INSTITUTE had no routine in the files.
+In total, 2,481 weekly classes are loaded.
+
+### Room allocation corrections
+
+`rooms.xlsx` gives a few room-shifts to a department that never teaches there, or to nobody. The seeder (`DatabaseSeeder::ALLOCATION_FIXES`) reassigns them to the department that uses them every week: 621 (MB) day to CE, 626 (MB) day to ME, B016 (MB) day to CE, 106 (TB) day to BTX and evening to EBTX, 625 (MB) evening to M.Pharm, 208 (MB) and 111 (TB) evening to EEEE, and 106 (MB) evening to LLM. Rooms that two departments both use are left as the sheet has them. The reason is stored in each allocation's note.
+
+### Why idle capacity is high
+
+Idle is counted only on each department's own rooms and hours, so it shows free hours in the published routine, not missing data. The capacity card has a "Where is the idle?" breakdown by time slot and by day. For example, CSE uses 36 rooms but its routine has one class at 8:00 and eight at 4:00, and Wednesday and Thursday carry about a third of Monday's load. The evening departments (ECSE, EEEE, EBTX, CEME) teach almost only on Friday, so their Saturday–Thursday evening hours are empty. INSTITUTE had no routine in the files.
 
 Not stored, because the source gives no room: online classes (the Pharmacy Thursday routine, M.Pharm Saturday, CE/ME online sections), three EBTX cells with room `R#000`, Pharmacy P-3132 and P-4253 labs, and EEE 4142 (room "---").
 

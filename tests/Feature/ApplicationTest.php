@@ -465,6 +465,19 @@ class ApplicationTest extends TestCase
         $this->actingAs($this->user('cse@nub.ac.bd'))->get('/reports/department/'.$cse->id.$q)->assertOk()->assertSee('Date by date');
     }
 
+    public function test_idle_capacity_explains_where_the_idle_is_and_allocations_follow_the_routines(): void
+    {
+        $alloc = fn ($num, $shift) => \App\Models\RoomAllocation::where('shift', $shift)
+            ->whereHas('room', fn ($q) => $q->where('number', $num)->where('building', 'MB'))->first()->department->code;
+        $this->assertSame('MPHARM', $alloc('625', 'evening'));
+        $this->assertSame('CE', $alloc('621', 'day'));
+        $this->assertSame('ME', $alloc('626', 'day'));
+
+        // CSE's routine has nothing at 8:00 except one class in a room it does not own
+        $this->actingAs($this->user('cse@nub.ac.bd'))->get('/dashboard')->assertOk()
+            ->assertSee('Where is the idle?')->assertSee('215/216 · 100%')->assertSee('not missing data');
+    }
+
     public function test_room_timetable_filters_by_date_and_department(): void
     {
         $bba = Department::where('code', 'BBA')->first();

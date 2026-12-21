@@ -87,6 +87,49 @@
             @endif
         </div>
 
+        @if($byWindow && ! empty($capRow['idle_by_slot']))
+            @php
+                $wSlots = $cap['slots']->keyBy('id');
+                $wPct = fn ($v) => (int) round($v[0] / max(1, $v[1]) * 100);
+                $wMost = collect($capRow['idle_by_slot'])->map(fn ($v, $sid) => ['what' => ($wSlots[$sid]->label ?? $sid).' ('.($wSlots[$sid]?->range() ?? '').')', 'idle' => $v[0], 'pct' => $wPct($v)])
+                    ->concat(collect($capRow['idle_by_day'])->map(fn ($v, $d) => ['what' => \App\Support\Days::name($d), 'idle' => $v[0], 'pct' => $wPct($v)]))
+                    ->filter(fn ($x) => $x['pct'] >= 80)->sortByDesc('pct')->values();
+            @endphp
+            <div class="idle-where mt-3">
+                <div class="fw-semibold small mb-2"><i class="bi bi-search me-1"></i>Where is the idle? <span class="text-muted fw-normal">share of {{ $capDept->code }}'s room-slots left empty</span></div>
+                <div class="row g-3">
+                    <div class="col-lg-6">
+                        <div class="small text-muted mb-1">By time slot (all {{ $capDept->shift === 'evening' ? 'days' : 'Sat–Thu' }})</div>
+                        @foreach($cap['slots'] as $s)
+                            @continue(! isset($capRow['idle_by_slot'][$s->id]))
+                            <div class="d-flex align-items-center gap-2 small mb-1">
+                                <span style="width:11.5rem" class="text-nowrap"><b>{{ $s->label }}</b> <span class="text-muted">{{ $s->range() }}</span></span>
+                                <div class="bar-track flex-grow-1"><div class="bar-fill idle-fill" style="width:{{ $wPct($capRow['idle_by_slot'][$s->id]) }}%"></div></div>
+                                <span class="text-end" style="width:6.5rem">{{ number_format(round($capRow['idle_by_slot'][$s->id][0])) }}/{{ $capRow['idle_by_slot'][$s->id][1] }} · {{ $wPct($capRow['idle_by_slot'][$s->id]) }}%</span>
+                            </div>
+                        @endforeach
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="small text-muted mb-1">By day (all slots)</div>
+                        @foreach($capRow['idle_by_day'] as $d => $v)
+                            <div class="d-flex align-items-center gap-2 small mb-1">
+                                <span style="width:6rem"><b>{{ \App\Support\Days::name($d) }}</b></span>
+                                <div class="bar-track flex-grow-1"><div class="bar-fill idle-fill" style="width:{{ $wPct($v) }}%"></div></div>
+                                <span class="text-end" style="width:6.5rem">{{ number_format(round($v[0])) }}/{{ $v[1] }} · {{ $wPct($v) }}%</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+                @if($wMost->isNotEmpty())
+                    <div class="small mt-2 p-2 rounded bg-body-tertiary">
+                        <i class="bi bi-lightbulb text-warning me-1"></i>
+                        Mostly empty in {{ $capDept->code }}'s routine: {{ $wMost->map(fn ($x) => $x['what'].' '.$x['pct'].'%')->implode(', ') }}.
+                        These are free hours in the published routine, not missing data.
+                    </div>
+                @endif
+            </div>
+        @endif
+
         @if($capRows->isNotEmpty())
             <div class="table-responsive mt-3">
                 <table class="table table-sm align-middle mb-0">

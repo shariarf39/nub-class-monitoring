@@ -485,12 +485,18 @@ class AnalyticsService
             $windowCells = 0;
             $ownUsed = 0.0;
             $anyUsed = 0.0;
+            $idleBy = ['day' => [], 'slot' => []]; // where the idle room-slots are: [key => [idle, total]]
             foreach ($allocs as $a) {
                 foreach ($this->shiftWindow($a->shift) as [$day, $slotIds]) {
                     foreach ($slotIds as $sid) {
                         $windowCells++;
                         $ownUsed += $this->cell($a->room_id, $day, $sid, $d->id);
-                        $anyUsed += $this->cell($a->room_id, $day, $sid);
+                        $any = $this->cell($a->room_id, $day, $sid);
+                        $anyUsed += $any;
+                        foreach (['day' => $day, 'slot' => $sid] as $k => $key) {
+                            $idleBy[$k][$key][0] = ($idleBy[$k][$key][0] ?? 0) + (1 - $any);
+                            $idleBy[$k][$key][1] = ($idleBy[$k][$key][1] ?? 0) + 1;
+                        }
                     }
                 }
             }
@@ -567,6 +573,8 @@ class AnalyticsService
                 'alloc_util' => $allocUtil,
                 'idle_allocated' => $windowCells ? (int) round($windowCells - $anyUsed) : 0,
                 'own_used' => round($ownUsed, 1),
+                'idle_by_day' => $idleBy['day'],
+                'idle_by_slot' => $idleBy['slot'],
                 'other_used' => round(max(0, $anyUsed - $ownUsed), 1),
                 'in_own_rooms' => $inOwn,
                 'outside_own' => $n - $inOwnCount,
