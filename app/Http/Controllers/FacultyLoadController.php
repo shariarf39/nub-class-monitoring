@@ -23,6 +23,7 @@ class FacultyLoadController extends Controller
 
     public function index(Request $request)
     {
+        abort_unless(config('features.teacher_load'), 404);
         $semester = Semester::current();
         [$rows, $limits] = $semester ? $this->build($request, $semester) : [collect(), $this->limits($request)];
         $sort = in_array($request->input('sort'), self::SORTS, true) ? $request->input('sort') : 'hours';
@@ -55,6 +56,7 @@ class FacultyLoadController extends Controller
 
     public function export(Request $request): StreamedResponse
     {
+        abort_unless(config('features.teacher_load'), 404);
         $semester = Semester::current();
         abort_unless($semester, 404);
         [$rows] = $this->build($request, $semester);

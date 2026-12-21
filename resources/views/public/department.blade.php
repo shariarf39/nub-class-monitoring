@@ -26,6 +26,9 @@
 
 @if($stats)
 <div class="mb-3">
+    @include('analytics._capacity', ['cap' => $stats])
+</div>
+<div class="mb-3">
     @include('analytics._heatmap', ['heatmap' => $stats['heatmap'], 'slots' => $stats['slots'], 'days' => $stats['days'], 'scope' => $stats['scope']])
 </div>
 @endif

@@ -9,7 +9,7 @@
     $today = Days::fromDate(today());
     $needsPick = ($v === 'section' && ! $state['section']) || ($v === 'faculty' && ! $state['faculty']) || ($v === 'course' && ! $state['course']) || ($v === 'room' && ! $state['room']);
     $u = auth()->user();
-    $addDept = in_array($v, ['room'], true) ? ($u->managedDepartmentIds()[0] ?? null) : $dept?->id;
+    $addDept = $v === 'master' ? null : (in_array($v, ['room'], true) ? ($u->managedDepartmentIds()[0] ?? null) : $dept?->id);
     $canAdd = $u->canEditSchedules() && $addDept && $u->canManageDepartment($addDept);
     $addBase = array_filter([
         'department_id' => $addDept,
@@ -31,7 +31,7 @@
     <div>
         <div class="eyebrow mb-1">{{ $semester?->name }} · Routine viewer</div>
         <h3 class="page-title">{{ $title }}</h3>
-        <div class="page-sub">See the routine by department, section, teacher, room, course or day.</div>
+        <div class="page-sub">{{ $v === 'master' ? 'Every department\'s classes merged into one routine: each room, each slot, for the chosen day.' : 'See the routine by department, section, teacher, room, course or day, or every department together.' }}</div>
     </div>
     <div class="d-flex gap-2 d-print-none">
         <div class="btn-group btn-group-sm">
@@ -57,9 +57,10 @@
 <form method="GET" class="card mb-3 d-print-none">
     <input type="hidden" name="view" value="{{ $v }}">
     <input type="hidden" name="layout" value="{{ $state['layout'] }}">
+    @if($v === 'master')<input type="hidden" name="day" value="{{ $state['day'] }}">@endif{{-- a clicked day button comes later and wins --}}
     <div class="card-body py-3">
         <div class="row g-2 align-items-end">
-            @if($v !== 'room')
+            @if($v !== 'room' && $v !== 'master')
                 <div class="col-sm-6 col-lg-3">
                     <label class="form-label">Department</label>
                     <select name="department_id" class="form-select form-select-sm" onchange="this.form.submit()">
@@ -95,7 +96,7 @@
                         @foreach($rooms as $r)<option value="{{ $r->id }}" @selected($state['room']?->id === $r->id)>{{ $r->label() }}{{ $r->type === 'lab' ? ' · '.($r->lab_name ?: 'lab') : '' }}</option>@endforeach
                     </select>
                 </div>
-            @elseif($v === 'day')
+            @elseif($v === 'day' || $v === 'master')
                 <div class="col-auto">
                     <label class="form-label d-block">Day</label>
                     <div class="btn-group btn-group-sm">
@@ -103,6 +104,15 @@
                             <button name="day" value="{{ $d }}" class="btn {{ $state['day'] === $d ? 'btn-primary' : 'btn-outline-primary' }}">{{ Days::short($d) }}</button>
                         @endforeach
                     </div>
+                </div>
+            @endif
+            @if($v === 'master')
+                <div class="col-auto">
+                    <label class="form-label">Building</label>
+                    <select name="building" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="">All buildings</option>
+                        @foreach($buildings as $bk => $bl)<option value="{{ $bk }}" @selected($state['building'] === $bk)>{{ $bl }}</option>@endforeach
+                    </select>
                 </div>
             @endif
             @if(in_array($v, ['course', 'day'], true))
@@ -136,6 +146,7 @@
         Choose a {{ ['section' => 'section', 'faculty' => 'teacher', 'course' => 'course', 'room' => 'room'][$v] }} above to see its weekly routine.
     </div></div>
 @else
+    @unless($master)
     <div class="row g-3 mb-3">
         <div class="col-6 col-md-4 col-xl-2"><div class="mini-stat"><div class="label">Classes / week</div><div class="value">{{ $summary['classes'] }}</div></div></div>
         <div class="col-6 col-md-4 col-xl-2"><div class="mini-stat"><div class="label">Contact hours</div><div class="value">{{ $summary['hours'] }}</div></div></div>
@@ -144,8 +155,11 @@
         <div class="col-6 col-md-4 col-xl-2"><div class="mini-stat"><div class="label">{{ $v === 'faculty' ? 'Sections taught' : 'Teachers' }}</div><div class="value">{{ $v === 'faculty' ? $summary['sections'] : $summary['faculty'] }}</div></div></div>
         <div class="col-6 col-md-4 col-xl-2"><div class="mini-stat"><div class="label">Day span</div><div class="value" style="font-size:1rem">{{ $summary['first'] ? \App\Support\Time::pretty($summary['first']).' – '.\App\Support\Time::pretty($summary['last']) : '—' }}</div></div></div>
     </div>
+    @endunless
 
-    @if($classes->isEmpty())
+    @if($master && $state['layout'] === 'grid')
+        @include('routine._master')
+    @elseif($classes->isEmpty())
         <div class="card"><div class="card-body text-center text-muted py-5"><i class="bi bi-calendar2-x fs-2 d-block mb-2"></i>No classes found.
             @if($canAdd)<div class="mt-3"><a href="{{ route('schedules.create', $addBase) }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add classes</a></div>@endif
         </div></div>
@@ -188,7 +202,12 @@
                     </tbody>
                 </table>
             </div>
-            <div class="card-footer small text-muted">A class longer than one slot appears in every slot it covers. The time is shown when it does not match the slot.@if($canAdd) Hover an empty cell and click <i class="bi bi-plus-lg"></i> to add a class there.@endif</div>
+            <div class="card-footer bg-white border-bottom-0 pb-0">
+                @include('partials.legend', ['items' => $classes->pluck('department')->unique('id')->sortBy('code')
+                    ->map(fn ($d) => [['style' => 'background:'.$d->color], $d->code.' — '.$d->name])->values()
+                    ->push([['class' => 'master-idle-sw'], 'hatched row = no class that day'])->all()])
+            </div>
+            <div class="card-footer small text-muted border-top-0">Each chip's left edge and tint is the colour of the department teaching it. "lab" marks a lab class; Odd/Even = alternate weeks. A class longer than one slot appears in every slot it covers. The time is shown when it does not match the slot.@if($canAdd) Hover an empty cell and click <i class="bi bi-plus-lg"></i> to add a class there.@endif</div>
         </div>
     @else
         <div class="card">

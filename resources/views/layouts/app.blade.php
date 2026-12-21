@@ -48,10 +48,10 @@
                 $editor ? ['imports.index', 'clock-history', 'Upload history', ['imports.index', 'imports.show']] : null,
                 $editor ? ['cancellations.index', 'calendar-x', 'Cancelled classes', 'cancellations.*'] : null,
             ])],
-            ['key' => 'exams', 'label' => 'Exams & teachers', 'icon' => 'journal-check', 'items' => array_filter([
+            ['key' => 'exams', 'label' => config('features.teacher_load') ? 'Exams & teachers' : 'Exams', 'icon' => 'journal-check', 'items' => array_filter([
                 ['exams.index', 'journal-text', 'Exam routine', ['exams.index']],
                 $editor ? ['exams.create', 'journal-plus', 'Add exams', ['exams.create']] : null,
-                ['reports.faculty-load', 'person-workspace', 'Teacher load', 'reports.faculty-load*'],
+                config('features.teacher_load') ? ['reports.faculty-load', 'person-workspace', 'Teacher load', 'reports.faculty-load*'] : null,
             ])],
             ['key' => 'rooms', 'label' => 'Rooms', 'icon' => 'door-open', 'items' => array_filter([
                 ['find-room', 'search', 'Find free room', null],

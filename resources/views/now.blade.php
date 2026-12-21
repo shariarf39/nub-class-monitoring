@@ -145,4 +145,15 @@
 @if($isNow)
     @push('scripts')<script>setTimeout(() => location.reload(), 60000);</script>@endpush
 @endif
+<div class="card mt-3"><div class="card-body py-2">
+    @include('partials.legend', ['items' => [
+        [['html' => '<span class="badge" style="background:#64748b;color:#fff">CODE</span>'], 'department running the class'],
+        [['html' => '<span class="next-pill" style="--c:#2563eb">left edge</span>'], 'starting next: edge colour = department'],
+        [['class' => 'cap-used'], 'progress bar: share of the class already over'],
+        [['html' => '<span class="exam-badge px-1 rounded">Exam</span>'], 'exam'],
+        [['style' => 'background:#f8f9fa'], 'grey row = room booking'],
+        [['html' => '<span class="room-pill">101</span>'], 'free classroom'],
+        [['html' => '<span class="room-pill lab">101</span>'], 'free lab'],
+    ]])
+</div></div>
 @endsection

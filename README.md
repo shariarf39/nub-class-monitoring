@@ -5,7 +5,7 @@ A Laravel 12 app for Northern University Bangladesh. It records every department
 No Node/npm build step is needed. The UI uses Bootstrap 5, Bootstrap Icons, the Inter font and Chart.js from a CDN. It has a responsive sidebar with collapsible groups that remember which ones you left open:
 
 * Routine
-* Exams & teachers
+* Exams
 * Rooms
 * Bookings
 * Administration
@@ -32,34 +32,39 @@ Open **http://localhost/My_Project/Class_Monitoring** (Apache from XAMPP). There
 The seeder loads the real data in `database/seeders/data/`:
 
 * `rooms.xlsx`: 103 classrooms in TB / MB / Basement, with the Day and Evening department allocation for Fall 2026, plus 44 labs.
-* `cse_fall2026.xlsx`: the CSE day routine (418 classes, Sat–Thu).
+* `cse_fall2026.xlsx`: the CSE day routine (416 classes, Sat–Thu). Two Bangla service classes that CSE also lists (COMP 3203, COM 1202) are kept once, under Bangla.
 * `ecse_fall2026.xlsx`: the ECSE weekend routine (251 classes, Friday, including odd/even-week labs). A merged cell that runs across the Jumu'ah break (12:10–1:00 and 2:10–3:00 sit side by side in the sheet) is split into two classes, so nothing is shown in the 1:00–2:10 break. The original file had a *Faculty Information* sheet with contact details; it was removed, because only the routine sheet is needed.
-* `*_fall2026.csv`: the other routines from the routine zip. They were PDFs and one image, converted to the flat upload format:
+* `*_fall2026.csv`: the other routines from the routine zip and the two Textile PDFs. They were PDFs and one image, converted to the flat upload format and checked row by row against the originals (course, section, teacher, room, day and time):
 
-| Department | Classes |
-|---|---|
-| EEE | 74 |
-| EEEE | 261 |
-| CE | 83 |
-| ME | 87 |
-| LLB | 158 |
-| LLM | 7 |
-| ELL | 258 |
-| BANGLA | 94 |
-| BPH | 124 |
+| Department | Classes | Source |
+|---|---|---|
+| EEE | 78 | EEE day PDF |
+| EEEE | 313 | EEE evening PDF (Friday and Wednesday) |
+| CE | 32 | CE PDF, day batches (Sat–Thu) |
+| ME | 35 | ME PDF, day batches (Sat–Thu) |
+| CEME | 119 | CE and ME PDFs, Friday diploma batches (sections `CE-…` / `ME-…`) |
+| BTX | 145 | BTX.pdf. "Saturday & Sunday" and "Monday & Thursday" blocks: a class runs on both days unless the cell names one day |
+| EBTX | 238 | EBTX.pdf. The grid has no day per row; it is loaded as Friday, the only day where it clashes with no other routine |
+| LLB | 166 | LLB PDF |
+| LLM | 7 | LLM PDF |
+| ELL | 258 | ELL PDF |
+| BANGLA | 94 | Bangla image |
+| BPH | 124 | Pharmacy PDF |
 
 * `eeee_saturday_labs.json`: the EEE evening Saturday labs. They run on listed dates only, so they are stored as 39 approved bookings rather than weekly classes.
 
-In total, 1,815 weekly classes are loaded.
+In total, 2,276 weekly classes are loaded. BBA, INSTITUTE and M.Pharm had no routine in the files.
 
-Online classes in the routines have no room, so they are not stored.
+Not stored, because the source gives no room: online classes (the Pharmacy Thursday routine, CE/ME online sections), three EBTX cells with room `R#000`, Pharmacy P-3132 and P-4253 labs, and EEE 4142 (room "---").
 
-The routines name five rooms that are not in the room list (`SB011`, `SB015`, `SB017`, `SB018` and `106 (MB)`). They were created automatically and need their capacity set in *Admin → Rooms*.
+Room labels `SB 011`, `SB 015`–`SB 018` in the CE/ME routines are the basement rooms B011, B015–B018; `SB 07 Engr. Workshop` is SB007A. Two rooms named by the routines are not in the room list, `111 (TB)` (EEE evening) and `106 (MB)` (LLM). They were created automatically and need their capacity set in *Admin → Rooms*.
 
 The remaining room clashes reported in Analytics come from the routines themselves:
 
-* CE and ME diploma classes listed in the same room at the same time.
-* Two Bangla classes in room 318 (TB) on Wednesday.
+* combined classes: CE and ME HSC sections sharing one room (for example MATH 1121 and MATH 1101 for section 1C), EBTX regular and O-batch sections taught together;
+* two Bangla classes in room 318 (TB) on Wednesday at 1:00 and 2:30;
+* BTX room 206 (TB) on Monday and Thursday at 1:00 (CHE 1206 lab and FTEX 4105);
+* EEE room 303 (MB) on Sunday 2:30 and an ELL pair in B008 on Sunday 1:00.
 
 ## Accounts created by the seeder (password: `password`, change it after the first login)
 
@@ -79,7 +84,7 @@ The remaining room clashes reported in Analytics come from the routines themselv
   * ACAD and the super admin can give any room to any department, including moving it from one department to another.
   * The page shows each room's seats, type and owner, and how many of the department's classes already run there, which helps when choosing.
   * Ownership shows everywhere: a coloured department tag (🌙 for the evening shift) next to the room in the timetable, Find free room, the room page and the allocation report.
-* **Each department sees its own analysis.** A department head's dashboard, analytics, CSV exports, department report and teacher load show only their own department(s), measured against their allocated rooms. ACAD, the super admin and the VC see the whole university and can pick any department.
+* **Each department sees its own analysis.** A department head's dashboard, analytics, CSV exports, department report (and teacher load, when switched on) show only their own department(s), measured against their allocated rooms. ACAD, the super admin and the VC see the whole university and can pick any department.
 * **Classroom allocation** (*Room allocation* in the menu, and a summary on the dashboard): for each department, the number of classrooms it holds (day and evening), its labs and seats, and the list of its rooms by building.
 * **Add classes** (many at once): a spreadsheet-like grid that shares one semester and department.
   * Pick a slot to fill the start and end times.
@@ -94,8 +99,13 @@ The remaining room clashes reported in Analytics come from the routines themselv
   * by room;
   * by course (optionally across all departments);
   * by day.
+* **Idle capacity** (dashboard, analytics and department report): total room-slots a week, how many are used and how many sit idle, as tiles and a bar with a colour key.
+  * A department head sees their allocated rooms × their shift hours (day: Sat–Thu day slots; evening: Sat–Thu evening slots plus Friday), split into used by them, used by other departments, and idle.
+  * ACAD, the super admin and the VC see the whole university (every room × 7 days × every slot) and a table of idle room-slots per department.
+* **All departments (master routine)** (*Routine viewer → All departments*): every department's classes merged into one grid, rooms down the side and slots across, for any day and building. Empty cells are idle rooms; a red outline marks two classes in one room. *Excel* downloads the whole week: one sheet per day, a colour key and the full merged class list.
+* **Colour keys**: every page that uses colour (heatmaps, timetables, routine grids, find-room, live now, allocation, levels, capacity bars) explains it in a *Colour key* line.
 * **Live now**: the classes running at this moment with their progress, what starts next, free rooms by building, and today's cancellations and bookings. It refreshes every minute, and any date and time can be inspected.
-* **Exam routine** (*Exams & teachers → Exam routine*): mid-term, final, class-test, lab and make-up exams by date, time and room.
+* **Exam routine** (*Exams → Exam routine*): mid-term, final, class-test, lab and make-up exams by date, time and room.
   * *Add exams* is a multi-row form: date, start and end, course, title, section, room, students, invigilators. Duplicate a row to seat one course in several rooms.
   * Checks when saving:
     * a room cannot hold two different exams at once, or an exam during an approved booking;
@@ -105,7 +115,7 @@ The remaining room clashes reported in Analytics come from the routines themselv
   * The list is grouped by date, with filters (exam type, department, date range, section, course or invigilator), an issue panel, Excel export and print.
   * An exam occupies its room for that date. Find free room, the timetable (amber chip), Live now and bookings all respect it.
   * Department heads manage their own department's exams; ACAD and the super admin manage all; everyone signed in can view.
-* **Teacher-wise load** (*Exams & teachers → Teacher load*): one row per teacher, using the initials in the routine within each department. It shows:
+* **Teacher-wise load** (hidden; set `FEATURE_TEACHER_LOAD=true` in `.env` to show it under *Exams → Teacher load*): one row per teacher, using the initials in the routine within each department. It shows:
   * contact hours a week (odd/even-week labs count as half; a class shared as `TAS/MLK` counts for both teachers);
   * classes, theory and lab, courses and sections;
   * hours on each day (Sat → Fri) as a heat strip, and the busiest day;

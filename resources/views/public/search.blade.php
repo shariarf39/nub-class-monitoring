@@ -73,6 +73,16 @@
             <div class="hint mt-1">@foreach($free->groupBy('building') as $b => $list)<span class="badge bg-light text-dark border me-1">{{ $b }}: {{ $list->count() }}</span>@endforeach</div></div></div>
     </div>
 
+    <div class="card mb-3"><div class="card-body py-2">
+        @include('partials.legend', ['items' => [
+            [['style' => 'background:#16a34a'], 'green edge = classroom'],
+            [['style' => 'background:#7c3aed'], 'purple edge = lab'],
+            [['html' => '<span class="badge" style="background:#64748b;color:#fff">CODE</span>'], 'department the room is allocated to (moon = evening shift); beside a busy room, the department using it'],
+            [['html' => '<span class="badge text-bg-warning">Exam</span>'], 'exam in the room'],
+            [['html' => '<span class="badge bg-dark">Booked</span>'], 'approved room booking'],
+            [['html' => '<span class="badge bg-warning text-dark">1 request</span>'], 'booking request waiting for approval'],
+        ]])
+    </div></div>
     <div class="row g-3">
         <div class="col-lg-8">
             <div class="card">
@@ -83,16 +93,15 @@
                         <h6 class="text-muted mt-2">{{ \App\Support\RoomCode::BUILDINGS[$building] ?? $building }} <span class="badge bg-success">{{ $rooms->count() }}</span></h6>
                         <div class="row g-2 mb-2">
                             @foreach($rooms as $room)
-                                @php($a = $room->semesterAllocations->firstWhere('shift', 'day'))
                                 <div class="col-6 col-md-4 col-xl-3">
                                     <div class="border rounded p-2 bg-white room-card {{ $room->type === 'lab' ? 'lab' : '' }} h-100">
                                         <div class="d-flex justify-content-between">
-                                            <a href="{{ route('rooms.show', $room) }}" class="fw-bold text-decoration-none">{{ $room->label() }}</a>{!! \App\Support\RoomOwners::tag($room->id) !!}
+                                            <a href="{{ route('rooms.show', $room) }}" class="fw-bold text-decoration-none">{{ $room->label() }}</a>
                                             <span class="text-muted small"><i class="bi bi-people"></i> {{ $room->capacity ?? '?' }}</span>
                                         </div>
                                         <div class="small text-muted text-truncate">{{ $room->type === 'lab' ? ($room->lab_name ?: 'Lab') : 'Classroom' }}</div>
                                         <div class="small">
-                                            @if($a?->department)<span class="badge" style="background:{{ $a->department->color }};color:{{ $a->department->textColor() }}">{{ $a->department->code }}</span>@endif
+                                            {!! \App\Support\RoomOwners::tag($room->id) !!}
                                             @if($room->pendingRequests)<span class="badge bg-warning text-dark" title="Pending booking requests">{{ $room->pendingRequests }} request</span>@endif
                                         </div>
                                         @auth

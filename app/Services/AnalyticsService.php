@@ -566,6 +566,8 @@ class AnalyticsService
                 'window_cells' => $windowCells,
                 'alloc_util' => $allocUtil,
                 'idle_allocated' => $windowCells ? (int) round($windowCells - $anyUsed) : 0,
+                'own_used' => round($ownUsed, 1),
+                'other_used' => round(max(0, $anyUsed - $ownUsed), 1),
                 'in_own_rooms' => $inOwn,
                 'outside_own' => $n - $inOwnCount,
                 'clashes' => $clashCount,

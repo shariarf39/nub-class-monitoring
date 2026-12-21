@@ -138,6 +138,7 @@
                     <div class="small text-muted mt-2"><i class="bi bi-caret-up-fill"></i> highest-frequency slot · <i class="bi bi-caret-down-fill"></i> lowest (used) slot · darker = more classes.</div>
                 </div>
                 <div class="col-xl-4">
+                    @if(config('features.teacher_load'))
                     <div class="fw-semibold mb-2">Faculty with most classes</div>
                     @forelse($focusRow['faculty_load'] as $f => $n)
                         <div class="d-flex align-items-center gap-2 mb-1 small">
@@ -147,7 +148,8 @@
                         </div>
                     @empty <div class="small text-muted">No faculty initials in the routine.</div> @endforelse
 
-                    <div class="fw-semibold mb-2 mt-3">Most used rooms</div>
+                    @endif
+                    <div class="fw-semibold mb-2 {{ config('features.teacher_load') ? 'mt-3' : '' }}">Most used rooms</div>
                     @foreach($focusRow['room_load'] as $room => $n)
                         <div class="d-flex align-items-center gap-2 mb-1 small">
                             <span style="width:5.5rem" class="fw-semibold">{{ $room }}</span>

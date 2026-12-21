@@ -20,6 +20,7 @@ class AnalyticsController extends Controller
 
         return view('analytics.index', $data + [
             'semester' => $semester,
+            'cap' => $data,
             'filters' => $filters,
             'allDepartments' => \App\Models\Department::when($this->ownDepartments($request), fn ($q, $ids) => $q->whereIn('id', $ids))->orderBy('code')->get(),
             'ownOnly' => $this->ownDepartments($request) !== null,

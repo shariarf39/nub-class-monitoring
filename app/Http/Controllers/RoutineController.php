@@ -30,7 +30,10 @@ class RoutineController extends Controller
         'room' => ['Room', 'door-open'],
         'course' => ['Course', 'journal-bookmark'],
         'day' => ['Day', 'calendar-day'],
+        'master' => ['All departments', 'collection'],
     ];
+
+    public const BUILDINGS = ['MB' => 'Main building', 'TB' => 'Extension (TB)', 'BASEMENT' => 'Basement'];
 
     public function __construct(private AvailabilityService $availability) {}
 
@@ -45,8 +48,12 @@ class RoutineController extends Controller
             ? ClassSchedule::where('semester_id', $semester->id)->where('department_id', $state['department']->id)
             : null;
 
+        $master = $state['view'] === 'master' ? $this->master($classes, $slots, $state) : null;
+
         return view('routine.index', [
             'semester' => $semester,
+            'master' => $master,
+            'buildings' => self::BUILDINGS,
             'state' => $state,
             'views' => self::VIEWS,
             'classes' => $classes,
@@ -67,6 +74,9 @@ class RoutineController extends Controller
         $semester = Semester::current();
         abort_unless($semester, 404);
         $state = $this->state($request);
+        if ($state['view'] === 'master') {
+            return $this->exportMaster($semester, $state);
+        }
         $classes = $this->classes($semester, $state);
         $slots = TimeSlot::ordered();
         $days = $state['view'] === 'day' ? [$state['day']] : Days::codes();
@@ -147,6 +157,7 @@ class RoutineController extends Controller
             'day' => Days::parse($request->input('day')) ?? Days::fromDate(today()),
             'layout' => $request->input('layout') === 'list' ? 'list' : 'grid',
             'all_departments' => $request->boolean('all_departments'),
+            'building' => array_key_exists($request->input('building'), self::BUILDINGS) ? $request->input('building') : null,
         ];
     }
 
@@ -162,6 +173,8 @@ class RoutineController extends Controller
             'course' => $q->when(! $st['all_departments'], fn ($q) => $q->where('department_id', $dept))->where('course_code', $st['course'] ?? '__none__'),
             'room' => $q->where('room_id', $st['room']?->id ?? 0),
             'day' => $q->where('day', $st['day'])->when(! $st['all_departments'], fn ($q) => $q->where('department_id', $dept)),
+            'master' => $q->where('day', $st['day'])
+                ->when($st['building'], fn ($q, $b) => $q->whereHas('room', fn ($r) => $r->where('building', $b))),
         };
 
         return $q->get()->sortBy(fn ($c) => Days::order($c->day).$c->start_time.$c->room?->code)->values();
@@ -209,7 +222,122 @@ class RoutineController extends Controller
             'course' => ($st['course'] ?? 'Course').' routine',
             'room' => 'Room '.($st['room']?->label() ?? '—').' routine',
             'day' => Days::name($st['day']).' routine'.($st['all_departments'] ? ' (all departments)' : " ({$d})"),
+            'master' => 'All departments — '.Days::name($st['day']).' master routine'.($st['building'] ? ' · '.self::BUILDINGS[$st['building']] : ''),
         };
+    }
+
+    /**
+     * Merged routine of every department for one day: every active room (empty ones too) × every slot.
+     *
+     * @return array{rooms: Collection, cells: array, used: int, total: int, departments: Collection}
+     */
+    private function master(Collection $classes, Collection $slots, array $st): array
+    {
+        $rooms = Room::where('is_active', true)
+            ->when($st['building'], fn ($q, $b) => $q->where('building', $b))
+            ->orderByRaw("FIELD(building,'MB','TB','BASEMENT')")->orderBy('number')->get();
+        $cells = [];
+        foreach ($classes as $c) {
+            foreach ($slots as $s) {
+                if ($this->availability->occupies($c->startMinutes(), $c->endMinutes(), $s)) {
+                    $cells[$c->room_id][$s->id][] = $c;
+                }
+            }
+        }
+        $used = 0;
+        foreach ($cells as $bySlot) {
+            $used += count($bySlot);
+        }
+
+        return [
+            'rooms' => $rooms,
+            'cells' => $cells,
+            'used' => $used,
+            'total' => $rooms->count() * $slots->count(),
+            'departments' => $classes->pluck('department')->unique('id')->sortBy('code')->values(),
+        ];
+    }
+
+    /** Excel: one sheet per day, rooms down the side, slots across, every department's classes in its colour. */
+    private function exportMaster(Semester $semester, array $st)
+    {
+        $slots = TimeSlot::ordered();
+        $book = new Spreadsheet();
+        $book->removeSheetByIndex(0);
+        $all = ClassSchedule::with(['department', 'room'])->where('semester_id', $semester->id)
+            ->when($st['building'], fn ($q, $b) => $q->whereHas('room', fn ($r) => $r->where('building', $b)))
+            ->get();
+        $lastCol = Coordinate::stringFromColumnIndex($slots->count() + 1);
+
+        foreach (Days::codes() as $day) {
+            $classes = $all->where('day', $day)->sortBy('start_time');
+            $m = $this->master($classes, $slots, $st);
+            $sh = $book->createSheet()->setTitle(Days::name($day));
+            $sh->setCellValue('A1', 'Master routine (all departments) — '.Days::name($day).' — '.$semester->name)->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+            $sh->setCellValue('A2', "Northern University Bangladesh · {$classes->count()} classes · {$m['used']} of {$m['total']} room-slots used, "
+                .($m['total'] - $m['used']).' idle · exported '.now()->format('d M Y H:i'));
+            $sh->setCellValue('A4', 'Room');
+            foreach ($slots->values() as $i => $s) {
+                $sh->setCellValue([$i + 2, 4], $s->label."\n".$s->range());
+                $sh->getColumnDimensionByColumn($i + 2)->setWidth(22);
+            }
+            $sh->getColumnDimension('A')->setWidth(16);
+            $row = 5;
+            foreach ($m['rooms'] as $room) {
+                $sh->setCellValue([1, $row], $room->label().($room->type === 'lab' ? ' (lab)' : ''));
+                foreach ($slots->values() as $i => $s) {
+                    $items = $m['cells'][$room->id][$s->id] ?? [];
+                    if (! $items) {
+                        continue;
+                    }
+                    $sh->setCellValue([$i + 2, $row], collect($items)->map(fn ($c) => $c->department->code.': '.$this->line($c, 'room'))->join("\n"));
+                    $hex = ltrim(count($items) === 1 ? $items[0]->department->color : '#fecaca', '#');
+                    $sh->getStyle([$i + 2, $row])->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($hex);
+                    $sh->getStyle([$i + 2, $row])->getFont()->getColor()->setRGB(ltrim(Department::contrastFor('#'.$hex), '#'));
+                }
+                $row++;
+            }
+            $range = 'A4:'.$lastCol.max(4, $row - 1);
+            $sh->getStyle($range)->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP);
+            $sh->getStyle($range)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('CBD5E1');
+            $sh->getStyle('A4:'.$lastCol.'4')->getFont()->setBold(true);
+            $sh->getStyle('A5:A'.max(5, $row - 1))->getFont()->setBold(true);
+            $sh->freezePane('B5');
+        }
+
+        // colour key + full merged list
+        $key = $book->createSheet()->setTitle('Colour key');
+        $key->fromArray(['Colour', 'Code', 'Department'], null, 'A1');
+        $r = 2;
+        foreach (Department::orderBy('code')->get() as $d) {
+            $key->getStyle('A'.$r)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(ltrim($d->color, '#'));
+            $key->fromArray(['', $d->code, $d->name], null, 'A'.$r++);
+        }
+        $key->getStyle('A'.$r)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('FECACA');
+        $key->fromArray(['', 'Clash', 'More than one class in the same room and slot'], null, 'A'.$r++);
+        $key->fromArray(['', 'Blank', 'Idle: room free in that slot'], null, 'A'.$r);
+        $key->getStyle('A1:C1')->getFont()->setBold(true);
+        $key->getColumnDimension('C')->setAutoSize(true);
+
+        $list = $book->createSheet()->setTitle('All classes');
+        $list->fromArray(['Day', 'Start', 'End', 'Room', 'Department', 'Course', 'Section', 'Faculty', 'Type', 'Weeks'], null, 'A1');
+        $r = 2;
+        foreach ($all->sortBy(fn ($c) => Days::order($c->day).$c->start_time.$c->room?->code) as $c) {
+            $list->fromArray([Days::name($c->day), substr($c->start_time, 0, 5), substr($c->end_time, 0, 5), $c->room?->label(), $c->department->code,
+                $c->course_code, $c->section, $c->faculty, $c->class_type, $c->week_pattern], null, 'A'.$r++);
+        }
+        $list->getStyle('A1:J1')->getFont()->setBold(true);
+        foreach (range('A', 'J') as $col) {
+            $list->getColumnDimension($col)->setAutoSize(true);
+        }
+        $list->setAutoFilter('A1:J'.max(1, $r - 1));
+        $list->freezePane('A2');
+        $book->setActiveSheetIndex(0);
+
+        $file = 'master-routine-all-departments-'.str($semester->name)->slug().($st['building'] ? '-'.strtolower($st['building']) : '').'.xlsx';
+        return response()->streamDownload(fn () => (new Xlsx($book))->save('php://output'), $file, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
     }
 
     private function line(ClassSchedule $c, string $view): string
@@ -221,7 +349,7 @@ class RoutineController extends Controller
         if ($view !== 'room') {
             $parts[] = $c->room?->label();
         }
-        if (in_array($view, ['room', 'course', 'day'], true)) {
+        if (in_array($view, ['room', 'course', 'day', 'master'], true)) {
             $parts[] = $c->department->code;
         }
         if ($c->week_pattern !== 'all') {

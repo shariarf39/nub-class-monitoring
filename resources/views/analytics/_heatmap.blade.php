@@ -54,6 +54,15 @@
                 </tbody>
             </table>
         </div>
+        <div class="legend-row mt-2">
+            <span class="lg-title">Colour key:</span>
+            @foreach([0, 0.25, 0.5, 0.75, 1] as $f)
+                @php $v = round($hmMax * $f); @endphp
+                <span><i class="lg-sw" style="background:{{ \App\Support\Heat::bg($v, $hmMax) }}"></i>{{ $f === 0 ? '0%: idle, every room free' : ($f === 1 ? $v.'%: busiest' : $v.'%') }}</span>
+            @endforeach
+            @if($hmDept)<span><i class="lg-sw outline"></i>over 100%: more classes than its rooms</span>@endif
+            <span class="text-muted">· the number under the % is {{ $hmDept ? 'classes / its rooms' : 'rooms still free' }}</span>
+        </div>
         <div class="small text-muted mt-2">
             @if($hmDept)
                 Each cell: {{ $hmDept->code }} classes in that slot ÷ the {{ $hmRooms }} {{ ($scope['basis'] ?? '') === 'allocated' ? 'rooms allocated to it' : 'rooms it uses (it has no allocation this semester)' }}.

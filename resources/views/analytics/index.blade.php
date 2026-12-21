@@ -69,6 +69,10 @@
     <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><div class="label">Data problems</div><div class="value {{ $s['room_clashes'] ? 'text-danger' : 'text-success' }}">{{ $s['room_clashes'] }}</div><div class="hint">room clashes · {{ $s['faculty_clashes'] }} faculty clashes</div></div></div>
 </div>
 
+<div class="mb-3" id="capacity">
+    @include('analytics._capacity', ['showTable' => true])
+</div>
+
 <div class="row g-3 mb-3">
     {{-- Day × slot heatmap --}}
     <div class="col-12">
@@ -95,6 +99,11 @@
                     <b>Busiest slot:</b> {{ $s['busiest_slot']['label'] ?? '—' }} ({{ $s['busiest_slot']['range'] ?? '' }}) ·
                     <b>Quietest:</b> {{ $s['quietest_slot']['label'] ?? '—' }} ({{ $s['quietest_slot']['range'] ?? '' }})
                 </div>
+                @include('partials.legend', ['title' => 'Level', 'class' => 'mt-2', 'items' => [
+                    [['html' => Heat::levelBadge('High')], '75%+ busy'], [['html' => Heat::levelBadge('Medium')], '45–74%'],
+                    [['html' => Heat::levelBadge('Low')], 'under 45%'], [['html' => Heat::levelBadge('Idle')], 'not used'],
+                    [['style' => 'background:#257de0'], 'bar = % of room-slots in use'],
+                ]])
             </div>
         </div>
     </div>
@@ -188,6 +197,14 @@
                         @endforelse
                     </table>
                 </div>
+                @include('partials.legend', ['class' => 'mt-2', 'items' => [
+                    [['style' => 'background:'.Heat::bg(0)], '· = no class'],
+                    [['style' => 'background:'.Heat::bg($deptSlotMax * .3, $deptSlotMax)], 'few classes'],
+                    [['style' => 'background:'.Heat::bg($deptSlotMax, $deptSlotMax)], $deptSlotMax.' classes (most)'],
+                    [['html' => '<i class="bi bi-caret-up-fill"></i>'], "department's highest slot"],
+                    [['html' => '<i class="bi bi-caret-down-fill"></i>'], 'lowest slot it uses'],
+                    [['html' => '<span class="badge bg-secondary">CODE</span>'], 'badge colour = department colour'],
+                ]])
             </div>
         </div>
     </div>
@@ -218,6 +235,12 @@
                         </tr>
                     @endforeach
                 </table>
+                @include('partials.legend', ['title' => 'Level', 'class' => 'mt-2', 'items' => [
+                    [['html' => Heat::levelBadge('High')], '75%+ busy'], [['html' => Heat::levelBadge('Medium')], '45–74%'],
+                    [['html' => Heat::levelBadge('Low')], 'under 45%'], [['html' => Heat::levelBadge('Idle')], 'not used'],
+                    [['style' => 'background:#257de0'], 'bar = % of room-slots in use'],
+                    [['style' => 'background:linear-gradient(90deg,#f3f8fe,#338ced,#0e3d7e)'], 'building × slot: 0% light → 100% dark'],
+                ]])
             </div>
         </div>
     </div>

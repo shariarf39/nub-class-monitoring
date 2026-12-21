@@ -45,6 +45,18 @@
             @endforeach
         </table>
     </div>
+    <div class="card-footer bg-white">
+        @include('partials.legend', ['title' => 'Busy level', 'items' => [
+    [['html' => \App\Support\Heat::levelBadge('High')], '75% or more of rooms in use'],
+    [['html' => \App\Support\Heat::levelBadge('Medium')], '45–74%'],
+    [['html' => \App\Support\Heat::levelBadge('Low')], 'under 45%'],
+    [['html' => \App\Support\Heat::levelBadge('Idle')], 'no room in use'],
+    [['style' => 'background:linear-gradient(90deg,#f3f8fe,#338ced,#0e3d7e)'], 'bar colour: lighter = quieter, darker = busier'],
+]])
+        @include('partials.legend', ['title' => 'Free rooms', 'class' => 'mt-1', 'items' => [
+            [['class' => 'bg-success'], 'classroom'], [['class' => 'bg-secondary'], 'lab'],
+        ]])
+    </div>
 </div>
 
 @foreach($report as $r)

@@ -148,7 +148,13 @@
         </div>
     @endforeach
 </div>
-<p class="small text-muted mt-2"><span class="room-pill">D</span> day only · <span class="room-pill">E</span> evening only · no letter = both shifts · <span class="room-pill lab">lab</span></p>
+<div class="mt-2">@include('partials.legend', ['items' => [
+    [['style' => 'background:linear-gradient(90deg,#2563eb,#dc2626,#16a34a)'], 'square beside a department = its colour (used on every routine and chart)'],
+    [['html' => '<span class="room-pill">101</span>'], 'classroom'],
+    [['html' => '<span class="room-pill lab">101</span>'], 'lab'],
+    [['html' => '<span class="room-pill">101 <span class="shift">D</span></span>'], 'day shift only'],
+    [['html' => '<span class="room-pill">101 <span class="shift">E</span></span>'], 'evening shift only (no letter = both shifts)'],
+]])</div>
 
 @if($unassigned->isNotEmpty())
     <div class="card mt-4">

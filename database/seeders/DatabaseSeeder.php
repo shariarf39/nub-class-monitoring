@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Booking;
+use App\Models\ClassSchedule;
 use App\Models\Department;
 use App\Models\Room;
 use App\Models\RoomAllocation;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Services\RoutineImporter;
 use App\Support\RoomCode;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class DatabaseSeeder extends Seeder
@@ -212,6 +214,10 @@ class DatabaseSeeder extends Seeder
             ['eeee_fall2026.csv', 'EEEE', 'flat', null],
             ['ce_fall2026.csv', 'CE', 'flat', null],
             ['me_fall2026.csv', 'ME', 'flat', null],
+            // Friday diploma batches of CE & ME (sections prefixed CE- / ME-)
+            ['ceme_fall2026.csv', 'CEME', 'flat', null],
+            ['btx_fall2026.csv', 'BTX', 'flat', null],
+            ['ebtx_fall2026.csv', 'EBTX', 'flat', null],
             ['llb_fall2026.csv', 'LLB', 'flat', null],
             ['llm_fall2026.csv', 'LLM', 'flat', null],
             ['ell_fall2026.csv', 'ELL', 'flat', null],
@@ -226,7 +232,31 @@ class DatabaseSeeder extends Seeder
             $batch = $importer->import($path, $file, $semester, $depts[$code], $format, $day, true);
             $this->command?->info("{$code}: {$batch->rows_imported} classes imported, {$batch->rows_skipped} cells skipped, ".count($batch->warnings ?? []).' notes.');
         }
+        $this->dropCrossDepartmentDuplicates($semester);
         $this->seedDatedLabs($semester, $depts['EEEE']);
+    }
+
+    /**
+     * A service course can appear in two routines (e.g. a CSE teacher's Bangla class is listed by
+     * both CSE and Bangla). Keep one copy, preferring the one that names the student section.
+     */
+    private function dropCrossDepartmentDuplicates(Semester $semester): void
+    {
+        $dupes = DB::table('class_schedules as a')
+            ->join('class_schedules as b', function ($j) {
+                $j->on('a.room_id', '=', 'b.room_id')->on('a.day', '=', 'b.day')
+                    ->on('a.start_time', '=', 'b.start_time')->on('a.semester_id', '=', 'b.semester_id')
+                    ->on('a.department_id', '<>', 'b.department_id')
+                    ->whereRaw("REPLACE(a.course_code, ' ', '') = REPLACE(b.course_code, ' ', '')");
+            })
+            ->where('a.semester_id', $semester->id)
+            ->where(fn ($q) => $q->whereNull('a.section')->orWhere('a.section', ''))
+            ->whereNotNull('b.section')->where('b.section', '<>', '')
+            ->pluck('a.id');
+        if ($dupes->isNotEmpty()) {
+            ClassSchedule::whereIn('id', $dupes)->delete();
+            $this->command?->info("Removed {$dupes->count()} class(es) listed by two departments (kept the copy with the section).");
+        }
     }
 
     /** EEE evening Saturday labs run on specific dates only: stored as approved bookings. */

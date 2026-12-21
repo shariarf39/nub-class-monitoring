@@ -35,18 +35,20 @@ class ApplicationTest extends TestCase
     {
         $cse = Department::where('code', 'CSE')->first();
         $ecse = Department::where('code', 'ECSE')->first();
-        $this->assertSame(418, ClassSchedule::where('department_id', $cse->id)->count());
+        // 2 Bangla service classes CSE also lists are kept once, under Bangla
+        $this->assertSame(416, ClassSchedule::where('department_id', $cse->id)->count());
         $this->assertSame(251, ClassSchedule::where('department_id', $ecse->id)->count());
         // nothing is taught in the Friday Jumu'ah break: merged cells across it are split in two
         $this->assertSame(0, ClassSchedule::where('day', 'FRI')->where('start_time', '<', '14:10:00')->where('end_time', '>', '13:00:00')->count());
         $this->assertSame(13, ClassSchedule::where('department_id', $ecse->id)->where('start_time', '14:10:00')->where('end_time', '15:00:00')->where('week_pattern', 'all')->count());
         // every routine from the zip is loaded
-        foreach (['EEE' => 74, 'EEEE' => 261, 'CE' => 83, 'ME' => 87, 'LLB' => 158, 'LLM' => 7, 'ELL' => 258, 'BANGLA' => 94, 'BPH' => 124] as $code => $n) {
+        // CE / ME Friday diploma batches belong to CEME; BTX day and EBTX (Friday) come from the Textile PDFs
+        foreach (['EEE' => 78, 'EEEE' => 313, 'CE' => 32, 'ME' => 35, 'CEME' => 119, 'BTX' => 145, 'EBTX' => 238, 'LLB' => 166, 'LLM' => 7, 'ELL' => 258, 'BANGLA' => 94, 'BPH' => 124] as $code => $n) {
             $this->assertSame($n, ClassSchedule::whereHas('department', fn ($q) => $q->where('code', $code))->count(), $code);
         }
         $this->assertSame(39, Booking::where('status', 'approved')->count()); // EEE evening Saturday labs
         // only rooms that the routines name but the room list lacks are auto-created
-        $this->assertEqualsCanonicalizing(['106 (MB)', 'SB011 (MB)', 'SB015 (MB)', 'SB017 (MB)', 'SB018 (MB)'],
+        $this->assertEqualsCanonicalizing(['106 (MB)', '111 (TB)'],
             Room::where('notes', 'like', 'Auto-created%')->get()->map->label()->all());
         // ECSE labs use odd/even weeks, merged cells give 100-minute classes
         $this->assertTrue(ClassSchedule::where('department_id', $ecse->id)->where('week_pattern', 'odd')->exists());
@@ -79,7 +81,7 @@ class ApplicationTest extends TestCase
 
     public function test_every_role_can_open_its_pages(): void
     {
-        $common = ['/dashboard', '/allocation', '/reports/faculty-load', '/analytics?focus=1', '/find-room', '/analytics', '/analytics/export/rooms', '/analytics/export/departments', '/analytics/export/slots'];
+        $common = ['/dashboard', '/allocation', '/analytics?focus=1', '/find-room', '/analytics', '/analytics/export/rooms', '/analytics/export/departments', '/analytics/export/slots'];
         $editor = ['/my-rooms', '/my-rooms?shift=evening&building=TB', '/cancellations', '/cancellations/create', '/schedules', '/schedules/create', '/imports', '/imports/create', '/imports/template', '/bookings', '/bookings/create', '/bookings/approvals', '/imports/1'];
         $acad = ['/admin/semesters', '/admin/semesters/create', '/admin/rooms', '/admin/rooms/create', '/admin/allocations', '/admin/allocations?building=TB'];
         $super = ['/admin/departments', '/admin/departments/create', '/admin/users', '/admin/users/create', '/admin/time-slots'];
@@ -145,10 +147,10 @@ class ApplicationTest extends TestCase
         $this->assertSame(2, $batch->rows_imported);
         $this->assertSame(1, $batch->rows_skipped);
         $this->assertTrue(Room::where('number', '999')->exists()); // unknown room auto-created + warned
-        $this->assertSame(418, ClassSchedule::where('department_id', $dept->id)->count() - 2); // replace not ticked
+        $this->assertSame(416, ClassSchedule::where('department_id', $dept->id)->count() - 2); // replace not ticked
 
         $this->actingAs($cse)->delete("/imports/{$batch->id}")->assertRedirect('/imports');
-        $this->assertSame(418, ClassSchedule::where('department_id', $dept->id)->count());
+        $this->assertSame(416, ClassSchedule::where('department_id', $dept->id)->count());
     }
 
     public function test_booking_workflow_department_to_acad_first_come_first_served(): void
@@ -393,9 +395,41 @@ class ApplicationTest extends TestCase
         $this->assertSame(0, \App\Models\ExamSchedule::count());
     }
 
+    public function test_all_departments_master_routine_and_idle_capacity(): void
+    {
+        $vc = $this->user('vc@nub.ac.bd');
+        $sunday = ClassSchedule::where('day', 'SUN')->count();
+        $res = $this->actingAs($vc)->get('/routine?view=master&day=SUN')->assertOk()
+            ->assertSee('All departments — Sunday master routine')->assertSee('Idle room-slots')->assertSee('Colour key');
+        $this->assertSame($sunday, $res->viewData('classes')->count());
+        $this->assertGreaterThan(5, $res->viewData('master')['departments']->count()); // many departments merged together
+        $this->actingAs($vc)->get('/routine?view=master&day=FRI&building=TB')->assertOk()->assertSee('Extension (TB)');
+
+        $xlsx = $this->actingAs($vc)->get('/routine/export?view=master')->assertOk();
+        $tmp = tempnam(sys_get_temp_dir(), 'mst');
+        file_put_contents($tmp, $xlsx->streamedContent());
+        $book = \PhpOffice\PhpSpreadsheet\IOFactory::load($tmp);
+        $this->assertSame(['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Colour key', 'All classes'], $book->getSheetNames());
+        $this->assertSame(ClassSchedule::count() + 1, $book->getSheetByName('All classes')->getHighestDataRow());
+        @unlink($tmp);
+
+        // used + idle = total, for the university and for one department's own rooms
+        $this->actingAs($vc)->get('/analytics')->assertOk()->assertSee('Room capacity: used vs idle')->assertSee('Idle (unused)');
+        $cse = Department::where('code', 'CSE')->first();
+        $stats = app(\App\Services\AnalyticsService::class)->build(\App\Models\Semester::current(), ['department_id' => $cse->id]);
+        $row = $stats['departments']->first();
+        $this->assertGreaterThan(0, $row['window_cells']);
+        $this->assertEqualsWithDelta($row['window_cells'], $row['own_used'] + $row['other_used'] + $row['idle_allocated'], 1.0);
+        $this->actingAs($this->user('cse@nub.ac.bd'))->get('/dashboard')->assertOk()->assertSee('Used by CSE')->assertSee('Used by other depts');
+    }
+
     public function test_teacher_load_report(): void
     {
         $vc = $this->user('vc@nub.ac.bd');
+        // hidden by default: no menu item, no page
+        $this->actingAs($vc)->get('/reports/faculty-load')->assertNotFound();
+        $this->actingAs($vc)->get('/analytics')->assertOk()->assertDontSee('Teacher load');
+        config(['features.teacher_load' => true]);
         $cseId = Department::where('code', 'CSE')->value('id');
         $c = ClassSchedule::where('department_id', $cseId)->whereNotNull('faculty')->where('faculty', '!=', '')->first();
         $fac = strtoupper(trim(preg_split('/\s*[\/,&+]\s*/', $c->faculty)[0]));
@@ -495,6 +529,7 @@ class ApplicationTest extends TestCase
         $this->actingAs($cseHead)->get('/dashboard?department_id='.$eee->id)->assertOk()->assertSee('CSE room use')->assertDontSee('All departments</option>', false);
         $this->actingAs($cseHead)->get('/reports/department/'.$eee->id)->assertForbidden();
         $this->actingAs($cseHead)->get('/reports/department/'.$cse->id)->assertOk();
+        config(['features.teacher_load' => true]);
         $this->actingAs($cseHead)->get('/reports/faculty-load?department_id='.$eee->id)->assertOk()->assertDontSee('>EEE<', false);
         // ACAD still sees the whole university
         $this->actingAs($acad)->get('/analytics')->assertOk()->assertSee('All departments (whole university)');

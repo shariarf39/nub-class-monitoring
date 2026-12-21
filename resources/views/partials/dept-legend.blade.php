@@ -8,4 +8,6 @@
     <span class="badge exam-badge"><i class="bi bi-pencil-square"></i> Exam</span>
     <span class="badge border text-success" style="background:#ecfdf5">Free</span>
     <span class="badge border text-secondary text-decoration-line-through" style="background:#fff;border-style:dashed !important">Cancelled</span>
+    <span class="text-muted ms-2">· class chips use the colour of the department teaching · striped black = room booking · striped yellow = exam · green cell = free ·
+        small tag beside a room = department it is allocated to (<i class="bi bi-moon-stars-fill"></i> evening shift)</span>
 </div>

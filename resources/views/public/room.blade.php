@@ -58,6 +58,7 @@
             </tbody>
         </table>
     </div>
+    <div class="card-footer bg-white">@include('partials.dept-legend')</div>
 </div>
 
 <div class="card">

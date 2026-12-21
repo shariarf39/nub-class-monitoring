@@ -49,6 +49,10 @@
     </div>
 </div>
 
+<div class="mb-4" id="capacity">
+    @include('analytics._capacity', ['cap' => $own ? $stats : ($heat ?? $stats), 'showTable' => ! $own && ! request('department_id')])
+</div>
+
 <div class="mb-4" id="heat">
     @include('analytics._heatmap', ['heatmap' => $heat['heatmap'], 'slots' => $heat['slots'], 'days' => $heat['days'], 'scope' => $heat['scope'],
         'deptPicker' => true, 'pickerDepartments' => $pickerDepartments, 'pickerRoute' => route('dashboard'), 'allOption' => ! $own])
