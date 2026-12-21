@@ -39,11 +39,14 @@ class ApplicationTest extends TestCase
         $this->assertSame(416, ClassSchedule::where('department_id', $cse->id)->count());
         $this->assertSame(251, ClassSchedule::where('department_id', $ecse->id)->count());
         // nothing is taught in the Friday Jumu'ah break: merged cells across it are split in two
-        $this->assertSame(0, ClassSchedule::where('day', 'FRI')->where('start_time', '<', '14:10:00')->where('end_time', '>', '13:00:00')->count());
+        // (M.Pharm's own routine sets 11:45-1:15 and 2:00-3:30 on Friday and is kept as published)
+        $mpharm = Department::where('code', 'MPHARM')->value('id');
+        $this->assertSame(0, ClassSchedule::where('day', 'FRI')->where('department_id', '!=', $mpharm)->where('start_time', '<', '14:10:00')->where('end_time', '>', '13:00:00')->count());
+        $this->assertSame(4, ClassSchedule::where('day', 'FRI')->where('department_id', $mpharm)->where('start_time', '<', '14:10:00')->where('end_time', '>', '13:00:00')->count());
         $this->assertSame(13, ClassSchedule::where('department_id', $ecse->id)->where('start_time', '14:10:00')->where('end_time', '15:00:00')->where('week_pattern', 'all')->count());
         // every routine from the zip is loaded
         // CE / ME Friday diploma batches belong to CEME; BTX day and EBTX (Friday) come from the Textile PDFs
-        foreach (['EEE' => 78, 'EEEE' => 313, 'CE' => 32, 'ME' => 35, 'CEME' => 119, 'BTX' => 145, 'EBTX' => 238, 'BBA' => 196, 'LLB' => 166, 'LLM' => 7, 'ELL' => 258, 'BANGLA' => 94, 'BPH' => 124] as $code => $n) {
+        foreach (['EEE' => 78, 'EEEE' => 313, 'CE' => 32, 'ME' => 35, 'CEME' => 119, 'BTX' => 145, 'EBTX' => 238, 'BBA' => 196, 'MPHARM' => 9, 'LLB' => 166, 'LLM' => 7, 'ELL' => 258, 'BANGLA' => 94, 'BPH' => 124] as $code => $n) {
             $this->assertSame($n, ClassSchedule::whereHas('department', fn ($q) => $q->where('code', $code))->count(), $code);
         }
         $this->assertSame(39, Booking::where('status', 'approved')->count()); // EEE evening Saturday labs

@@ -46,6 +46,7 @@ The seeder loads the real data in `database/seeders/data/`:
 | BTX | 145 | BTX.pdf. "Saturday & Sunday" and "Monday & Thursday" blocks: a class runs on both days unless the cell names one day |
 | EBTX | 238 | EBTX.pdf. The grid has no day per row; it is loaded as Friday, the only day where it clashes with no other routine |
 | BBA | 196 | BBA teacher routine PDF: Sunday & Tuesday and Monday & Wednesday blocks; columns marked *Only Sunday* / *Only Tuesday* run on that day only |
+| MPHARM | 9 | M.Pharm routine image: Friday classes in 625/626 (MB); Thesis and Non-thesis groups of a batch share one class. Saturday is online and not stored |
 | LLB | 166 | LLB PDF |
 | LLM | 7 | LLM PDF |
 | ELL | 258 | ELL PDF |
@@ -54,9 +55,9 @@ The seeder loads the real data in `database/seeders/data/`:
 
 * `eeee_saturday_labs.json`: the EEE evening Saturday labs. They run on listed dates only, so they are stored as 39 approved bookings rather than weekly classes.
 
-In total, 2,472 weekly classes are loaded. INSTITUTE and M.Pharm had no routine in the files.
+In total, 2,481 weekly classes are loaded. INSTITUTE had no routine in the files.
 
-Not stored, because the source gives no room: online classes (the Pharmacy Thursday routine, CE/ME online sections), three EBTX cells with room `R#000`, Pharmacy P-3132 and P-4253 labs, and EEE 4142 (room "---").
+Not stored, because the source gives no room: online classes (the Pharmacy Thursday routine, M.Pharm Saturday, CE/ME online sections), three EBTX cells with room `R#000`, Pharmacy P-3132 and P-4253 labs, and EEE 4142 (room "---").
 
 Room labels `SB 011`, `SB 015`–`SB 018` in the CE/ME routines are the basement rooms B011, B015–B018; `SB 07 Engr. Workshop` is SB007A. Two rooms named by the routines are not in the room list, `111 (TB)` (EEE evening) and `106 (MB)` (LLM). They were created automatically and need their capacity set in *Admin → Rooms*.
 
@@ -65,6 +66,7 @@ The remaining room clashes reported in Analytics come from the routines themselv
 * combined classes: CE and ME HSC sections sharing one room (for example MATH 1121 and MATH 1101 for section 1C), EBTX regular and O-batch sections taught together;
 * two Bangla classes in room 318 (TB) on Wednesday at 1:00 and 2:30;
 * BTX room 206 (TB) on Monday and Thursday at 1:00 (CHE 1206 lab and FTEX 4105);
+* room 626 (MB) on Friday: M.Pharm 2A (PHT 5204, 5205, 5203, 5201) overlaps CEME CE-1B / ME-1B classes (7 overlaps);
 * room 302 (TB) on Sunday at 11:00 and 1:00: BBA (MKT 4102-A, BUS 2123-B, *Only Sunday*) and BTX (ME 3107, ME 2101) both list it;
 * EEE room 303 (MB) on Sunday 2:30 and an ELL pair in B008 on Sunday 1:00.
 

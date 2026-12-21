@@ -224,6 +224,7 @@ class DatabaseSeeder extends Seeder
             ['ell_fall2026.csv', 'ELL', 'flat', null],
             ['bangla_fall2026.csv', 'BANGLA', 'flat', null],
             ['bph_fall2026.csv', 'BPH', 'flat', null],
+            ['mpharm_fall2026.csv', 'MPHARM', 'flat', null],
         ];
         foreach ($files as [$file, $code, $format, $day]) {
             $path = database_path('seeders/data/'.$file);
