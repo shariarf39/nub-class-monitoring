@@ -3,7 +3,7 @@
     $mIdle = $master['total'] - $master['used'];
     $mPct = $master['total'] ? round($master['used'] / $master['total'] * 100, 1) : 0;
     $mByBuilding = $master['rooms']->groupBy('building');
-    $mBuildingName = ['MB' => 'Main building (MB)', 'TB' => 'Extension building (TB)', 'BASEMENT' => 'Basement'];
+    $mBuildingName = ['MB' => 'Main Building (MB)', 'TB' => 'Textile Building (TB)', 'BASEMENT' => 'Basement'];
 @endphp
 <div class="row g-3 mb-3">
     <div class="col-6 col-md-3"><div class="mini-stat"><div class="label">Classes on {{ \App\Support\Days::name($state['day']) }}</div><div class="value">{{ $classes->count() }}</div></div></div>

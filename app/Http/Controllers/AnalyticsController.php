@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AnalyticsController extends Controller
 {
-    public function index(Request $request, AnalyticsService $analytics)
+    public function index(Request $request, AnalyticsService $analytics, \App\Services\DateCapacityService $dateCapacity)
     {
         $semester = Semester::current();
         if (! $semester) {
@@ -17,8 +17,13 @@ class AnalyticsController extends Controller
         }
         $filters = $this->filters($request);
         $data = $analytics->build($semester, $filters);
+        $f = \App\Support\DashFilters::from($request);
+        $dated = $f['dated'] ? $dateCapacity->build($semester, $f['from'], $f['to'], $filters) : null;
 
         return view('analytics.index', $data + [
+            'f' => $f,
+            'dated' => $dated,
+            'capView' => $dated ? \App\Services\DateCapacityService::asCapacity($dated) : null,
             'semester' => $semester,
             'cap' => $data,
             'filters' => $filters,
@@ -30,17 +35,8 @@ class AnalyticsController extends Controller
 
     private function filters(Request $request): array
     {
-        $dept = $request->integer('department_id') ?: null;
-        $own = $this->ownDepartments($request);
-        if ($own !== null) {
-            abort_if(! $own, 403, 'No department is assigned to you.');
-            $dept = in_array($dept, $own, true) ? $dept : $own[0];
-        }
-        return [
-            'building' => $request->input('building'),
-            'type' => $request->input('type'),
-            'department_id' => $dept,
-        ];
+        $f = \App\Support\DashFilters::from($request);
+        return array_intersect_key($f, array_flip(['building', 'type', 'shift', 'department_id']));
     }
 
     /** Department heads only see their own department(s); null = may see everything. */

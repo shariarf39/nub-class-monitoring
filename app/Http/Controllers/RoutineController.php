@@ -33,7 +33,7 @@ class RoutineController extends Controller
         'master' => ['All departments', 'collection'],
     ];
 
-    public const BUILDINGS = ['MB' => 'Main building', 'TB' => 'Extension (TB)', 'BASEMENT' => 'Basement'];
+    public const BUILDINGS = \App\Support\RoomCode::BUILDINGS;
 
     public function __construct(private AvailabilityService $availability) {}
 

@@ -58,7 +58,7 @@ class AnalyticsService
 
     public function build(Semester $semester, array $filters = []): array
     {
-        $this->slots = TimeSlot::ordered();
+        $this->slots = TimeSlot::ordered($filters['shift'] ?? null);
         $this->rooms = Room::where('is_active', true)
             ->when($filters['building'] ?? null, fn ($q, $b) => $q->where('building', $b))
             ->when($filters['type'] ?? null, fn ($q, $t) => $q->where('type', $t))

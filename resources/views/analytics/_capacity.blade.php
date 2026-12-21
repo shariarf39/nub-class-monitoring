@@ -25,13 +25,14 @@
         ? $cap['departments']->filter(fn ($r) => $r['window_cells'] > 0)->sortByDesc('idle_allocated')->values()
         : collect();
     $fmt = fn ($v) => number_format(round($v));
+    $capPeriod = $cap['period'] ?? null;
     $idlePctOf = fn ($r) => (int) round($r['idle_allocated'] / max(1, $r['window_cells']) * 100);
 @endphp
 <div class="card capacity-card">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <span><i class="bi bi-hourglass-split me-1 text-primary"></i>
             Room capacity: used vs idle{{ $capDept ? ' · '.$capDept->code : ' · whole university' }}</span>
-        <span class="small text-muted fw-normal">per week · 1 room-slot = 1 room × 1 time slot × 1 day</span>
+        <span class="small text-muted fw-normal">{{ $capPeriod ? $capPeriod['label'].' ('.$capPeriod['days'].' '.Str::plural('day', $capPeriod['days']).')' : 'typical week' }} · 1 room-slot = 1 room × 1 time slot × 1 day</span>
     </div>
     <div class="card-body">
         <div class="row g-3 align-items-stretch mb-3">
@@ -39,9 +40,9 @@
                 <div class="label">Total room-slots</div><div class="value">{{ number_format($capTotal) }}</div>
                 <div class="hint">
                     @if($byWindow)
-                        {{ $capRow['allocated_rooms'] }} allocated {{ Str::plural('room', $capRow['allocated_rooms']) }} × {{ $capDept->shift === 'evening' ? 'evening' : 'day' }}-shift hours
+                        {{ $capRow['allocated_rooms'] }} allocated {{ Str::plural('room', $capRow['allocated_rooms']) }} × {{ $capDept->shift === 'evening' ? 'evening' : 'day' }}-shift hours{{ $capPeriod ? ' on '.$capPeriod['days'].' '.Str::plural('date', $capPeriod['days']) : '' }}
                     @else
-                        {{ $cap['summary']['rooms'] }} rooms × 7 days × {{ $capSlots }} slots
+                        {{ $cap['summary']['rooms'] }} rooms × {{ $capPeriod ? $capPeriod['days'].' '.Str::plural('date', $capPeriod['days']) : '7 days' }} × {{ $capSlots }} slots
                     @endif
                 </div></div></div>
             <div class="col-6 col-lg-3"><div class="cap-tile used">
@@ -78,7 +79,11 @@
             @elseif($capDept)
                 {{ $capDept->code }} has no rooms allocated this semester, so this counts the rooms it uses.
             @else
-                Every active room, every day (Sat–Fri), every standard slot. Odd/even-week labs count as half a slot.
+                @if($capPeriod)
+                    Every room in the filter, every slot, on each date: that week's odd/even labs, minus cancelled classes, plus approved bookings and exams.
+                @else
+                    Every room in the filter, every day (Sat–Fri), every slot shown. Odd/even-week labs count as half a slot.
+                @endif
             @endif
         </div>
 

@@ -403,7 +403,7 @@ class ApplicationTest extends TestCase
             ->assertSee('All departments — Sunday master routine')->assertSee('Idle room-slots')->assertSee('Colour key');
         $this->assertSame($sunday, $res->viewData('classes')->count());
         $this->assertGreaterThan(5, $res->viewData('master')['departments']->count()); // many departments merged together
-        $this->actingAs($vc)->get('/routine?view=master&day=FRI&building=TB')->assertOk()->assertSee('Extension (TB)');
+        $this->actingAs($vc)->get('/routine?view=master&day=FRI&building=TB')->assertOk()->assertSee('Textile Building (TB)');
 
         $xlsx = $this->actingAs($vc)->get('/routine/export?view=master')->assertOk();
         $tmp = tempnam(sys_get_temp_dir(), 'mst');
@@ -421,6 +421,45 @@ class ApplicationTest extends TestCase
         $this->assertGreaterThan(0, $row['window_cells']);
         $this->assertEqualsWithDelta($row['window_cells'], $row['own_used'] + $row['other_used'] + $row['idle_allocated'], 1.0);
         $this->actingAs($this->user('cse@nub.ac.bd'))->get('/dashboard')->assertOk()->assertSee('Used by CSE')->assertSee('Used by other depts');
+    }
+
+    public function test_dashboards_filter_by_department_dates_building_type_and_shift(): void
+    {
+        $sem = Semester::current();
+        $cse = Department::where('code', 'CSE')->first();
+        $svc = app(\App\Services\DateCapacityService::class);
+        $week = [\Carbon\Carbon::parse('2026-10-03'), \Carbon\Carbon::parse('2026-10-09')]; // Sat–Fri inside the term
+
+        // a real week of CSE matches its typical week (CSE has no odd/even labs)
+        $weekly = app(\App\Services\AnalyticsService::class)->build($sem, ['department_id' => $cse->id])['departments']->first();
+        $dated = $svc->build($sem, ...$week + [2 => ['department_id' => $cse->id]]);
+        $this->assertSame($weekly['window_cells'], $dated['totals']['total']);
+        $this->assertSame((int) round($weekly['own_used']), $dated['totals']['own']);
+        $this->assertSame($dated['totals']['total'], $dated['totals']['own'] + $dated['totals']['other'] + $dated['totals']['idle']);
+
+        // cancelling a class on a date frees that room-slot on that date only
+        $class = ClassSchedule::where('department_id', $cse->id)->where('day', 'SUN')->where('week_pattern', 'all')->firstOrFail();
+        \App\Models\ClassCancellation::create(['semester_id' => $sem->id, 'class_schedule_id' => $class->id, 'department_id' => $cse->id,
+            'room_id' => $class->room_id, 'date' => '2026-10-04', 'reason' => 'holiday', 'cancelled_by' => $this->user('acad@nub.ac.bd')->id]);
+        $after = $svc->build($sem, ...$week + [2 => ['department_id' => $cse->id]]);
+        $this->assertSame(1, $after['totals']['cancelled']);
+        $this->assertLessThan($dated['totals']['own'], $after['totals']['own']);
+        $this->assertSame($dated['dates']['2026-10-05']['own'], $after['dates']['2026-10-05']['own']);
+
+        // shift / building / room-type filters narrow the slots and rooms
+        $day = $svc->build($sem, ...$week + [2 => ['shift' => 'day', 'building' => 'TB', 'type' => 'classroom']]);
+        $this->assertSame(6, $day['slots']->count());
+        $this->assertSame(Room::where('is_active', true)->where('building', 'TB')->where('type', 'classroom')->count(), $day['rooms']);
+
+        // every portal shows the filter bar and honours the filters
+        $q = '?from=2026-10-03&to=2026-10-09&building=TB&type=classroom&shift=day';
+        $this->actingAs($this->user('admin@nub.ac.bd'))->get('/dashboard'.$q.'&department_id='.$cse->id)->assertOk()
+            ->assertSee('Typical week (routine)')->assertSee('Date by date')->assertSee('03 Oct 2026 – 09 Oct 2026');
+        $this->actingAs($this->user('vc@nub.ac.bd'))->get('/analytics'.$q)->assertOk()->assertSee('Date by date')->assertSee('Sat, 03 Oct');
+        $eee = Department::where('code', 'EEE')->first();
+        $res = $this->actingAs($this->user('cse@nub.ac.bd'))->get('/dashboard'.$q.'&department_id='.$eee->id)->assertOk();
+        $this->assertSame($cse->id, $res->viewData('f')['department_id']); // a department head cannot switch to another department
+        $this->actingAs($this->user('cse@nub.ac.bd'))->get('/reports/department/'.$cse->id.$q)->assertOk()->assertSee('Date by date');
     }
 
     public function test_teacher_load_report(): void

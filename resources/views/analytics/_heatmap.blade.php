@@ -4,6 +4,7 @@
     $hmMax = max(1, $heatmap['max']);
     $hmRooms = $scope['rooms'] ?? 0;
     $hmPicker = $deptPicker ?? false;
+    $hmLabels = $rowLabels ?? [];
 @endphp
 <div class="card h-100 heat-card" @if($hmDept) style="--dept: {{ $hmDept->color }}" @endif>
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -11,9 +12,9 @@
             <i class="bi bi-calendar3"></i>
             @if($hmDept)
                 When are {!! $hmDept->badge() !!}'s rooms busy?
-                <span class="fw-normal text-muted">(day × slot, % of its {{ $hmRooms }} {{ ($scope['basis'] ?? '') === 'allocated' ? 'allocated' : 'used' }} {{ Str::plural('room', $hmRooms) }} in use)</span>
+                <span class="fw-normal text-muted">({{ $hmLabels ? 'date' : 'day' }} × slot, % of its {{ $hmRooms }} {{ ($scope['basis'] ?? '') === 'allocated' ? 'allocated' : 'used' }} {{ Str::plural('room', $hmRooms) }} in use)</span>
             @else
-                When are the rooms busy? <span class="fw-normal text-muted">(day × time slot, % of {{ $hmRooms }} rooms in use)</span>
+                When are the rooms busy? <span class="fw-normal text-muted">({{ $hmLabels ? 'date' : 'day' }} × time slot, % of {{ $hmRooms }} rooms in use)</span>
             @endif
         </span>
         <span class="d-flex align-items-center gap-3">
@@ -40,12 +41,12 @@
                 <tbody>
                 @foreach($days as $d)
                     <tr>
-                        <th class="text-start">{{ \App\Support\Days::name($d) }}</th>
+                        <th class="text-start text-nowrap">{{ $hmLabels[$d] ?? \App\Support\Days::name($d) }}</th>
                         @foreach($slots as $sl)
                             @php $c = $heatmap['cells'][$d][$sl->id]; @endphp
                             <td class="cell {{ $c['pct'] > 100 ? 'over' : '' }}" style="background:{{ \App\Support\Heat::bg(min($c['pct'], $hmMax), $hmMax) }};color:{{ \App\Support\Heat::fg(min($c['pct'], $hmMax), $hmMax) }}"
                                 data-bs-toggle="tooltip"
-                                title="{{ \App\Support\Days::name($d) }} {{ $c['slot_range'] }} — {{ $hmDept ? $c['occupied'].' '.$hmDept->code.' classes' : $c['rooms_in_use'].' rooms in use' }}, {{ $c['free'] }} of {{ $hmRooms }} {{ $hmDept ? 'its rooms' : 'rooms' }} free ({{ $c['level'] }})">
+                                title="{{ $hmLabels[$d] ?? \App\Support\Days::name($d) }} {{ $c['slot_range'] }} — {{ $hmDept ? $c['occupied'].' '.$hmDept->code.' classes' : $c['rooms_in_use'].' rooms in use' }}, {{ $c['free'] }} of {{ $hmRooms }} {{ $hmDept ? 'its rooms' : 'rooms' }} free ({{ $c['level'] }})">
                                 {{ $c['pct'] }}%<small>{{ $hmDept ? $c['occupied'].' / '.$hmRooms : $c['free'].' free' }}</small>
                             </td>
                         @endforeach

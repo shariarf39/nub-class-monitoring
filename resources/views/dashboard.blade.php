@@ -5,6 +5,8 @@
     $hour = now()->hour;
     $greet = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
     $maxAlloc = max(1, $allocSummary->max('classrooms') ?? 1);
+    $capView = $dated ? \App\Services\DateCapacityService::asCapacity($dated) : null;
+    $capUsedPct = $capView ? round($capView['summary']['occupied_cells'] / max(1, $capView['summary']['total_cells']) * 100, 1) : null;
 @endphp
 
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
@@ -25,12 +27,16 @@
     </div>
 </div>
 
+@if($f)
+    @include('partials.dash-filters', ['action' => route('dashboard'), 'deptOptions' => $pickerDepartments, 'allOption' => ! $own])
+@endif
+
 @if($stats)
 <div class="row g-3 mb-4">
     <div class="col-6 col-xl-3">
         <div class="kpi"><span class="kpi-icon"><i class="bi bi-speedometer"></i></span>
-            <div class="label">{{ $own ? $stats['scope']['department']->code.' room use' : 'Room utilisation' }}</div><div class="value">{{ $stats['summary']['utilization'] }}%</div>
-            <div class="hint">{{ $own ? 'of its '.$stats['scope']['rooms'].' allocated room-slots' : 'of all room-slots in use' }}</div></div>
+            <div class="label">{{ $own ? $stats['scope']['department']->code.' room use' : 'Room utilisation' }}</div><div class="value">{{ $capUsedPct ?? $stats['summary']['utilization'] }}%</div>
+            <div class="hint">{{ $capView ? 'of room-slots, '.$capView['period']['label'] : ($own ? 'of its '.$stats['scope']['rooms'].' allocated room-slots' : 'of all room-slots in use') }}</div></div>
     </div>
     <div class="col-6 col-xl-3">
         <div class="kpi"><span class="kpi-icon green"><i class="bi bi-journal-bookmark"></i></span>
@@ -50,13 +56,19 @@
 </div>
 
 <div class="mb-4" id="capacity">
-    @include('analytics._capacity', ['cap' => $own ? $stats : ($heat ?? $stats), 'showTable' => ! $own && ! request('department_id')])
+    @include('analytics._capacity', ['cap' => $capView ?? ($own ? $stats : $heat), 'showTable' => ! $own && ! $f['department_id']])
 </div>
 
 <div class="mb-4" id="heat">
-    @include('analytics._heatmap', ['heatmap' => $heat['heatmap'], 'slots' => $heat['slots'], 'days' => $heat['days'], 'scope' => $heat['scope'],
-        'deptPicker' => true, 'pickerDepartments' => $pickerDepartments, 'pickerRoute' => route('dashboard'), 'allOption' => ! $own])
+    @if($capView)
+        @include('analytics._heatmap', ['heatmap' => $capView['heatmap'], 'slots' => $capView['slots'], 'days' => $capView['days'], 'scope' => $capView['scope'], 'rowLabels' => $capView['rowLabels']])
+    @else
+        @include('analytics._heatmap', ['heatmap' => $heat['heatmap'], 'slots' => $heat['slots'], 'days' => $heat['days'], 'scope' => $heat['scope']])
+    @endif
 </div>
+@if($dated)
+    <div class="mb-4" id="dates">@include('analytics._dates')</div>
+@endif
 @endif
 
 <div class="row g-3">

@@ -17,35 +17,17 @@
         <div class="dropdown">
             <button class="btn btn-outline-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-download"></i> Export CSV</button>
             <ul class="dropdown-menu dropdown-menu-end">
-                <li><a class="dropdown-item" href="{{ route('analytics.export', ['type' => 'departments'] + request()->only(['department_id', 'building', 'type'])) }}">Department ranking</a></li>
-                <li><a class="dropdown-item" href="{{ route('analytics.export', ['type' => 'rooms'] + request()->only(['department_id', 'building', 'type'])) }}">Room utilisation</a></li>
-                <li><a class="dropdown-item" href="{{ route('analytics.export', ['type' => 'slots'] + request()->only(['department_id', 'building', 'type'])) }}">Day × slot heatmap</a></li>
+                <li><a class="dropdown-item" href="{{ route('analytics.export', ['type' => 'departments'] + request()->only(['department_id', 'building', 'type', 'shift'])) }}">Department ranking</a></li>
+                <li><a class="dropdown-item" href="{{ route('analytics.export', ['type' => 'rooms'] + request()->only(['department_id', 'building', 'type', 'shift'])) }}">Room utilisation</a></li>
+                <li><a class="dropdown-item" href="{{ route('analytics.export', ['type' => 'slots'] + request()->only(['department_id', 'building', 'type', 'shift'])) }}">Day × slot heatmap</a></li>
             </ul>
         </div>
         <button onclick="window.print()" class="btn btn-outline-secondary btn-sm"><i class="bi bi-printer"></i> Print</button>
     </div>
 </div>
 
-<form class="card mb-3 d-print-none" method="GET">
-    <div class="card-body py-2 row g-2 align-items-end">
-        <div class="col-auto">
-            <label class="form-label small mb-0">Department</label>
-            <select name="department_id" class="form-select form-select-sm">
-                @unless($ownOnly)<option value="">All departments (whole university)</option>@endunless
-                @php $mine = $allDepartments->filter(fn ($d) => in_array($d->id, $myDepartmentIds, true) && count($myDepartmentIds) < $allDepartments->count()); @endphp
-                @if($mine->isNotEmpty())
-                    <optgroup label="My departments">@foreach($mine as $d)<option value="{{ $d->id }}" @selected(($filters['department_id'] ?? null) === $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach</optgroup>
-                    <optgroup label="All departments">
-                @endif
-                @foreach($allDepartments->reject(fn ($d) => $mine->contains('id', $d->id)) as $d)<option value="{{ $d->id }}" @selected(($filters['department_id'] ?? null) === $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach
-                @if($mine->isNotEmpty())</optgroup>@endif
-            </select>
-        </div>
-        @include('partials.filters')
-        <div class="col-auto"><button class="btn btn-primary btn-sm">Apply</button></div>
-        <div class="col text-end small text-muted">A <b>room-slot</b> = one room in one standard time slot on one day ({{ $summary['rooms'] }} {{ $scope['department'] ? $scope['department']->code.' ' : '' }}rooms × 7 days × {{ $slots->count() }} slots = {{ number_format($summary['total_cells']) }}).</div>
-    </div>
-</form>
+@include('partials.dash-filters', ['action' => route('analytics'), 'deptOptions' => $allDepartments, 'allOption' => ! $ownOnly])
+<div class="small text-muted mb-3">A <b>room-slot</b> = one room in one standard time slot on one day ({{ $summary['rooms'] }} {{ $scope['department'] ? $scope['department']->code.' ' : '' }}rooms × 7 days × {{ $slots->count() }} slots = {{ number_format($summary['total_cells']) }} a typical week).</div>
 
 @if($scope['department'])
     <div class="scope-banner mb-3" style="--dept: {{ $scope['department']->color }}">
@@ -70,13 +52,18 @@
 </div>
 
 <div class="mb-3" id="capacity">
-    @include('analytics._capacity', ['showTable' => true])
+    @include('analytics._capacity', ['cap' => $capView ?? $cap, 'showTable' => true])
 </div>
+@if($dated)
+    <div class="mb-3">@include('analytics._heatmap', ['heatmap' => $capView['heatmap'], 'slots' => $capView['slots'], 'days' => $capView['days'], 'scope' => $capView['scope'], 'rowLabels' => $capView['rowLabels']])</div>
+    <div class="mb-3">@include('analytics._dates')</div>
+    <div class="alert alert-light border small mb-3"><i class="bi bi-info-circle me-1"></i>The sections below describe the <b>typical week</b> of the routine (with the same department, building, room-type and shift filters).</div>
+@endif
 
 <div class="row g-3 mb-3">
     {{-- Day × slot heatmap --}}
     <div class="col-12">
-        @include('analytics._heatmap', ['deptPicker' => true, 'pickerDepartments' => $allDepartments, 'allOption' => ! $ownOnly])
+        @include('analytics._heatmap')
     </div>
 
     {{-- slot frequency --}}

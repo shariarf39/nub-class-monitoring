@@ -102,6 +102,10 @@ The remaining room clashes reported in Analytics come from the routines themselv
 * **Idle capacity** (dashboard, analytics and department report): total room-slots a week, how many are used and how many sit idle, as tiles and a bar with a colour key.
   * A department head sees their allocated rooms × their shift hours (day: Sat–Thu day slots; evening: Sat–Thu evening slots plus Friday), split into used by them, used by other departments, and idle.
   * ACAD, the super admin and the VC see the whole university (every room × 7 days × every slot) and a table of idle room-slots per department.
+* **Filters on every portal** (dashboard for ACAD/admin and department heads, analytics for the VC, department report): department, period, building, room type and shift (day or evening slots).
+  * *Period*: *Typical week* (the routine pattern) or real dates: one date or a from–to range, with quick buttons for today, this week, next week, this month and the whole semester.
+  * With dates, every room-slot on every date is counted: that week's odd/even labs, minus classes cancelled for the date, plus approved bookings and exams. The capacity card, a date × slot heatmap and a *Date by date* table (classes held, cancelled, bookings, exams, used and idle) follow the filter.
+  * A department head is always kept to their own department(s).
 * **All departments (master routine)** (*Routine viewer → All departments*): every department's classes merged into one grid, rooms down the side and slots across, for any day and building. Empty cells are idle rooms; a red outline marks two classes in one room. *Excel* downloads the whole week: one sheet per day, a colour key and the full merged class list.
 * **Colour keys**: every page that uses colour (heatmaps, timetables, routine grids, find-room, live now, allocation, levels, capacity bars) explains it in a *Colour key* line.
 * **Live now**: the classes running at this moment with their progress, what starts next, free rooms by building, and today's cancellations and bookings. It refreshes every minute, and any date and time can be inspected.

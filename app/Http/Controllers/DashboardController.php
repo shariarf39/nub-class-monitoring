@@ -7,18 +7,20 @@ use App\Models\ClassSchedule;
 use App\Models\Department;
 use App\Models\Semester;
 use App\Services\AnalyticsService;
+use App\Services\DateCapacityService;
+use App\Support\DashFilters;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request, AnalyticsService $analytics)
+    public function index(Request $request, AnalyticsService $analytics, DateCapacityService $dateCapacity)
     {
         $user = $request->user();
         $semester = Semester::current();
 
         // VC goes straight to the full analytics dashboard
         if ($user->isVc()) {
-            return redirect()->route('analytics', $request->only('department_id'));
+            return redirect()->route('analytics', $request->query());
         }
 
         $deptIds = $user->managedDepartmentIds();
@@ -41,29 +43,32 @@ class DashboardController extends Controller
             ->orderBy('date')->orderBy('start_time')->limit(10)->get();
 
         // Department heads see only their own department (they choose among theirs if they hold several);
-        // ACAD / super admin see the whole university and can pick any department for the heatmap.
+        // ACAD / super admin see the whole university and can pick any department.
         $own = $user->isDeptAdmin() && ! $user->hasGlobalAccess();
-        $heatDept = $request->integer('department_id') ?: null;
-        if ($own && ! in_array($heatDept, $deptIds, true)) {
-            $heatDept = $deptIds[0] ?? null;
-        }
-        if ($own && ! $heatDept) {
+        $f = ($own && ! $deptIds) ? null : DashFilters::from($request);
+        $heatDept = $f['department_id'] ?? null;
+        $roomFilters = $f ? array_intersect_key($f, array_flip(['building', 'type', 'shift'])) : [];
+        $dated = null;
+        if (! $semester || ! $f) {
             $stats = $heat = null;
         } elseif ($own) {
-            $stats = $heat = $semester ? $analytics->build($semester, ['department_id' => $heatDept]) : null;
+            $stats = $heat = $analytics->build($semester, $roomFilters + ['department_id' => $heatDept]);
         } else {
-            $stats = $semester ? $analytics->build($semester) : null;
-            $heat = $stats && $heatDept ? $analytics->build($semester, ['department_id' => $heatDept]) : $stats;
+            $stats = $analytics->build($semester, $roomFilters);
+            $heat = $heatDept ? $analytics->build($semester, $roomFilters + ['department_id' => $heatDept]) : $stats;
+        }
+        if ($stats && $f['dated']) {
+            $dated = $dateCapacity->build($semester, $f['from'], $f['to'], $roomFilters + ['department_id' => $heatDept]);
         }
         $deptRows = collect();
         if ($stats && $own && count($deptIds) > 1) {
             foreach ($deptIds as $id) {
-                $deptRows = $deptRows->merge($id === $heatDept ? $stats['departments'] : $analytics->build($semester, ['department_id' => $id])['departments']);
+                $deptRows = $deptRows->merge($id === $heatDept ? $stats['departments'] : $analytics->build($semester, $roomFilters + ['department_id' => $id])['departments']);
             }
         } elseif ($stats) {
             $deptRows = $stats['departments']->filter(fn ($r) => in_array($r['department']->id, $deptIds, true))->values();
         }
-        $pickerDepartments = Department::whereIn('id', $own ? $deptIds : Department::pluck('id'))->orderBy('code')->get();
+        $pickerDepartments = DashFilters::departmentOptions($user);
 
         $classCounts = $semester
             ? ClassSchedule::where('semester_id', $semester->id)->whereIn('department_id', $deptIds)
@@ -82,6 +87,6 @@ class DashboardController extends Controller
                 ])->sortByDesc('classrooms')->values()
             : collect();
 
-        return view('dashboard', compact('user', 'semester', 'departments', 'pendingForMe', 'myBookings', 'stats', 'heat', 'own', 'pickerDepartments', 'deptRows', 'classCounts', 'allocSummary'));
+        return view('dashboard', compact('user', 'semester', 'departments', 'pendingForMe', 'myBookings', 'stats', 'heat', 'own', 'pickerDepartments', 'f', 'dated', 'deptRows', 'classCounts', 'allocSummary'));
     }
 }

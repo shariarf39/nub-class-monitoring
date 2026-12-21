@@ -13,6 +13,8 @@
     </div>
 </div>
 
+@include('partials.dash-filters', ['action' => route('reports.department', $department), 'deptOptions' => null])
+
 @if($row)
 <div class="row g-3 mb-3">
     <div class="col-6 col-md-2"><div class="kpi accent"><div class="label">Rank</div><div class="value">{{ $row['rank'] ? '#'.$row['rank'] : '—' }}</div><div class="hint">of {{ $rankOf }} departments</div></div></div>
@@ -26,11 +28,16 @@
 
 @if($stats)
 <div class="mb-3">
-    @include('analytics._capacity', ['cap' => $stats])
+    @include('analytics._capacity', ['cap' => $capView ?? $stats])
 </div>
 <div class="mb-3">
-    @include('analytics._heatmap', ['heatmap' => $stats['heatmap'], 'slots' => $stats['slots'], 'days' => $stats['days'], 'scope' => $stats['scope']])
+    @if($capView)
+        @include('analytics._heatmap', ['heatmap' => $capView['heatmap'], 'slots' => $capView['slots'], 'days' => $capView['days'], 'scope' => $capView['scope'], 'rowLabels' => $capView['rowLabels']])
+    @else
+        @include('analytics._heatmap', ['heatmap' => $stats['heatmap'], 'slots' => $stats['slots'], 'days' => $stats['days'], 'scope' => $stats['scope']])
+    @endif
 </div>
+@if($dated)<div class="mb-3">@include('analytics._dates')</div>@endif
 @endif
 
 <div class="row g-3">

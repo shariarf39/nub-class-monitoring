@@ -106,6 +106,11 @@
                 <a href="{{ route('find-room', ['date' => $at->toDateString(), 'start_time' => $at->format('H:i'), 'end_time' => $at->copy()->addMinutes(80)->format('H:i')]) }}" class="small fw-normal">Find &amp; book</a>
             </div>
             <div class="card-body">
+                <div class="legend-row mb-2">
+                    <span><span class="room-pill mb-0">101</span> classroom</span>
+                    <span><span class="room-pill lab mb-0">101</span> lab</span>
+                    <span class="text-muted">· all free now; click to open the room</span>
+                </div>
                 @forelse($freeByBuilding as $b => $list)
                     <div class="small fw-semibold text-muted mb-1">{{ $buildingNames[$b] ?? $b }} · {{ $list->count() }}</div>
                     <div class="mb-3">@foreach($list->sortBy('number') as $r)<a href="{{ route('rooms.show', $r) }}" class="room-pill {{ $r->type === 'lab' ? 'lab' : '' }}">{{ $r->number }}</a>@endforeach</div>

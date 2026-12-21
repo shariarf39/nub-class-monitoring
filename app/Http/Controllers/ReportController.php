@@ -101,7 +101,10 @@ class ReportController extends Controller
                 ->get()->sortBy(fn ($c) => Days::order($c->day).$c->start_time.$c->room?->number)
             : collect();
 
-        $stats = $semester ? $analytics->build($semester, ['department_id' => $department->id]) : null;
+        $f = \App\Support\DashFilters::from($request, $department->id);
+        $af = array_intersect_key($f, array_flip(['building', 'type', 'shift', 'department_id']));
+        $stats = $semester ? $analytics->build($semester, $af) : null;
+        $dated = $semester && $f['dated'] ? app(\App\Services\DateCapacityService::class)->build($semester, $f['from'], $f['to'], $af) : null;
         $row = $stats ? $stats['departments']->first() : null;
 
         $allocations = $semester
@@ -118,6 +121,9 @@ class ReportController extends Controller
             'slots' => TimeSlot::ordered(),
             'rankOf' => $stats ? $stats['scope']['ranked'] : 0,
             'stats' => $stats,
+            'f' => $f,
+            'dated' => $dated,
+            'capView' => $dated ? \App\Services\DateCapacityService::asCapacity($dated) : null,
         ]);
     }
 }
