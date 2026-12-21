@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sign in · NUB Class Monitoring</title>
+    <title>Sign in · {{ config('app.name') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,7 +18,7 @@
         <div class="d-flex align-items-center gap-2">
             <span class="brand-logo"><img src="{{ asset('images/nub-logo.png') }}" alt="Northern University Bangladesh logo"></span>
             <span class="lh-sm">
-                <span class="brand-name">Class Monitoring</span>
+                <span class="brand-name">{{ config('app.name') }}</span>
                 <span class="brand-sub">Northern University Bangladesh</span>
             </span>
         </div>
@@ -39,7 +39,7 @@
         <div class="login-card">
             <div class="text-center mb-4">
                 <img src="{{ asset('images/nub-logo.png') }}" alt="Northern University Bangladesh logo" class="login-card-logo">
-                <div class="small text-muted mt-2 d-lg-none">Northern University Bangladesh · Class Monitoring</div>
+                <div class="small text-muted mt-2 d-lg-none">Northern University Bangladesh · {{ config('app.name') }}</div>
             </div>
             <h2 class="fw-bold mb-1">Sign in</h2>
             <p class="text-muted mb-4">For Super Admin, ACAD, VC and Department Heads / Coordinators.</p>

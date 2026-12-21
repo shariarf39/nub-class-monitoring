@@ -1,4 +1,4 @@
-# NUB Class & Room Monitoring System
+# NUB Classroom Management System
 
 A Laravel 12 app for Northern University Bangladesh. It records every department's class routine room by room, shows which rooms are free at any time, handles room bookings with approval, and gives the VC an analytics dashboard on how rooms are used.
 

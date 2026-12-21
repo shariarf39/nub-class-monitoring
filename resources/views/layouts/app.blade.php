@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Class Monitoring') · NUB</title>
+    <title>@yield('title', 'Dashboard') · {{ config('app.name') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,7 +30,7 @@
         <a href="{{ route('dashboard') }}" class="d-flex align-items-center gap-2 text-decoration-none">
             <span class="brand-logo"><img src="{{ asset('images/nub-logo.png') }}" alt="Northern University Bangladesh logo"></span>
             <span class="lh-sm">
-                <span class="brand-name">Class Monitoring</span>
+                <span class="brand-name">{{ config('app.name') }}</span>
                 <span class="brand-sub">Northern University Bangladesh</span>
             </span>
         </a>
@@ -119,7 +119,7 @@
 <div class="app-main">
     <header class="topbar d-print-none">
         <button class="btn btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="Menu"><i class="bi bi-list fs-4"></i></button>
-        <div class="topbar-title d-none d-md-block">@yield('title', 'Class Monitoring')</div>
+        <div class="topbar-title d-none d-md-block">@yield('title', config('app.name'))</div>
         <div class="ms-auto d-flex align-items-center gap-2">
             <form method="POST" action="{{ route('semester.switch') }}" class="semester-switch">
                 @csrf
@@ -160,7 +160,7 @@
     <main class="content">
         <div class="print-head d-none d-print-flex">
             <img src="{{ asset('images/nub-logo.png') }}" alt="">
-            <div><strong>Northern University Bangladesh</strong><br><span>Class &amp; Room Monitoring System · {{ $navSemester?->name }}</span></div>
+            <div><strong>Northern University Bangladesh</strong><br><span>{{ config('app.name') }} · {{ $navSemester?->name }}</span></div>
         </div>
         @if(session('success'))
             <div class="alert alert-success alert-dismissible fade show d-print-none"><i class="bi bi-check-circle-fill me-1"></i> {{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
@@ -179,7 +179,7 @@
 
     <footer class="app-footer d-print-none">
         <span>© {{ date('Y') }} Northern University Bangladesh</span>
-        <span class="d-none d-sm-inline">Class &amp; Room Monitoring System · {{ $navSemester?->name }}</span>
+        <span class="d-none d-sm-inline">{{ config('app.name') }} · {{ $navSemester?->name }}</span>
     </footer>
 </div>
 

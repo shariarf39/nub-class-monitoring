@@ -1,5 +1,5 @@
 /* =========================================================
-   NUB Class Monitoring — UI theme (Bootstrap 5.3 overrides)
+   NUB Classroom Management System — UI theme (Bootstrap 5.3 overrides)
    ========================================================= */
 :root {
     --nub-primary: #1d4ed8;
@@ -57,7 +57,7 @@ a { text-decoration: none; }
 .login-card-logo { width: 88px; height: 88px; object-fit: contain; }
 .print-head { align-items: center; gap: .8rem; border-bottom: 2px solid #1e3a8a; padding-bottom: .5rem; margin-bottom: 1rem; }
 .print-head img { width: 48px; height: 48px; }
-.brand-name { display: block; font-weight: 700; color: #fff; font-size: .98rem; }
+.brand-name { display: block; font-weight: 700; color: #fff; font-size: .9rem; line-height: 1.2; }
 .brand-sub { display: block; font-size: .68rem; color: #94a3b8; }
 .side-nav { flex: 1; overflow-y: auto; padding: .6rem .7rem 1rem; scrollbar-width: thin; scrollbar-color: #334155 transparent; }
 .side-group { font-size: .66rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #64748b; padding: 1rem .7rem .4rem; }
