@@ -45,7 +45,11 @@
 <div class="row g-3 mb-3">
     <div class="col-6 col-md-4 col-xxl-2"><div class="kpi accent"><div class="label">{{ $scope['department'] ? 'Use of its rooms' : 'Overall utilisation' }}</div><div class="value">{{ $s['utilization'] }}%</div><div class="hint">{{ number_format($s['occupied_cells']) }} of {{ number_format($s['total_cells']) }} room-slots</div></div></div>
     <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><div class="label">Classes / week</div><div class="value">{{ number_format($s['classes']) }}</div><div class="hint">{{ $s['sections'] }} sections · {{ $s['contact_hours'] }} h</div></div></div>
-    <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><div class="label">{{ $scope['department'] ? ($scope['basis'] === 'allocated' ? 'Allocated rooms' : 'Rooms used') : 'Rooms' }}</div><div class="value">{{ $s['rooms'] }}</div><div class="hint">{{ $s['classrooms'] }} classrooms · {{ $s['labs'] }} labs</div></div></div>
+    <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><div class="label">{{ $scope['department'] ? ($scope['basis'] === 'allocated' ? 'Allocated rooms' : 'Rooms used') : 'Rooms' }}</div>
+        <div class="kpi-split">
+            @if($s['classrooms'] || ! $s['labs'])<div><div class="value">{{ $s['classrooms'] }}</div><div class="hint">Classrooms</div></div>@endif
+            @if($s['labs'])<div class="lab"><div class="value">{{ $s['labs'] }}</div><div class="hint">Labs</div></div>@endif
+        </div></div></div>
     <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><div class="label">Peak time</div><div class="value" style="font-size:1.15rem">{{ $s['peak'] ? Days::short($s['peak']['day']).' · '.$s['peak']['slot'] : '—' }}</div><div class="hint">{{ $s['peak']['slot_range'] ?? '' }} · {{ $s['peak']['pct'] ?? 0 }}% busy</div></div></div>
     <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><div class="label">Quietest time (Sat–Thu)</div><div class="value" style="font-size:1.15rem">{{ $s['low'] ? Days::short($s['low']['day']).' · '.$s['low']['slot'] : '—' }}</div><div class="hint">{{ $s['low']['free'] ?? 0 }} rooms free · {{ $s['low']['pct'] ?? 0 }}% busy</div></div></div>
     <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><div class="label">Data problems</div><div class="value {{ $s['room_clashes'] ? 'text-danger' : 'text-success' }}">{{ $s['room_clashes'] }}</div><div class="hint">room clashes · {{ $s['faculty_clashes'] }} faculty clashes</div></div></div>

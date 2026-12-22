@@ -32,14 +32,14 @@
     <div class="card-header">Summary</div>
     <div class="card-body p-0">
         <table class="table table-sm mb-0 align-middle">
-            <thead class="table-light"><tr><th>Slot</th><th>Time</th><th class="text-end">Busy</th><th class="text-end">Free classrooms</th><th class="text-end">Free labs</th><th style="width:35%">Occupancy</th><th>Frequency</th></tr></thead>
+            <thead class="table-light"><tr><th>Slot</th><th>Time</th><th class="text-end">Busy</th>@if($filters['type'] !== 'lab')<th class="text-end">Free classrooms</th>@endif @if($filters['type'] !== 'classroom')<th class="text-end">Free labs</th>@endif<th style="width:35%">Occupancy</th><th>Frequency</th></tr></thead>
             @foreach($report as $r)
                 <tr>
                     <td class="fw-semibold">{{ $r['slot']->label }}</td>
                     <td>{{ $r['slot']->range() }}</td>
                     <td class="text-end text-danger">{{ $r['busy_count'] }}</td>
-                    <td class="text-end text-success fw-bold">{{ $r['free_class_count'] }}</td>
-                    <td class="text-end text-secondary">{{ $r['free_lab_count'] }}</td>
+                    @if($filters['type'] !== 'lab')<td class="text-end text-success fw-bold">{{ $r['free_class_count'] }}</td>@endif
+                    @if($filters['type'] !== 'classroom')<td class="text-end fw-bold" style="color:#7c3aed">{{ $r['free_lab_count'] }}</td>@endif
                     <td><div class="progress"><div class="progress-bar" style="width:{{ $r['pct_busy'] }}%;background:{{ Heat::bg($r['pct_busy']) }}"></div></div><small class="text-muted">{{ $r['pct_busy'] }}% busy</small></td>
                     <td>{!! Heat::levelBadge(\App\Services\AnalyticsService::level($r['pct_busy'])) !!}</td>
                 </tr>
@@ -55,7 +55,8 @@
     [['style' => 'background:linear-gradient(90deg,#f3f8fe,#338ced,#0e3d7e)'], 'bar colour: lighter = quieter, darker = busier'],
 ]])
         @include('partials.legend', ['title' => 'Free rooms', 'class' => 'mt-1', 'items' => [
-            [['class' => 'bg-success'], 'classroom'], [['class' => 'bg-secondary'], 'lab'],
+            ...($filters['type'] !== 'lab' ? [[['class' => 'bg-success'], 'classroom']] : []),
+            ...($filters['type'] !== 'classroom' ? [[['class' => 'bg-secondary'], 'lab']] : []),
         ]])
     </div>
 </div>
@@ -64,7 +65,11 @@
     <div class="card mb-2 break-avoid">
         <div class="card-header d-flex justify-content-between">
             <span>{{ $r['slot']->label }} · {{ $r['slot']->range() }}</span>
-            <span><span class="text-success">{{ $r['free_class_count'] }} classrooms free</span> <span class="text-muted">· {{ $r['free_lab_count'] }} labs free</span></span>
+            <span>
+                @if($filters['type'] !== 'lab')<span class="text-success">{{ $r['free_class_count'] }} classrooms free</span>@endif
+                @if(! $filters['type'])<span class="text-muted">·</span>@endif
+                @if($filters['type'] !== 'classroom')<span style="color:#7c3aed">{{ $r['free_lab_count'] }} labs free</span>@endif
+            </span>
         </div>
         <div class="card-body py-2">
             @if($filters['type'] !== 'lab')
@@ -94,7 +99,7 @@
 @endforeach
 
 <div class="card mt-3">
-    <div class="card-header">Rooms with no class all day ({{ $idleAllDay->where('type', '!=', 'lab')->count() }} classrooms, {{ $idleAllDay->where('type', 'lab')->count() }} labs)</div>
+    <div class="card-header">Rooms with no class all day ({{ collect([$filters['type'] !== 'lab' ? $idleAllDay->where('type', '!=', 'lab')->count().' classrooms' : null, $filters['type'] !== 'classroom' ? $idleAllDay->where('type', 'lab')->count().' labs' : null])->filter()->implode(', ') }})</div>
     <div class="card-body">
         @foreach(['Classrooms' => $idleAllDay->where('type', '!=', 'lab'), 'Labs' => $idleAllDay->where('type', 'lab')] as $label => $list)
             @if($list->isNotEmpty())

@@ -501,6 +501,14 @@ class ApplicationTest extends TestCase
             ->assertSee('Free classrooms')->assertSee('Free labs');
         $this->actingAs($u)->get('/reports/free-slots?date=2026-12-22')->assertOk()
             ->assertSee('Free classrooms')->assertSee('labs free');
+        // a room-type filter shows only that type: no "0 labs" when classrooms are chosen
+        $this->actingAs($u)->get('/find-room?date=2026-12-22&start_time=13:00&end_time=14:20&type=classroom')->assertOk()
+            ->assertSee('of 105 classrooms')->assertDontSee('Free labs')->assertDontSee('purple edge = lab');
+        $this->actingAs($u)->get('/find-room?date=2026-12-22&start_time=13:00&end_time=14:20&type=lab')->assertOk()
+            ->assertSee('of 43 labs')->assertDontSee('Free classrooms');
+        $this->actingAs($u)->get('/reports/free-slots?date=2026-12-22&type=classroom')->assertOk()
+            ->assertSee('classrooms free')->assertDontSee('Free labs')->assertDontSee('labs free');
+        $this->actingAs($u)->get('/analytics')->assertOk()->assertSee('kpi-split', false);
     }
 
     public function test_room_timetable_filters_by_date_and_department(): void

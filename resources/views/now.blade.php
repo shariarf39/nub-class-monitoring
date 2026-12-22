@@ -33,7 +33,11 @@
     <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon rose"><i class="bi bi-broadcast"></i></span>
         <div class="label">Classes running</div><div class="value">{{ $running->count() }}</div><div class="hint">{{ $bookingsNow->count() }} bookings in use too</div></div></div>
     <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon green"><i class="bi bi-door-open"></i></span>
-        <div class="label">Classrooms free now</div><div class="value">{{ $freeTotal }}</div><div class="hint">of {{ $roomTotal }} classrooms · {{ $roomTotal ? round($freeTotal / $roomTotal * 100) : 0 }}% · labs free: {{ $freeLabTotal }} of {{ $labTotal }}</div></div></div>
+        <div class="label">Free now</div>
+        <div class="kpi-split">
+            <div><div class="value text-success">{{ $freeTotal }}</div><div class="hint"><i class="bi bi-easel me-1"></i>of {{ $roomTotal }} classrooms</div></div>
+            @if($labTotal)<div class="lab"><div class="value">{{ $freeLabTotal }}</div><div class="hint"><i class="bi bi-pc-display me-1"></i>of {{ $labTotal }} labs</div></div>@endif
+        </div></div></div>
     <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon"><i class="bi bi-hourglass-split"></i></span>
         <div class="label">Starting next</div><div class="value">{{ $startingNext->count() }}</div><div class="hint">{{ $nextStart ? 'at '.Time::pretty($nextStart) : 'no more classes today' }}</div></div></div>
     <div class="col-6 col-xl-3"><div class="kpi"><span class="kpi-icon amber"><i class="bi bi-calendar-x"></i></span>

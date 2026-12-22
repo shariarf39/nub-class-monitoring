@@ -66,26 +66,45 @@
     @endif
 
     @php
-        // free classrooms and free labs are shown apart
+        // free classrooms and free labs are shown apart; a room-type filter shows only that type
         $freeGroups = [
             'classroom' => ['Free classrooms', 'bi-door-open text-success', $free->where('type', '!=', 'lab')],
             'lab' => ['Free labs', 'bi-pc-display', $free->where('type', 'lab')],
         ];
         $freeClass = $freeGroups['classroom'][2];
         $freeLab = $freeGroups['lab'][2];
+        $showTypes = $filters['type'] === 'lab' ? ['lab'] : ($filters['type'] === 'classroom' ? ['classroom'] : ['classroom', 'lab']);
+        $typeStats = [];
+        foreach ($showTypes as $t) {
+            $f = $freeGroups[$t][2];
+            $b = $busy->filter(fn ($r) => ($r->type === 'lab') === ($t === 'lab'));
+            $typeStats[$t] = [
+                'name' => $t === 'lab' ? 'Labs' : 'Classrooms', 'one' => $t === 'lab' ? 'lab' : 'classroom',
+                'icon' => $t === 'lab' ? 'bi-pc-display' : 'bi-easel', 'free' => $f, 'busy' => $b->count(), 'total' => $f->count() + $b->count(),
+            ];
+        }
     @endphp
     <div class="row g-3 mb-3">
-        <div class="col-md-3"><div class="kpi accent"><div class="label">Free classrooms</div><div class="value text-success">{{ $freeClass->count() }}</div><div class="hint">{{ Days::name($day) }}, {{ Time::range($start, $end) }} · labs free: {{ $freeLab->count() }}</div></div></div>
-        <div class="col-md-3"><div class="kpi"><div class="label">Rooms in use</div><div class="value text-danger">{{ $busy->count() }}</div><div class="hint">class or approved booking</div></div></div>
-        <div class="col-md-3"><div class="kpi"><div class="label">Free classroom seats</div><div class="value">{{ number_format($freeClass->sum('capacity')) }}</div><div class="hint">labs: {{ number_format($freeLab->sum('capacity')) }} seats</div></div></div>
-        <div class="col-md-3"><div class="kpi"><div class="label">Free classrooms by building</div>
-            <div class="hint mt-1">@foreach($freeClass->groupBy('building') as $b => $list)<span class="badge bg-light text-dark border me-1">{{ $b }}: {{ $list->count() }}</span>@endforeach</div></div></div>
+        @foreach($typeStats as $t => $st)
+            <div class="{{ count($typeStats) > 1 ? 'col-lg-6' : 'col-12' }}">
+                <div class="type-panel {{ $t }} h-100">
+                    <div class="type-panel-head"><i class="bi {{ $st['icon'] }} me-1"></i>{{ $st['name'] }} <span class="text-muted fw-normal">· {{ Days::name($day) }}, {{ Time::range($start, $end) }}</span></div>
+                    <div class="row g-2">
+                        <div class="{{ count($typeStats) > 1 ? 'col-6 col-md-3' : 'col-6 col-md-3' }}"><div class="mini-stat"><div class="label">Free</div><div class="value text-success">{{ $st['free']->count() }}</div><div class="hint">of {{ $st['total'] }} {{ Str::plural($st['one'], $st['total']) }}</div></div></div>
+                        <div class="col-6 col-md-3"><div class="mini-stat"><div class="label">In use</div><div class="value text-danger">{{ $st['busy'] }}</div><div class="hint">class or booking</div></div></div>
+                        <div class="col-6 col-md-3"><div class="mini-stat"><div class="label">Free seats</div><div class="value">{{ number_format($st['free']->sum('capacity')) }}</div><div class="hint">in free {{ Str::plural($st['one']) }}</div></div></div>
+                        <div class="col-6 col-md-3"><div class="mini-stat"><div class="label">By building</div>
+                            <div class="mt-1">@forelse($st['free']->groupBy('building') as $b => $list)<span class="badge bg-light text-dark border me-1 mb-1">{{ $b }}: {{ $list->count() }}</span>@empty<span class="hint">none free</span>@endforelse</div></div></div>
+                    </div>
+                </div>
+            </div>
+        @endforeach
     </div>
 
     <div class="card mb-3"><div class="card-body py-2">
         @include('partials.legend', ['items' => [
-            [['style' => 'background:#16a34a'], 'green edge = classroom'],
-            [['style' => 'background:#7c3aed'], 'purple edge = lab'],
+            ...($filters['type'] !== 'lab' ? [[['style' => 'background:#16a34a'], 'green edge = classroom']] : []),
+            ...($filters['type'] !== 'classroom' ? [[['style' => 'background:#7c3aed'], 'purple edge = lab']] : []),
             [['html' => '<span class="badge" style="background:#64748b;color:#fff">CODE</span>'], 'department the room is allocated to (moon = evening shift); beside a busy room, the department using it'],
             [['html' => '<span class="badge text-bg-warning">Exam</span>'], 'exam in the room'],
             [['html' => '<span class="badge bg-dark">Booked</span>'], 'approved room booking'],
@@ -95,8 +114,7 @@
     <div class="row g-3">
         <div class="col-lg-8">
             @foreach($freeGroups as $gType => [$gTitle, $gIcon, $gRooms])
-            @continue($gType === 'lab' && $gRooms->isEmpty() && $filters['type'] === 'classroom')
-            @continue($gType === 'classroom' && $gRooms->isEmpty() && $filters['type'] === 'lab')
+            @continue(! in_array($gType, $showTypes, true))
             <div class="card {{ $loop->first || $filters['type'] === 'lab' ? '' : 'mt-3' }}">
                 <div class="card-header d-flex justify-content-between"><span><i class="bi {{ $gIcon }}" @if($gType === 'lab') style="color:#7c3aed" @endif></i> {{ $gTitle }} <span class="badge {{ $gType === 'lab' ? 'bg-light text-dark border' : 'bg-success' }}">{{ $gRooms->count() }}</span></span>
                     @if($loop->first || $filters['type'] === 'lab')<a class="small" href="{{ route('reports.free', array_filter(['date' => $date?->toDateString(), 'day' => $date ? null : $day, 'building' => $filters['building'], 'type' => $filters['type']])) }}">Full-day free-slot report →</a>@endif</div>
