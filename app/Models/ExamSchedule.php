@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ExamSchedule extends Model
 {
+    use \App\Models\Concerns\LogsActivity;
+
     public const TYPES = [
         'mid' => 'Mid-term',
         'final' => 'Final',
@@ -65,5 +67,11 @@ class ExamSchedule extends Model
     public function invigilatorList(): array
     {
         return array_values(array_filter(array_map(fn ($s) => strtoupper(trim($s)), preg_split('/[,;\/]+/', (string) $this->invigilators))));
+    }
+
+    public function activityLabel(): string
+    {
+        return trim($this->course_code.' '.$this->section).' · '.($this->room?->label() ?? '?')
+            .' · '.\Illuminate\Support\Carbon::parse($this->date)->format('d M Y').' '.$this->timeRange();
     }
 }

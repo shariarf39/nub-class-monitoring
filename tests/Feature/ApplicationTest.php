@@ -87,7 +87,7 @@ class ApplicationTest extends TestCase
         $common = ['/dashboard', '/allocation', '/analytics?focus=1', '/find-room', '/analytics', '/analytics/export/rooms', '/analytics/export/departments', '/analytics/export/slots'];
         $editor = ['/my-rooms', '/my-rooms?shift=evening&building=TB', '/cancellations', '/cancellations/create', '/schedules', '/schedules/create', '/imports', '/imports/create', '/imports/template', '/bookings', '/bookings/create', '/bookings/approvals', '/imports/1'];
         $acad = ['/admin/semesters', '/admin/semesters/create', '/admin/rooms', '/admin/rooms/create', '/admin/allocations', '/admin/allocations?building=TB'];
-        $super = ['/admin/departments', '/admin/departments/create', '/admin/users', '/admin/users/create', '/admin/time-slots'];
+        $super = ['/admin/departments', '/admin/departments/create', '/admin/users', '/admin/users/create', '/admin/time-slots', '/admin/activity', '/admin/activity/export'];
 
         $matrix = [
             'admin@nub.ac.bd' => [array_merge($common, $editor, $acad, $super), []],
@@ -152,8 +152,61 @@ class ApplicationTest extends TestCase
         $this->assertTrue(Room::where('number', '999')->exists()); // unknown room auto-created + warned
         $this->assertSame(416, ClassSchedule::where('department_id', $dept->id)->count() - 2); // replace not ticked
 
+        // the activity log has one line for the upload, not one per class
+        $this->assertSame(1, \App\Models\ActivityLog::where('action', 'imported')->where('subject_id', $batch->id)->count());
+        $this->assertSame(0, \App\Models\ActivityLog::where('action', 'created')->count());
+        $this->assertStringContainsString('2 classes, 1 cells skipped', \App\Models\ActivityLog::where('action', 'imported')->value('description'));
+
         $this->actingAs($cse)->delete("/imports/{$batch->id}")->assertRedirect('/imports');
         $this->assertSame(416, ClassSchedule::where('department_id', $dept->id)->count());
+        $this->assertSame(1, \App\Models\ActivityLog::where('description', 'like', 'Rolled back routine upload routine.csv (CSE): 2 classes removed')->count());
+    }
+
+    public function test_activity_log_records_who_did_what_and_only_super_admin_sees_it(): void
+    {
+        $this->assertSame(0, \App\Models\ActivityLog::count()); // seeding is not logged
+
+        // sign-in: a wrong password, then the right one
+        $this->post('/login', ['email' => 'cse@nub.ac.bd', 'password' => 'wrong'])->assertSessionHasErrors();
+        $this->post('/login', ['email' => 'cse@nub.ac.bd', 'password' => 'password'])->assertRedirect();
+        $cse = $this->user('cse@nub.ac.bd');
+        $this->assertDatabaseHas('activity_logs', ['action' => 'login_failed', 'subject_id' => $cse->id, 'description' => 'Failed sign-in for cse@nub.ac.bd (wrong password)']);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'login', 'user_id' => $cse->id, 'user_role' => 'dept_admin']);
+
+        // a department head deletes one class: the log keeps what it was
+        $class = ClassSchedule::where('department_id', $cse->departments->first()->id)->with('room')->first();
+        $this->actingAs($cse)->delete("/schedules/{$class->id}")->assertRedirect();
+        $del = \App\Models\ActivityLog::where('action', 'deleted')->where('subject_type', 'ClassSchedule')->first();
+        $this->assertSame($cse->id, $del->user_id);
+        $this->assertStringContainsString($class->course_code, $del->description);
+        $this->assertSame($class->room_id, $del->changes['_old']['room_id']);
+
+        // the super admin changes a room: old and new values are kept
+        $admin = $this->user('admin@nub.ac.bd');
+        $room = Room::where('number', '401')->first();
+        $this->actingAs($admin)->put("/admin/rooms/{$room->id}", [
+            'number' => $room->number, 'building' => $room->building, 'capacity' => 99, 'type' => $room->type, 'is_active' => 1,
+        ])->assertRedirect();
+        $upd = \App\Models\ActivityLog::where('action', 'updated')->where('subject_type', 'Room')->first();
+        $this->assertSame([$room->capacity, 99], $upd->changes['capacity']);
+
+        // a password change is logged without the password
+        $this->actingAs($admin)->put("/admin/users/{$cse->id}", [
+            'name' => $cse->name, 'email' => $cse->email, 'role' => $cse->role, 'password' => 'new-secret-123', 'password_confirmation' => 'new-secret-123',
+            'departments' => $cse->departments->pluck('id')->all(), 'is_active' => 1,
+        ]);
+        $pw = \App\Models\ActivityLog::where('subject_type', 'User')->where('action', 'updated')->latest('id')->first();
+        $this->assertNotNull($pw);
+        $this->assertSame(['(hidden)', '(changed)'], $pw->changes['password']);
+        $this->assertStringNotContainsString('new-secret', json_encode(\App\Models\ActivityLog::all()->toArray()));
+
+        // only the super admin sees the page, with filters and export
+        $this->actingAs($admin)->get('/admin/activity')->assertOk()->assertSee('Failed sign-in for cse@nub.ac.bd')->assertSee('Deleted class');
+        $this->actingAs($admin)->get('/admin/activity?action=login_failed')->assertOk()->assertSee('Failed sign-in')->assertDontSee('Deleted class');
+        $this->actingAs($admin)->get('/admin/activity/export?subject=Room')->assertOk()->assertDownload();
+        foreach (['acad@nub.ac.bd', 'vc@nub.ac.bd', 'cse@nub.ac.bd'] as $email) {
+            $this->actingAs($this->user($email))->get('/admin/activity')->assertForbidden();
+        }
     }
 
     public function test_booking_workflow_department_to_acad_first_come_first_served(): void

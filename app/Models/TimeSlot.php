@@ -8,6 +8,8 @@ use Illuminate\Support\Collection;
 
 class TimeSlot extends Model
 {
+    use \App\Models\Concerns\LogsActivity;
+
     protected $fillable = ['label', 'start_time', 'end_time', 'shift', 'sort'];
 
     public static function ordered(?string $shift = null): Collection
@@ -30,5 +32,10 @@ class TimeSlot extends Model
     public function range(): string
     {
         return Time::range($this->start_time, $this->end_time);
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->label.' ('.$this->range().')';
     }
 }

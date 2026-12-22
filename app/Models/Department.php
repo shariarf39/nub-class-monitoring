@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Department extends Model
 {
+    use \App\Models\Concerns\LogsActivity;
+
     protected $fillable = ['code', 'name', 'shift', 'color', 'is_active'];
 
     protected $casts = ['is_active' => 'boolean'];
@@ -49,5 +51,10 @@ class Department extends Model
             '<span class="badge" style="background:%s;color:%s">%s</span>',
             e($this->color), $this->textColor(), e($this->code)
         );
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->code.' — '.$this->name;
     }
 }

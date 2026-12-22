@@ -7,6 +7,7 @@ use App\Models\ImportBatch;
 use App\Models\Semester;
 use App\Services\RoutineImporter;
 use App\Support\Days;
+use App\Support\Activity;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -52,7 +53,8 @@ class ImportController extends Controller
         $stored = $file->storeAs('imports', now()->format('Ymd_His').'_'.preg_replace('/[^A-Za-z0-9._-]/', '_', $file->getClientOriginalName()));
 
         try {
-            $batch = $importer->import(
+            // one summary entry instead of one per class
+            $batch = Activity::muted(fn () => $importer->import(
                 \Illuminate\Support\Facades\Storage::disk('local')->path($stored),
                 $file->getClientOriginalName(),
                 Semester::findOrFail($data['semester_id']),
@@ -61,10 +63,13 @@ class ImportController extends Controller
                 $data['day'] ?? null,
                 $request->boolean('replace'),
                 $request->user(),
-            );
+            ));
         } catch (RuntimeException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
+        $batch->loadMissing(['department', 'semester']);
+        Activity::log('imported', "Imported routine {$batch->filename} for {$batch->department?->code} ({$batch->semester?->name}): "
+            ."{$batch->rows_imported} classes, {$batch->rows_skipped} cells skipped".($request->boolean('replace') ? ', replacing the old routine' : ''), $batch);
 
         return redirect()->route('imports.show', $batch)
             ->with('success', "Imported {$batch->rows_imported} classes.");
@@ -86,6 +91,8 @@ class ImportController extends Controller
     {
         abort_unless($request->user()->canManageDepartment($import->department_id), 403);
         $n = $import->schedules()->delete();
+        $import->loadMissing('department');
+        Activity::log('deleted', "Rolled back routine upload {$import->filename} ({$import->department?->code}): {$n} classes removed", $import);
         $import->delete();
         return redirect()->route('imports.index')->with('success', "Import rolled back — {$n} classes removed.");
     }

@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ClassCancellation extends Model
 {
+    use \App\Models\Concerns\LogsActivity;
+
     public const REASONS = [
         'faculty_leave' => 'Faculty on leave',
         'holiday' => 'Holiday / university closed',
@@ -53,5 +55,12 @@ class ClassCancellation extends Model
     public function reasonLabel(): string
     {
         return self::REASONS[$this->reason] ?? $this->reason;
+    }
+
+    public function activityLabel(): string
+    {
+        $c = $this->classSchedule;
+        return trim(($c?->course_code ?? 'class').' '.($c?->section ?? '')).' in '.($this->room?->label() ?? '?')
+            .' on '.\Illuminate\Support\Carbon::parse($this->date)->format('d M Y').($this->reason ? ' ('.$this->reason.')' : '');
     }
 }

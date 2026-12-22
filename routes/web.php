@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\DepartmentController;
 use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\SemesterController;
@@ -106,6 +107,8 @@ Route::middleware(['auth', 'role'])->group(function () {
             Route::resource('users', UserController::class)->except('show');
             Route::get('time-slots', [TimeSlotController::class, 'index'])->name('time-slots.index');
             Route::post('time-slots', [TimeSlotController::class, 'save'])->name('time-slots.save');
+            Route::get('activity', [ActivityLogController::class, 'index'])->name('activity');
+            Route::get('activity/export', [ActivityLogController::class, 'export'])->name('activity.export');
         });
     });
 });

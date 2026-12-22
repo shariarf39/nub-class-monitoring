@@ -90,7 +90,8 @@ class RoomController extends Controller
                 $dept = $shifts[$shift] ?? null;
                 $note = $shifts[$shift.'_note'] ?? null;
                 if (! $dept && ! $note) {
-                    RoomAllocation::where(['semester_id' => $semester->id, 'room_id' => $roomId, 'shift' => $shift])->delete();
+                    // one by one, so each removal is in the activity log
+                    RoomAllocation::where(['semester_id' => $semester->id, 'room_id' => $roomId, 'shift' => $shift])->get()->each->delete();
                     continue;
                 }
                 RoomAllocation::updateOrCreate(

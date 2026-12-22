@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Booking extends Model
 {
+    use \App\Models\Concerns\LogsActivity;
+
     public const PURPOSES = [
         'makeup_class' => 'Make-up class',
         'extra_class' => 'Extra class',
@@ -124,5 +126,18 @@ class Booking extends Model
             ->whereDate('date', $date)
             ->where('start_time', '<', $end)
             ->where('end_time', '>', $start);
+    }
+
+    public function activityLabel(): string
+    {
+        return '#'.$this->id.' '.($this->room?->label() ?? '?').' on '.\Illuminate\Support\Carbon::parse($this->date)->format('d M Y').' '.$this->timeRange()
+            .($this->title ? ' ('.$this->title.')' : '');
+    }
+
+    /** A status change reads as approved / rejected / cancelled in the activity log. */
+    public function activityAction(array $changes): ?string
+    {
+        $new = $changes['status'][1] ?? null;
+        return in_array($new, ['approved', 'rejected', 'cancelled'], true) ? $new : null;
     }
 }

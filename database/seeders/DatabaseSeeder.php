@@ -73,6 +73,12 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        // seeding is setup, not user activity
+        \App\Support\Activity::muted(fn () => $this->seedAll());
+    }
+
+    private function seedAll(): void
+    {
         $depts = [];
         foreach (self::DEPARTMENTS as $code => [$name, $shift, $color]) {
             $depts[$code] = Department::updateOrCreate(['code' => $code], compact('name', 'shift', 'color'));

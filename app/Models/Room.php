@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Room extends Model
 {
+    use \App\Models\Concerns\LogsActivity;
+
     protected $fillable = [
         'number', 'building', 'code', 'floor', 'capacity', 'type', 'lab_name',
         'owner_department_id', 'is_active', 'notes',
@@ -62,5 +64,10 @@ class Room extends Model
     public function allocationFor(int $semesterId, string $shift): ?RoomAllocation
     {
         return $this->allocations->first(fn ($a) => $a->semester_id === $semesterId && $a->shift === $shift);
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->label();
     }
 }

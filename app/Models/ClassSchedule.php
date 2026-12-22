@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ClassSchedule extends Model
 {
+    use \App\Models\Concerns\LogsActivity;
+
     protected $fillable = [
         'semester_id', 'department_id', 'room_id', 'day', 'start_time', 'end_time',
         'course_code', 'section', 'faculty', 'class_type', 'week_pattern',
@@ -74,5 +76,11 @@ class ClassSchedule extends Model
     public function runsInWeek(?string $parity): bool
     {
         return $parity === null || $this->week_pattern === 'all' || $this->week_pattern === $parity;
+    }
+
+    public function activityLabel(): string
+    {
+        return trim($this->course_code.' '.$this->section).' ('.($this->department?->code ?? '?').') · '.($this->room?->label() ?? '?')
+            .' · '.\App\Support\Days::name($this->day).' '.$this->timeRange();
     }
 }

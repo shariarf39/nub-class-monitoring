@@ -445,3 +445,7 @@ h3 .owner-tag { font-size: .8rem; padding: .25rem .5rem; }
 .mini-stat .label { font-size: .7rem; letter-spacing: .04em; text-transform: uppercase; color: #64748b; font-weight: 600; }
 .mini-stat .value { font-size: 1.45rem; font-weight: 700; line-height: 1.2; }
 .mini-stat .hint { font-size: .75rem; color: #64748b; }
+
+/* activity log */
+.activity-table details summary { cursor: pointer; font-size: .78rem; }
+.activity-table .change-table td { padding: .1rem .3rem; font-size: .8rem; }

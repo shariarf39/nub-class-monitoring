@@ -61,6 +61,10 @@ In total, 2,481 weekly classes are loaded.
 
 `rooms.xlsx` gives a few room-shifts to a department that never teaches there, or to nobody. The seeder (`DatabaseSeeder::ALLOCATION_FIXES`) reassigns them to the department that uses them every week: 621 (MB) day to CE, 626 (MB) day to ME, B016 (MB) day to CE, 106 (TB) day to BTX and evening to EBTX, 625 (MB) evening to M.Pharm, 208 (MB) and 111 (TB) evening to EEEE, and 106 (MB) evening to LLM. Rooms that two departments both use are left as the sheet has them. The reason is stored in each allocation's note.
 
+### Activity log (Super Admin only)
+
+Administration → **Activity log** (`/admin/activity`) lists who did what and when: sign-ins, sign-outs and failed sign-ins, and every create, change and delete of classes, bookings (approve / reject / cancel), class cancellations, exams, rooms, room allocations, departments, users, semesters and time slots. A change keeps the old and new value of each field; a delete keeps what was deleted. Passwords are never written: a password change shows as "(changed)". A routine upload is one line ("Imported routine … : 196 classes"), and so is a roll-back or a whole-routine delete. The page filters by text, user, action, item and dates, and exports CSV. Seeding is not logged. Nobody else, not even ACAD or the VC, can open it.
+
 ### Classrooms, labs and core hours
 
 The capacity card counts classrooms and labs apart: each tile shows the split, a table gives rooms, room-slots, used and idle for classrooms, labs and all rooms, and the department table has idle-classroom and idle-lab columns. A toggle, **All slots / Without first & last slot**, recounts everything without the first and last slot of each day in the department's hours (8:00 and 4:00 for a day department). For CSE this gives 458 idle of 864 room-slots, or 353 of 672 on classrooms alone.

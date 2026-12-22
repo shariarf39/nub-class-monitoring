@@ -11,7 +11,7 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, \App\Models\Concerns\LogsActivity;
 
     public const ROLES = [
         'super_admin' => 'Super Admin',
@@ -89,5 +89,10 @@ class User extends Authenticatable
     public function canEditSchedules(): bool
     {
         return $this->hasGlobalAccess() || $this->isDeptAdmin();
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->name.' ('.$this->email.', '.$this->roleLabel().')';
     }
 }

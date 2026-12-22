@@ -243,6 +243,8 @@ class ScheduleController extends Controller
         $this->authorizeDept($request, $request->integer('department_id'));
         $semester = Semester::current();
         $n = ClassSchedule::where('semester_id', $semester->id)->where('department_id', $request->integer('department_id'))->delete();
+        $dept = \App\Models\Department::find($request->integer('department_id'));
+        \App\Support\Activity::log('deleted', "Deleted the whole routine of {$dept?->code} for {$semester->name}: {$n} classes", $dept);
         return back()->with('success', "{$n} classes deleted.");
     }
 

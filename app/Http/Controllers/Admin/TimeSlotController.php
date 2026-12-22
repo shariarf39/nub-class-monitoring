@@ -41,7 +41,7 @@ class TimeSlotController extends Controller
             $slot = is_numeric($key) && ($existing = TimeSlot::find($key)) ? tap($existing)->update($attrs) : TimeSlot::create($attrs);
             $keep[] = $slot->id;
         }
-        TimeSlot::whereNotIn('id', $keep)->delete();
+        TimeSlot::whereNotIn('id', $keep)->get()->each->delete();
 
         return back()->with('success', 'Time slots saved.');
     }

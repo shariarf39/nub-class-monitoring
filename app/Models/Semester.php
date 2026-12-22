@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Semester extends Model
 {
+    use \App\Models\Concerns\LogsActivity;
+
     public const TERMS = ['Spring', 'Summer', 'Fall'];
 
     protected $fillable = ['term', 'year', 'name', 'start_date', 'end_date', 'is_active', 'notes'];
@@ -73,5 +75,15 @@ class Semester extends Model
     public function contains(CarbonInterface $date): bool
     {
         return $date->between($this->start_date->copy()->startOfDay(), $this->end_date->copy()->endOfDay());
+    }
+
+    public function activityLabel(): string
+    {
+        return (string) $this->name;
+    }
+
+    public function activityAction(array $changes): ?string
+    {
+        return ($changes['is_active'][1] ?? null) ? 'activated' : null;
     }
 }
