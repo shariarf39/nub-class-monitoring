@@ -62,6 +62,9 @@ class AnalyticsService
     /** day => [slotId => true]: cells the shift filter leaves out (shown greyed, not counted) */
     private array $closed = [];
 
+    /** day => [slotId => true]: after-hours cells (Sat–Thu evening), counted only when used */
+    private array $usedOnly = [];
+
     public function __construct(private AvailabilityService $availability) {}
 
     public function build(Semester $semester, array $filters = []): array
@@ -69,6 +72,15 @@ class AnalyticsService
         $this->slots = Breaks::slotsFor($filters['shift'] ?? null);
         $this->closed = Breaks::closedFor($this->slots, $filters['shift'] ?? null);
         $this->breaks = Breaks::merge(Breaks::map($this->slots), $this->closed);
+        // Sat–Thu evening slots are after working hours: counted only where a class is held, never as idle
+        $this->usedOnly = [];
+        foreach (Days::codes() as $d) {
+            foreach ($this->slots as $s) {
+                if (\App\Support\Hours::afterHours($d, $s) && ! isset($this->breaks[$d][$s->id])) {
+                    $this->usedOnly[$d][$s->id] = true;
+                }
+            }
+        }
         $this->rooms = Room::where('is_active', true)->where('in_capacity', true)
             ->when($filters['building'] ?? null, fn ($q, $b) => $q->where('building', $b))
             ->when($filters['type'] ?? null, fn ($q, $t) => $q->where('type', $t))
@@ -131,7 +143,7 @@ class AnalyticsService
         $dayTotals = $this->dayTotals($days);
         $roomCount = count($this->denIds);
         $denRooms = $this->rooms->only($this->denIds);
-        $totalCells = max(1, $roomCount * $this->openCells($days));
+        $totalCells = max(1, (int) round($roomCount * $this->openCells($days) + $this->usedOnlySum()));
         $occupiedCells = $this->sumCells();
 
         $flat = collect($heatmap['cells'])->flatten(1);
@@ -196,9 +208,14 @@ class AnalyticsService
         foreach ($this->denIds as $roomId) {
             $type = CapacityBreakdown::type($this->rooms[$roomId]->type ?? null);
             foreach ($days as $day) {
-                $open = Breaks::open($day, $slotIds, $this->breaks);
+                $open = array_values(array_filter(Breaks::open($day, $slotIds, $this->breaks), fn ($id) => ! isset($this->usedOnly[$day][$id])));
                 foreach ($open as $sid) {
                     CapacityBreakdown::add($bd, $type, $roomId, CapacityBreakdown::isEdge($sid, $open), $this->cell($roomId, $day, $sid), 0);
+                }
+                foreach (array_keys($this->usedOnly[$day] ?? []) as $sid) {
+                    if (($v = $this->cell($roomId, $day, $sid)) > 0) {
+                        CapacityBreakdown::add($bd, $type, $roomId, true, $v, 0);
+                    }
                 }
             }
         }
@@ -299,9 +316,34 @@ class AnalyticsService
         $ids = $slotIds ?? $this->slots->pluck('id')->all();
         $n = 0;
         foreach ($days as $d) {
-            $n += count(Breaks::open($d, $ids, $this->breaks));
+            $n += count(array_filter(Breaks::open($d, $ids, $this->breaks), fn ($id) => ! isset($this->usedOnly[$d][$id])));
         }
         return $n;
+    }
+
+    /** Used after-hours cells (Sat–Thu evening): they count as room-slots only because a class is there. */
+    private function usedOnlySum(?array $roomIds = null, ?array $days = null, ?array $slotIds = null): float
+    {
+        $roomSet = $roomIds !== null ? array_flip($roomIds) : null;
+        $daySet = $days !== null ? array_flip($days) : null;
+        $slotSet = $slotIds !== null ? array_flip($slotIds) : null;
+        $sum = 0.0;
+        foreach ($this->cellOcc as $roomId => $byDay) {
+            if ($roomSet !== null && ! isset($roomSet[$roomId])) {
+                continue;
+            }
+            foreach ($byDay as $day => $bySlot) {
+                if (($daySet !== null && ! isset($daySet[$day])) || empty($this->usedOnly[$day])) {
+                    continue;
+                }
+                foreach ($bySlot as $sid => $v) {
+                    if (isset($this->usedOnly[$day][$sid]) && ($slotSet === null || isset($slotSet[$sid]))) {
+                        $sum += $v;
+                    }
+                }
+            }
+        }
+        return $sum;
     }
 
     // ---------------------------------------------------------------- time analysis
@@ -338,6 +380,13 @@ class AnalyticsService
                     continue;
                 }
                 $o = $occ[$day][$s->id] ?? 0;
+                if (isset($this->usedOnly[$day][$s->id]) && $o <= 0) {
+                    $cells[$day][$s->id] = [
+                        'off' => true, 'after' => true, 'day' => $day, 'slot' => $s->label, 'slot_range' => $s->range(),
+                        'occupied' => 0, 'rooms_in_use' => 0, 'free' => 0, 'pct' => 0, 'level' => 'Idle',
+                    ];
+                    continue;
+                }
                 $pct = round($o / $rooms * 100, 1);
                 $max = max($max, $pct);
                 $cells[$day][$s->id] = [
@@ -366,7 +415,7 @@ class AnalyticsService
         }
         $out = [];
         foreach ($this->slots as $s) {
-            $den = max(1, count($this->denIds) * $this->openCells($days, [$s->id]));
+            $den = max(1, count($this->denIds) * $this->openCells($days, [$s->id]) + $this->usedOnlySum(null, null, [$s->id]));
             $occ = $this->sumCells(null, null, [$s->id]);
             $pct = round($occ / $den * 100, 1);
             $out[] = [
@@ -388,7 +437,7 @@ class AnalyticsService
         $count = array_count_values(array_column($this->rows, 'day'));
         $out = [];
         foreach ($days as $d) {
-            $den = max(1, count($this->denIds) * $this->openCells([$d]));
+            $den = max(1, count($this->denIds) * $this->openCells([$d]) + $this->usedOnlySum(null, [$d]));
             $occ = $this->sumCells(null, [$d]);
             $pct = round($occ / $den * 100, 1);
             $out[] = [
@@ -436,7 +485,7 @@ class AnalyticsService
             }
             $ids = $rooms->keys()->all();
             $denIds = array_values(array_intersect($ids, $this->denIds)) ?: $ids;
-            $den = max(1, count($denIds) * $this->openCells($days));
+            $den = max(1, count($denIds) * $this->openCells($days) + $this->usedOnlySum($ids));
             $occ = $this->sumCells($ids);
             $pct = round($occ / $den * 100, 1);
             $out[] = [
@@ -465,7 +514,7 @@ class AnalyticsService
             }
             $den = count(array_intersect($ids, $this->denIds)) ?: count($ids);
             foreach ($this->slots as $s) {
-                $out[$code][$s->id] = round($this->sumCells($ids, null, [$s->id]) / max(1, $den * $this->openCells($days, [$s->id])) * 100, 1);
+                $out[$code][$s->id] = round($this->sumCells($ids, null, [$s->id]) / max(1, $den * $this->openCells($days, [$s->id]) + $this->usedOnlySum($ids, null, [$s->id])) * 100, 1);
             }
         }
         return $out;
@@ -498,7 +547,7 @@ class AnalyticsService
                 'classes' => $a['classes'],
                 'hours' => round($a['minutes'] / 60, 1),
                 'occupied' => round($occ, 1),
-                'pct' => round($occ / $den * 100, 1),
+                'pct' => round($occ / max(1, $den + $this->usedOnlySum([$room->id])) * 100, 1),
                 'top_department_id' => array_key_first($a['depts']),
                 'departments' => count($a['depts']),
             ];
@@ -520,8 +569,9 @@ class AnalyticsService
         $allSlots = $this->slots->pluck('id')->all();
         $weekdays = array_values(array_diff(Days::codes(), ['FRI']));
         // Sat–Thu: the shift's own slots (evening = from 5:30 PM); Friday (evening shift): every slot but the Jumu'ah break
+        // evening programmes teach one day a week (Friday): Sat–Thu evening cells count only when used (see departmentStats)
         $window = $shift === 'evening'
-            ? array_merge(array_map(fn ($d) => [$d, $eveSlots], $weekdays), [['FRI', $allSlots]])
+            ? [['FRI', $allSlots]]
             : array_map(fn ($d) => [$d, $daySlots], $weekdays);
         $window = array_map(fn ($w) => [$w[0], Breaks::open($w[0], $w[1], $this->breaks)], $window);
         return $cache[$key] = $window;
@@ -570,6 +620,22 @@ class AnalyticsService
                         foreach (['day' => $day, 'slot' => $sid] as $k => $key) {
                             $idleBy[$k][$key][0] = ($idleBy[$k][$key][0] ?? 0) + (1 - $any);
                             $idleBy[$k][$key][1] = ($idleBy[$k][$key][1] ?? 0) + 1;
+                        }
+                    }
+                }
+                // Sat–Thu evening in an evening room: counted only where a class is held (never idle)
+                if ($a->shift === 'evening') {
+                    foreach ($this->usedOnly as $day => $ids) {
+                        foreach (array_keys($ids) as $sid) {
+                            $any = $this->cell($a->room_id, $day, $sid);
+                            if ($any <= 0) {
+                                continue;
+                            }
+                            $own = $this->cell($a->room_id, $day, $sid, $d->id);
+                            $windowCells += $any;
+                            $ownUsed += $own;
+                            $anyUsed += $any;
+                            CapacityBreakdown::add($bd, $type, $a->room_id, true, $own, max(0, $any - $own));
                         }
                     }
                 }
@@ -643,7 +709,7 @@ class AnalyticsService
                 'hours' => round($minutes / 60, 1),
                 'rooms_used' => count($roomsUsed),
                 'allocated_rooms' => count($allocRoomSet),
-                'window_cells' => $windowCells,
+                'window_cells' => (int) round($windowCells),
                 'alloc_util' => $allocUtil,
                 'idle_allocated' => $windowCells ? (int) round($windowCells - $anyUsed) : 0,
                 'own_used' => round($ownUsed, 1),

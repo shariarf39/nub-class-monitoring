@@ -202,7 +202,7 @@
                 <div class="fw-semibold small mb-2"><i class="bi bi-search me-1"></i>Where is the idle? <span class="text-muted fw-normal">share of {{ $capDept->code }}'s room-slots left empty</span></div>
                 <div class="row g-3">
                     <div class="col-lg-6">
-                        <div class="small text-muted mb-1">By time slot ({{ $capDept->shift === 'evening' ? 'day slots: Friday only; evening slots: every day' : 'Sat–Thu' }})</div>
+                        <div class="small text-muted mb-1">By time slot ({{ $capDept->shift === 'evening' ? 'Friday; a Sat–Thu evening class counts as used, never as idle' : 'Sat–Thu' }})</div>
                         @foreach($cap['slots'] as $s)
                             @continue(! isset($capRow['idle_by_slot'][$s->id]))
                             <div class="d-flex align-items-center gap-2 small mb-1">

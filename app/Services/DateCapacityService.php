@@ -65,9 +65,26 @@ class DateCapacityService
         $eveSlotIds = $slots->where('shift', 'evening')->pluck('id')->all();
         $allSlotIds = $slots->pluck('id')->all();
         $breaks = Breaks::merge(Breaks::map($slots), $closed);
-        $window = fn (string $shift, string $day) => Breaks::open($day, $day === 'FRI'
-            ? ($shift === 'evening' ? $allSlotIds : [])
-            : ($shift === 'evening' ? $eveSlotIds : $daySlotIds), $breaks);
+        // Sat–Thu evening is after working hours: evening programmes teach one day a week (Friday), so those
+        // cells count only where something is held, never as idle
+        $usedOnly = [];
+        foreach (Days::codes() as $d) {
+            foreach ($slots as $s) {
+                if (\App\Support\Hours::afterHours($d, $s) && ! isset($breaks[$d][$s->id])) {
+                    $usedOnly[$d][$s->id] = true;
+                }
+            }
+        }
+        $occ = [];
+        $window = function (string $shift, string $day, ?int $roomId = null) use (&$occ, $allSlotIds, $eveSlotIds, $daySlotIds, $breaks) {
+            if ($day === 'FRI') {
+                return $shift === 'evening' ? Breaks::open($day, $allSlotIds, $breaks) : [];
+            }
+            if ($shift !== 'evening') {
+                return Breaks::open($day, $daySlotIds, $breaks);
+            }
+            return array_values(array_filter(Breaks::open($day, $eveSlotIds, $breaks), fn ($sid) => $roomId !== null && ! empty($occ[$roomId][$sid])));
+        };
 
         // rooms counted for the scope: the department's allocated rooms, else every room
         $scopeAllocs = $deptId ? $allocations->where('department_id', $deptId) : collect();
@@ -124,7 +141,7 @@ class DateCapacityService
 
             // per-department window (allocated rooms × that department's shift hours on this weekday)
             foreach ($allocations as $a) {
-                $win = $window($a->shift, $day);
+                $win = $window($a->shift, $day, $a->room_id);
                 $type = CapacityBreakdown::type($rooms[$a->room_id]->type ?? null);
                 foreach ($win as $sid) {
                     $used = $occ[$a->room_id][$sid] ?? [];
@@ -139,11 +156,16 @@ class DateCapacityService
                 }
             }
             if (! $deptId) {
-                $open = Breaks::open($day, $allSlotIds, $breaks);
+                $open = array_values(array_filter(Breaks::open($day, $allSlotIds, $breaks), fn ($sid) => ! isset($usedOnly[$day][$sid])));
                 foreach ($scopeRoomIds as $r) {
                     $type = CapacityBreakdown::type($rooms[$r]->type ?? null);
                     foreach ($open as $sid) {
                         CapacityBreakdown::add($scopeBd, $type, $r, CapacityBreakdown::isEdge($sid, $open), empty($occ[$r][$sid]) ? 0 : 1, 0);
+                    }
+                    foreach (array_keys($usedOnly[$day] ?? []) as $sid) {
+                        if (! empty($occ[$r][$sid])) {
+                            CapacityBreakdown::add($scopeBd, $type, $r, true, 1, 0);
+                        }
                     }
                 }
             }
@@ -169,22 +191,24 @@ class DateCapacityService
                     continue;
                 }
                 if ($deptId) {
-                    $cellRooms = $scopeAllocs->filter(fn ($a) => in_array($s->id, $window($a->shift, $day), true))->pluck('room_id')->unique();
+                    $cellRooms = $scopeAllocs->filter(fn ($a) => in_array($s->id, $window($a->shift, $day, $a->room_id), true))->pluck('room_id')->unique();
                     $n = $cellRooms->count();
                     $own = $cellRooms->filter(fn ($r) => isset($occ[$r][$s->id][$deptId]))->count();
                     $other = $cellRooms->filter(fn ($r) => ! isset($occ[$r][$s->id][$deptId]) && ! empty($occ[$r][$s->id]))->count();
                 } else {
-                    $n = count($scopeRoomIds);
                     $own = 0;
                     foreach ($scopeRoomIds as $r) {
                         $own += empty($occ[$r][$s->id]) ? 0 : 1;
                     }
+                    // after hours: only the rooms in use count
+                    $n = isset($usedOnly[$day][$s->id]) ? $own : count($scopeRoomIds);
                     $other = 0;
                 }
                 $pct = $n ? round($own / $n * 100, 1) : 0; // a department view: its own classes in its rooms
                 $max = max($max, $pct);
                 $row[$s->id] = [
-                    'off' => $deptId && $n === 0, // outside the department's hours
+                    'off' => $n === 0, // outside the department's hours, or after hours with nothing held
+                    'after' => isset($usedOnly[$day][$s->id]),
                     'pct' => $pct, 'occupied' => $own, 'other' => $other, 'rooms' => $n,
                     'free' => $n - $own - $other, 'rooms_in_use' => $own + $other,
                     'level' => AnalyticsService::level($pct), 'slot_range' => $s->range(),

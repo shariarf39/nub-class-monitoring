@@ -574,28 +574,36 @@ class ApplicationTest extends TestCase
         $this->assertTrue(\App\Support\Breaks::isBreak('FRI', $slot4));
         $this->assertFalse(\App\Support\Breaks::isBreak('SAT', $slot4));
 
-        // whole university: 147 rooms (411 MB removed) x (7 days x 9 slots - the Friday break) = 147 x 62
+        // whole university: 147 rooms (411 MB removed) x (6 days x 6 day slots + Friday's 8) = 147 x 44,
+        // plus the Sat–Thu evening room-slots where a class is actually held (never idle)
         $u = $a->build($sem, []);
-        $this->assertSame(147 * 62, $u['summary']['total_cells']);
+        $afterUsed = (int) round(collect($u['heatmap']['cells'])->except('FRI')->flatten(1)->filter(fn ($c) => str_starts_with($c['slot'], 'Evening'))->sum('occupied'));
+        $this->assertGreaterThan(0, $afterUsed); // EEEE teaches Wednesday evening
+        $this->assertSame(147 * 44 + $afterUsed, $u['summary']['total_cells']);
         $this->assertNull(Room::where('building', 'MB')->where('number', '411')->first()); // removed: contest lab
 
-        // "Evening" filter: Sat–Thu from 5:30 PM plus all of Friday (Friday's day slots stay)
+        // "Evening" filter: all of Friday (Friday's day slots stay) plus Sat–Thu evening classes
         $e = $a->build($sem, ['shift' => 'evening']);
-        $this->assertSame(147 * (6 * 3 + 8), $e['summary']['total_cells']);
+        $this->assertSame(147 * 8 + $afterUsed, $e['summary']['total_cells']);
         $this->assertTrue($e['heatmap']['cells']['SAT'][\App\Models\TimeSlot::where('label', 'Slot 1')->value('id')]['closed']);
         $this->assertFalse($e['heatmap']['cells']['FRI'][\App\Models\TimeSlot::where('label', 'Slot 1')->value('id')]['off']);
         $this->actingAs($this->user('acad@nub.ac.bd'))->get('/analytics?shift=evening')->assertOk()
             ->assertSee('Friday free room-slots')->assertSee('until 6:30 PM')->assertSee('after 6:30 PM');
         $this->assertSame('Break', $u['heatmap']['cells']['FRI'][$slot4->id]['level']);
 
-        // an evening department: Sat–Thu evening slots (3) + Friday without the break (8) = 26 a room
+        // an evening department teaches one day a week: Friday without the break (8 slots) a room,
+        // plus any Sat–Thu evening room-slot where it does hold a class (counted as used, never idle)
         $ecse = Department::where('code', 'ECSE')->first();
         $r = $a->build($sem, ['department_id' => $ecse->id]);
         $row = $r['departments']->first();
-        $this->assertSame($row['allocated_rooms'] * 26, $row['window_cells']);
-        $this->assertSame($row['allocated_rooms'], $row['idle_by_slot'][\App\Models\TimeSlot::where('label', 'Slot 1')->value('id')][1]); // day slots: Friday only
+        $this->assertSame(42 * 8 + 9, $row['window_cells']);
+        $this->assertSame(133, $row['idle_allocated']);
+        $this->assertSame($row['allocated_rooms'], $row['idle_by_slot'][\App\Models\TimeSlot::where('label', 'Evening 1')->value('id')][1]); // Friday only
         $this->assertTrue($r['heatmap']['cells']['SAT'][\App\Models\TimeSlot::where('label', 'Slot 2')->value('id')]['off']);
-        $this->assertFalse($r['heatmap']['cells']['SAT'][\App\Models\TimeSlot::where('label', 'Evening 1')->value('id')]['off']);
+        $this->assertTrue($r['heatmap']['cells']['SUN'][\App\Models\TimeSlot::where('label', 'Evening 1')->value('id')]['off']);
+        // EEEE's Wednesday evening classes still count as used
+        $eeee = $a->build($sem, ['department_id' => Department::where('code', 'EEEE')->value('id')])['departments']->first();
+        $this->assertSame(36 * 8 + 51, $eeee['window_cells']);
         $this->assertArrayNotHasKey($slot4->id, $row['idle_by_slot']);
 
         // the same on real dates
