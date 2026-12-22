@@ -184,13 +184,16 @@
                                         <a class="cell-add d-print-none" href="{{ route('schedules.create', $addBase + ['day' => $day, 'start_time' => substr($s->start_time, 0, 5), 'end_time' => substr($s->end_time, 0, 5)]) }}" title="Add a class on {{ Days::name($day) }}, {{ $s->label }}"><i class="bi bi-plus-lg"></i></a>
                                     @endif
                                     @foreach($cells[$s->id] ?? [] as $c)
-                                        <div class="wk-chip" style="--c: {{ $c->department->color }}" title="{{ $c->department->code }} · {{ $c->course_code }} {{ $c->section }} · {{ $c->faculty }} · {{ $c->room?->label() }} · {{ $c->timeRange() }}{{ $c->week_pattern !== 'all' ? ' · '.$c->week_pattern.' weeks' : '' }}">
+                                        @php $cont = ! empty($spill[$day][$s->id][$c->id]); @endphp
+                                        <div class="wk-chip {{ $cont ? 'spill' : '' }}" style="--c: {{ $c->department->color }}" title="{{ $cont ? 'Continued from the slot before, until '.\App\Support\Time::pretty($c->end_time).' · ' : '' }}{{ $c->department->code }} · {{ $c->course_code }} {{ $c->section }} · {{ $c->faculty }} · {{ $c->room?->label() }} · {{ $c->timeRange() }}{{ $c->week_pattern !== 'all' ? ' · '.$c->week_pattern.' weeks' : '' }}">
                                             <div class="d-flex justify-content-between gap-1">
                                                 <b>{{ $c->course_code }}</b>
                                                 @if($v !== 'section' || $c->class_type === 'lab')<span class="sec">{{ $v !== 'section' ? $c->section : '' }}{{ $c->class_type === 'lab' ? ' lab' : '' }}</span>@endif
                                             </div>
                                             <div class="sub">{{ $chipLine($c) }}</div>
-                                            @if(\App\Support\Time::pretty($c->start_time) !== \App\Support\Time::pretty($s->start_time) || $c->week_pattern !== 'all')
+                                            @if($cont)
+                                                <div class="sub"><i class="bi bi-arrow-return-right"></i> continued, until {{ \App\Support\Time::pretty($c->end_time) }}</div>
+                                            @elseif(\App\Support\Time::pretty($c->start_time) !== \App\Support\Time::pretty($s->start_time) || $c->week_pattern !== 'all')
                                                 <div class="sub">{{ $c->timeRange() }}{{ $c->week_pattern !== 'all' ? ' · '.ucfirst($c->week_pattern) : '' }}</div>
                                             @endif
                                         </div>
@@ -207,7 +210,7 @@
                     ->map(fn ($d) => [['style' => 'background:'.$d->color], $d->code.' — '.$d->name])->values()
                     ->push([['class' => 'master-idle-sw'], 'hatched row = no class that day'])->all()])
             </div>
-            <div class="card-footer small text-muted border-top-0">Each chip's left edge and tint is the colour of the department teaching it. "lab" marks a lab class; Odd/Even = alternate weeks. A class longer than one slot appears in every slot it covers. The time is shown when it does not match the slot.@if($canAdd) Hover an empty cell and click <i class="bi bi-plus-lg"></i> to add a class there.@endif</div>
+            <div class="card-footer small text-muted border-top-0">Each chip's left edge and tint is the colour of the department teaching it. "lab" marks a lab class; Odd/Even = alternate weeks. A class longer than one slot appears in every slot it covers; a faded "continued" chip is a class that runs a few minutes into the next slot (for example 5:30 – 7:10 PM shows in Evening 2 too). The time is shown when it does not match the slot.@if($canAdd) Hover an empty cell and click <i class="bi bi-plus-lg"></i> to add a class there.@endif</div>
         </div>
     @else
         <div class="card">

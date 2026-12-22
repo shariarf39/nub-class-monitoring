@@ -46,13 +46,20 @@
                             <div>{!! \App\Support\RoomOwners::tag($room->id) !!}</div>
                         </th>
                         @foreach($slots as $s)
-                            @php $items = $master['cells'][$room->id][$s->id] ?? []; @endphp
-                            <td class="{{ ! $items ? 'idle' : '' }} {{ count($items) > 1 ? 'clash' : '' }}">
+                            @php
+                                $items = $master['cells'][$room->id][$s->id] ?? [];
+                                $spillHere = $master['spill'][$room->id][$s->id] ?? [];
+                                $real = collect($items)->reject(fn ($c) => isset($spillHere[$c->id]))->count();
+                            @endphp
+                            <td class="{{ ! $items ? 'idle' : '' }} {{ $real > 1 ? 'clash' : '' }}">
                                 @foreach($items as $c)
-                                    <div class="wk-chip" style="--c: {{ $c->department->color }}" title="{{ $c->department->code }} · {{ $c->course_code }} {{ $c->section }} · {{ $c->faculty }} · {{ $c->timeRange() }}{{ $c->week_pattern !== 'all' ? ' · '.$c->week_pattern.' weeks' : '' }}">
+                                    @php $cont = isset($spillHere[$c->id]); @endphp
+                                    <div class="wk-chip {{ $cont ? 'spill' : '' }}" style="--c: {{ $c->department->color }}" title="{{ $c->department->code }} · {{ $c->course_code }} {{ $c->section }} · {{ $c->faculty }} · {{ $c->timeRange() }}{{ $c->week_pattern !== 'all' ? ' · '.$c->week_pattern.' weeks' : '' }}">
                                         <div class="d-flex justify-content-between gap-1"><b>{{ $c->course_code }}</b><span class="sec">{{ $c->department->code }}</span></div>
                                         <div class="sub">{{ implode(' · ', array_filter([$c->section, $c->faculty])) }}</div>
-                                        @if(\App\Support\Time::pretty($c->start_time) !== \App\Support\Time::pretty($s->start_time) || $c->week_pattern !== 'all')
+                                        @if($cont)
+                                            <div class="sub"><i class="bi bi-arrow-return-right"></i> continued, until {{ \App\Support\Time::pretty($c->end_time) }}</div>
+                                        @elseif(\App\Support\Time::pretty($c->start_time) !== \App\Support\Time::pretty($s->start_time) || $c->week_pattern !== 'all')
                                             <div class="sub">{{ $c->timeRange() }}{{ $c->week_pattern !== 'all' ? ' · '.ucfirst($c->week_pattern) : '' }}</div>
                                         @endif
                                     </div>
@@ -66,7 +73,7 @@
         </table>
     </div>
     <div class="card-footer small text-muted">
-        Every active room is listed, so empty (hatched) cells are idle capacity. A class longer than one slot appears in every slot it covers.
+        Every active room is listed, so empty (hatched) cells are idle capacity. A class longer than one slot appears in every slot it covers; a faded "continued" chip runs only a few minutes into that slot and is not counted as using it.
         Download <b>Excel</b> above for the whole week: one sheet per day plus a colour key and the full merged list.
     </div>
 </div>

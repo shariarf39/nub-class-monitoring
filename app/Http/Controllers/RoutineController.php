@@ -59,6 +59,7 @@ class RoutineController extends Controller
             'classes' => $classes,
             'slots' => $slots,
             'grid' => $this->grid($classes, $slots, $state['view'] === 'day' ? [$state['day']] : Days::codes()),
+            'spill' => $this->spill['grid'] ?? [],
             'summary' => $this->summary($classes),
             'departments' => Department::orderBy('code')->get(),
             'rooms' => Room::where('is_active', true)->orderByRaw("FIELD(building,'MB','TB','BASEMENT')")->orderBy('number')->get(),
@@ -102,7 +103,8 @@ class RoutineController extends Controller
             $sh->setCellValue([1, $row], Days::name($day));
             foreach ($slots->values() as $i => $s) {
                 $items = $grid[$day][$s->id] ?? [];
-                $sh->setCellValue([$i + 2, $row], collect($items)->map(fn ($c) => $this->line($c, $state['view']))->join("\n"));
+                $sh->setCellValue([$i + 2, $row], collect($items)->map(fn ($c) => $this->line($c, $state['view'])
+                    .(empty($this->spill['grid'][$day][$s->id][$c->id]) ? '' : ' (continued until '.\App\Support\Time::pretty($c->end_time).')'))->join("\n"));
                 if (count($items) === 1) {
                     $hex = ltrim($items[0]->department->color, '#');
                     $sh->getStyle([$i + 2, $row])->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($hex);
@@ -180,6 +182,26 @@ class RoutineController extends Controller
         return $q->get()->sortBy(fn ($c) => Days::order($c->day).$c->start_time.$c->room?->code)->values();
     }
 
+    /** day => slot_id => class ids that only run a few minutes into that slot (shown as "continued") */
+    private array $spill = [];
+
+    /**
+     * Whether a class is shown in a slot: every slot it touches. A class that only runs a few minutes
+     * into a slot (5:30 – 7:10 PM reaching into Evening 2) is shown there as "continued"; it is not
+     * counted as using that slot anywhere in capacity.
+     */
+    private function place(ClassSchedule $c, TimeSlot $s, string $key, int|string $cell): bool
+    {
+        $ov = \App\Support\Time::overlap($c->startMinutes(), $c->endMinutes(), $s->startMinutes(), $s->endMinutes());
+        if ($ov <= 0) {
+            return false;
+        }
+        if (! $this->availability->occupies($c->startMinutes(), $c->endMinutes(), $s)) {
+            $this->spill[$key][$cell][$s->id][$c->id] = true;
+        }
+        return true;
+    }
+
     /** day => slot_id => [classes] */
     private function grid(Collection $classes, Collection $slots, array $days): array
     {
@@ -189,7 +211,7 @@ class RoutineController extends Controller
                 continue;
             }
             foreach ($slots as $s) {
-                if ($this->availability->occupies($c->startMinutes(), $c->endMinutes(), $s)) {
+                if ($this->place($c, $s, 'grid', $c->day)) {
                     $grid[$c->day][$s->id][] = $c;
                 }
             }
@@ -239,19 +261,23 @@ class RoutineController extends Controller
         $cells = [];
         foreach ($classes as $c) {
             foreach ($slots as $s) {
-                if ($this->availability->occupies($c->startMinutes(), $c->endMinutes(), $s)) {
+                if ($this->place($c, $s, 'master', $c->room_id)) {
                     $cells[$c->room_id][$s->id][] = $c;
                 }
             }
         }
         $used = 0;
-        foreach ($cells as $bySlot) {
-            $used += count($bySlot);
+        foreach ($cells as $roomId => $bySlot) {
+            foreach ($bySlot as $sid => $list) {
+                // a room-slot counts as used only when a class really takes it (not a few minutes' overrun)
+                $used += collect($list)->contains(fn ($c) => empty($this->spill['master'][$roomId][$sid][$c->id])) ? 1 : 0;
+            }
         }
 
         return [
             'rooms' => $rooms,
             'cells' => $cells,
+            'spill' => $this->spill['master'] ?? [],
             'used' => $used,
             'total' => $rooms->count() * $slots->count(),
             'departments' => $classes->pluck('department')->unique('id')->sortBy('code')->values(),
@@ -290,8 +316,11 @@ class RoutineController extends Controller
                     if (! $items) {
                         continue;
                     }
-                    $sh->setCellValue([$i + 2, $row], collect($items)->map(fn ($c) => $c->department->code.': '.$this->line($c, 'room'))->join("\n"));
-                    $hex = ltrim(count($items) === 1 ? $items[0]->department->color : '#fecaca', '#');
+                    $spillHere = $m['spill'][$room->id][$s->id] ?? [];
+                    $sh->setCellValue([$i + 2, $row], collect($items)->map(fn ($c) => $c->department->code.': '.$this->line($c, 'room')
+                        .(isset($spillHere[$c->id]) ? ' (continued until '.\App\Support\Time::pretty($c->end_time).')' : ''))->join("\n"));
+                    $real = collect($items)->reject(fn ($c) => isset($spillHere[$c->id]))->values();
+                    $hex = ltrim($real->count() > 1 ? '#fecaca' : ($real->first() ?? $items[0])->department->color, '#');
                     $sh->getStyle([$i + 2, $row])->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($hex);
                     $sh->getStyle([$i + 2, $row])->getFont()->getColor()->setRGB(ltrim(Department::contrastFor('#'.$hex), '#'));
                 }

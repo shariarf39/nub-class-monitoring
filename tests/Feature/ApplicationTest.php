@@ -630,6 +630,18 @@ class ApplicationTest extends TestCase
         $this->assertStringNotContainsString('start_time=17:30', $html);
     }
 
+    public function test_routine_viewer_shows_classes_running_into_the_next_evening_slot(): void
+    {
+        // ECSE Friday 5:30 – 7:10 PM classes run 10 minutes into Evening 2 (7:00 – 8:20)
+        $ecse = Department::where('code', 'ECSE')->first();
+        $c = ClassSchedule::where('department_id', $ecse->id)->where('day', 'FRI')->where('start_time', '17:30:00')->where('end_time', '19:10:00')->first();
+        $this->assertNotNull($c);
+        $html = $this->actingAs($this->user('acad@nub.ac.bd'))->get('/routine?department_id='.$ecse->id)->assertOk()->getContent();
+        $this->assertStringContainsString('continued, until 7:10 PM', $html);
+        $this->actingAs($this->user('acad@nub.ac.bd'))->get('/routine?view=master&day=FRI')->assertOk()->assertSee('continued, until 7:10 PM');
+        $this->actingAs($this->user('acad@nub.ac.bd'))->get('/routine/export?department_id='.$ecse->id)->assertOk();
+    }
+
     public function test_room_timetable_filters_by_date_and_department(): void
     {
         $bba = Department::where('code', 'BBA')->first();
