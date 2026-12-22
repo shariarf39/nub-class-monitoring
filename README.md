@@ -65,6 +65,14 @@ In total, 2,481 weekly classes are loaded.
 
 Administration → **Activity log** (`/admin/activity`) lists who did what and when: sign-ins, sign-outs and failed sign-ins, and every create, change and delete of classes, bookings (approve / reject / cancel), class cancellations, exams, rooms, room allocations, departments, users, semesters and time slots. A change keeps the old and new value of each field; a delete keeps what was deleted. Passwords are never written: a password change shows as "(changed)". A routine upload is one line ("Imported routine … : 196 classes"), and so is a roll-back or a whole-routine delete. The page filters by text, user, action, item and dates, and exports CSV. Seeding is not logged. Nobody else, not even ACAD or the VC, can open it.
 
+### Hours that are counted
+
+* Day departments: Saturday–Thursday, the six day slots (8:00 AM – 5:20 PM).
+* Evening departments: Saturday–Thursday only from 5:30 PM (Evening 1–3), plus all of Friday.
+* The Friday Jumu'ah break (1:00 – 2:10 PM) is not a slot: Friday's Slot 4 is left out of every capacity figure, for every department and for the whole university (148 rooms × 62 room-slots a week). Breaks are listed in `App\Support\Breaks`.
+
+In a department's heatmap, cells outside its hours are grey ("not its hours") and the break is hatched; neither is counted as used or idle.
+
 ### Classrooms, labs and core hours
 
 The capacity card counts classrooms and labs apart: each tile shows the split, a table gives rooms, room-slots, used and idle for classrooms, labs and all rooms, and the department table has idle-classroom and idle-lab columns. A toggle, **All slots / Without first & last slot**, recounts everything without the first and last slot of each day in the department's hours (8:00 and 4:00 for a day department). For CSE this gives 458 idle of 864 room-slots, or 353 of 672 on classrooms alone.

@@ -9,6 +9,7 @@ use App\Models\Room;
 use App\Models\RoomAllocation;
 use App\Models\Semester;
 use App\Models\TimeSlot;
+use App\Support\Breaks;
 use App\Support\CapacityBreakdown;
 use App\Support\Days;
 use App\Support\RoomCode;
@@ -46,6 +47,9 @@ class AnalyticsService
     /** cellOcc[roomId][day][slotId] = min(1, total weight) */
     private array $cellOcc = [];
 
+    /** day => [slotId => break name]: slots that are not teaching time (e.g. Friday's Jumu'ah break). */
+    private array $breaks = [];
+
     /** Department filter (null = whole university). */
     private ?int $deptId = null;
 
@@ -60,6 +64,7 @@ class AnalyticsService
     public function build(Semester $semester, array $filters = []): array
     {
         $this->slots = TimeSlot::ordered($filters['shift'] ?? null);
+        $this->breaks = Breaks::map($this->slots);
         $this->rooms = Room::where('is_active', true)
             ->when($filters['building'] ?? null, fn ($q, $b) => $q->where('building', $b))
             ->when($filters['type'] ?? null, fn ($q, $t) => $q->where('type', $t))
@@ -103,12 +108,26 @@ class AnalyticsService
             $this->scopeRooms = $this->rooms->only(array_unique(array_merge($allocatedIds, $usedIds)));
         }
 
-        $heatmap = $this->heatmap($days);
+        // a department's own hours (from its allocations, else its shift): cells outside them are greyed in the heatmap
+        $hours = null;
+        if ($this->deptId) {
+            $shifts = RoomAllocation::where('semester_id', $semester->id)->where('department_id', $this->deptId)->distinct()->pluck('shift')->all()
+                ?: [$departments[$this->deptId]->shift ?: 'day'];
+            $hours = [];
+            foreach ($shifts as $sh) {
+                foreach ($this->shiftWindow($sh) as [$d, $ids]) {
+                    foreach ($ids as $id) {
+                        $hours[$d][$id] = true;
+                    }
+                }
+            }
+        }
+        $heatmap = $this->heatmap($days, $hours);
         $slotTotals = $this->slotTotals($days);
         $dayTotals = $this->dayTotals($days);
         $roomCount = count($this->denIds);
         $denRooms = $this->rooms->only($this->denIds);
-        $totalCells = max(1, $roomCount * count($days) * $this->slots->count());
+        $totalCells = max(1, $roomCount * $this->openCells($days));
         $occupiedCells = $this->sumCells();
 
         $flat = collect($heatmap['cells'])->flatten(1);
@@ -173,8 +192,9 @@ class AnalyticsService
         foreach ($this->denIds as $roomId) {
             $type = CapacityBreakdown::type($this->rooms[$roomId]->type ?? null);
             foreach ($days as $day) {
-                foreach ($slotIds as $sid) {
-                    CapacityBreakdown::add($bd, $type, $roomId, CapacityBreakdown::isEdge($sid, $slotIds), $this->cell($roomId, $day, $sid), 0);
+                $open = Breaks::open($day, $slotIds, $this->breaks);
+                foreach ($open as $sid) {
+                    CapacityBreakdown::add($bd, $type, $roomId, CapacityBreakdown::isEdge($sid, $open), $this->cell($roomId, $day, $sid), 0);
                 }
             }
         }
@@ -200,7 +220,7 @@ class AnalyticsService
             $end = Time::toMinutes($c->end_time);
             $slotIds = [];
             foreach ($this->slots as $s) {
-                if ($this->availability->occupies($start, $end, $s)) {
+                if (! isset($this->breaks[$c->day][$s->id]) && $this->availability->occupies($start, $end, $s)) {
                     $slotIds[] = $s->id;
                 }
             }
@@ -269,9 +289,20 @@ class AnalyticsService
         return $sum;
     }
 
+    /** Room-slots per room over the days, breaks left out. */
+    private function openCells(array $days, ?array $slotIds = null): int
+    {
+        $ids = $slotIds ?? $this->slots->pluck('id')->all();
+        $n = 0;
+        foreach ($days as $d) {
+            $n += count(Breaks::open($d, $ids, $this->breaks));
+        }
+        return $n;
+    }
+
     // ---------------------------------------------------------------- time analysis
 
-    private function heatmap(array $days): array
+    private function heatmap(array $days, ?array $hours = null): array
     {
         $rooms = max(1, count($this->denIds));
         $occ = [];
@@ -288,10 +319,18 @@ class AnalyticsService
         $max = 0;
         foreach ($days as $day) {
             foreach ($this->slots as $s) {
+                if (isset($this->breaks[$day][$s->id])) {
+                    $cells[$day][$s->id] = [
+                        'day' => $day, 'slot' => $s->label, 'slot_range' => $s->range(), 'break' => $this->breaks[$day][$s->id],
+                        'occupied' => 0, 'rooms_in_use' => 0, 'free' => 0, 'pct' => 0, 'level' => 'Break',
+                    ];
+                    continue;
+                }
                 $o = $occ[$day][$s->id] ?? 0;
                 $pct = round($o / $rooms * 100, 1);
                 $max = max($max, $pct);
                 $cells[$day][$s->id] = [
+                    'off' => $hours !== null && ! isset($hours[$day][$s->id]),
                     'day' => $day,
                     'slot' => $s->label,
                     'slot_range' => $s->range(),
@@ -314,9 +353,9 @@ class AnalyticsService
                 $classesPerSlot[$sid] = ($classesPerSlot[$sid] ?? 0) + 1;
             }
         }
-        $den = max(1, count($this->denIds) * count($days));
         $out = [];
         foreach ($this->slots as $s) {
+            $den = max(1, count($this->denIds) * $this->openCells($days, [$s->id]));
             $occ = $this->sumCells(null, null, [$s->id]);
             $pct = round($occ / $den * 100, 1);
             $out[] = [
@@ -336,9 +375,9 @@ class AnalyticsService
     private function dayTotals(array $days): array
     {
         $count = array_count_values(array_column($this->rows, 'day'));
-        $den = max(1, count($this->denIds) * $this->slots->count());
         $out = [];
         foreach ($days as $d) {
+            $den = max(1, count($this->denIds) * $this->openCells([$d]));
             $occ = $this->sumCells(null, [$d]);
             $pct = round($occ / $den * 100, 1);
             $out[] = [
@@ -386,7 +425,7 @@ class AnalyticsService
             }
             $ids = $rooms->keys()->all();
             $denIds = array_values(array_intersect($ids, $this->denIds)) ?: $ids;
-            $den = max(1, count($denIds) * count($days) * $this->slots->count());
+            $den = max(1, count($denIds) * $this->openCells($days));
             $occ = $this->sumCells($ids);
             $pct = round($occ / $den * 100, 1);
             $out[] = [
@@ -415,7 +454,7 @@ class AnalyticsService
             }
             $den = count(array_intersect($ids, $this->denIds)) ?: count($ids);
             foreach ($this->slots as $s) {
-                $out[$code][$s->id] = round($this->sumCells($ids, null, [$s->id]) / ($den * count($days)) * 100, 1);
+                $out[$code][$s->id] = round($this->sumCells($ids, null, [$s->id]) / max(1, $den * $this->openCells($days, [$s->id])) * 100, 1);
             }
         }
         return $out;
@@ -423,7 +462,7 @@ class AnalyticsService
 
     private function roomStats(array $days): Collection
     {
-        $den = max(1, count($days) * $this->slots->count());
+        $den = max(1, $this->openCells($days));
         $occByRoom = [];
         foreach ($this->cellOcc as $roomId => $byDay) {
             foreach ($byDay as $bySlot) {
@@ -461,7 +500,7 @@ class AnalyticsService
     private function shiftWindow(string $shift): array
     {
         static $cache = [];
-        $key = $shift.'|'.$this->slots->pluck('id')->implode(',');
+        $key = $shift.'|'.$this->slots->pluck('id')->implode(',').'|'.json_encode($this->breaks);
         if (isset($cache[$key])) {
             return $cache[$key];
         }
@@ -469,9 +508,11 @@ class AnalyticsService
         $eveSlots = $this->slots->where('shift', 'evening')->pluck('id')->all();
         $allSlots = $this->slots->pluck('id')->all();
         $weekdays = array_values(array_diff(Days::codes(), ['FRI']));
+        // Sat–Thu: the shift's own slots (evening = from 5:30 PM); Friday (evening shift): every slot but the Jumu'ah break
         $window = $shift === 'evening'
             ? array_merge(array_map(fn ($d) => [$d, $eveSlots], $weekdays), [['FRI', $allSlots]])
             : array_map(fn ($d) => [$d, $daySlots], $weekdays);
+        $window = array_map(fn ($w) => [$w[0], Breaks::open($w[0], $w[1], $this->breaks)], $window);
         return $cache[$key] = $window;
     }
 

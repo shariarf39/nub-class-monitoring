@@ -566,6 +566,35 @@ class ApplicationTest extends TestCase
         $this->actingAs($u)->get('/analytics')->assertOk()->assertSee('kpi-split', false);
     }
 
+    public function test_friday_jumuah_break_is_not_a_slot_and_evening_hours_start_at_530(): void
+    {
+        $sem = \App\Models\Semester::where('is_active', true)->first();
+        $a = app(\App\Services\AnalyticsService::class);
+        $slot4 = \App\Models\TimeSlot::where('label', 'Slot 4')->first();
+        $this->assertTrue(\App\Support\Breaks::isBreak('FRI', $slot4));
+        $this->assertFalse(\App\Support\Breaks::isBreak('SAT', $slot4));
+
+        // whole university: 148 rooms x (7 days x 9 slots - the Friday break) = 148 x 62
+        $u = $a->build($sem, []);
+        $this->assertSame(148 * 62, $u['summary']['total_cells']);
+        $this->assertSame('Break', $u['heatmap']['cells']['FRI'][$slot4->id]['level']);
+
+        // an evening department: Sat–Thu evening slots (3) + Friday without the break (8) = 26 a room
+        $ecse = Department::where('code', 'ECSE')->first();
+        $r = $a->build($sem, ['department_id' => $ecse->id]);
+        $row = $r['departments']->first();
+        $this->assertSame($row['allocated_rooms'] * 26, $row['window_cells']);
+        $this->assertSame($row['allocated_rooms'], $row['idle_by_slot'][\App\Models\TimeSlot::where('label', 'Slot 1')->value('id')][1]); // day slots: Friday only
+        $this->assertTrue($r['heatmap']['cells']['SAT'][\App\Models\TimeSlot::where('label', 'Slot 2')->value('id')]['off']);
+        $this->assertFalse($r['heatmap']['cells']['SAT'][\App\Models\TimeSlot::where('label', 'Evening 1')->value('id')]['off']);
+        $this->assertArrayNotHasKey($slot4->id, $row['idle_by_slot']);
+
+        // the same on real dates
+        $d = app(\App\Services\DateCapacityService::class)->build($sem, \Carbon\Carbon::parse('2026-12-19'), \Carbon\Carbon::parse('2026-12-25'), ['department_id' => $ecse->id]);
+        $this->assertSame($row['window_cells'], $d['departments']->first()['window_cells']);
+        $this->assertSame("Jumu'ah break", $d['heatmap']['cells']['2026-12-25'][$slot4->id]['break']);
+    }
+
     public function test_room_timetable_filters_by_date_and_department(): void
     {
         $bba = Department::where('code', 'BBA')->first();

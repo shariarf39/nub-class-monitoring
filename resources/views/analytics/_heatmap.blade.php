@@ -44,6 +44,18 @@
                         <th class="text-start text-nowrap">{{ $hmLabels[$d] ?? \App\Support\Days::name($d) }}</th>
                         @foreach($slots as $sl)
                             @php $c = $heatmap['cells'][$d][$sl->id]; @endphp
+                            @if(! empty($c['break']))
+                                <td class="cell break-cell" title="{{ $hmLabels[$d] ?? \App\Support\Days::name($d) }} {{ $c['slot_range'] }}: {{ $c['break'] }}, not counted">
+                                    <i class="bi bi-moon-stars"></i><small>{{ $c['break'] }}</small>
+                                </td>
+                                @continue
+                            @endif
+                            @if(! empty($c['off']) && ! $c['occupied'])
+                                <td class="cell off-cell" title="{{ $hmLabels[$d] ?? \App\Support\Days::name($d) }} {{ $c['slot_range'] }}: outside {{ $hmDept?->code }}'s hours, not counted">
+                                    –<small>not its hours</small>
+                                </td>
+                                @continue
+                            @endif
                             <td class="cell {{ $c['pct'] > 100 ? 'over' : '' }}" style="background:{{ \App\Support\Heat::bg(min($c['pct'], $hmMax), $hmMax) }};color:{{ \App\Support\Heat::fg(min($c['pct'], $hmMax), $hmMax) }}"
                                 data-bs-toggle="tooltip"
                                 title="{{ $hmLabels[$d] ?? \App\Support\Days::name($d) }} {{ $c['slot_range'] }} — {{ $hmDept ? $c['occupied'].' '.$hmDept->code.' classes' : $c['rooms_in_use'].' rooms in use' }}, {{ $c['free'] }} of {{ $hmRooms }} {{ $hmDept ? 'its rooms' : 'rooms' }} free ({{ $c['level'] }})">
@@ -62,6 +74,8 @@
                 <span><i class="lg-sw" style="background:{{ \App\Support\Heat::bg($v, $hmMax) }}"></i>{{ $f === 0 ? '0%: idle, every room free' : ($f === 1 ? $v.'%: busiest' : $v.'%') }}</span>
             @endforeach
             @if($hmDept)<span><i class="lg-sw outline"></i>over 100%: more classes than its rooms</span>@endif
+            @if($hmDept)<span><i class="lg-sw off-sw"></i>not {{ $hmDept->code }}'s hours ({{ $hmDept->shift === 'evening' ? 'Sat–Thu before 5:30 PM' : 'Friday and after 5:20 PM' }}): not counted</span>@endif
+            <span><i class="lg-sw break-sw"></i>Jumu'ah break (Friday 1:00–2:10): not a slot, not counted</span>
             <span class="text-muted">· the number under the % is {{ $hmDept ? 'classes / its rooms' : 'rooms still free' }}</span>
         </div>
         <div class="small text-muted mt-2">

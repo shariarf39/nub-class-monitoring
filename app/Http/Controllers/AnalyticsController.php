@@ -70,7 +70,7 @@ class AnalyticsController extends Controller
             } else {
                 fputcsv($out, array_merge(['Day'], $data['slots']->map(fn ($s) => $s->label.' '.$s->range())->all()));
                 foreach ($data['heatmap']['cells'] as $day => $bySlot) {
-                    fputcsv($out, array_merge([$day], array_map(fn ($c) => $c['pct'].'%', array_values($bySlot))));
+                    fputcsv($out, array_merge([$day], array_map(fn ($c) => empty($c['break']) ? $c['pct'].'%' : 'break', array_values($bySlot))));
                 }
             }
             fclose($out);
