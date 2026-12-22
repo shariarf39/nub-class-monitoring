@@ -30,7 +30,7 @@ class RoomController extends Controller
 
     public function create()
     {
-        return view('admin.rooms.form', ['room' => new Room(['type' => 'classroom', 'building' => 'MB', 'is_active' => true]), 'departments' => Department::orderBy('code')->get()]);
+        return view('admin.rooms.form', ['room' => new Room(['type' => 'classroom', 'building' => 'MB', 'is_active' => true, 'in_capacity' => true]), 'departments' => Department::orderBy('code')->get()]);
     }
 
     public function store(Request $request)
@@ -117,6 +117,7 @@ class RoomController extends Controller
         ]);
         $data['number'] = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $data['number']));
         $data['is_active'] = $request->boolean('is_active');
+        $data['in_capacity'] = $request->boolean('in_capacity');
 
         $building = preg_match('/^S?B\d/', $data['number']) ? 'BASEMENT' : $data['building'];
         $exists = Room::where('number', $data['number'])->where('building', $building)

@@ -30,7 +30,8 @@
             <td><small>{{ $r->lab_name }}</small> @if($r->ownerDepartment){!! $r->ownerDepartment->badge() !!}@endif</td>
             <td class="text-end {{ $r->capacity ? '' : 'text-danger' }}">{{ $r->capacity ?? 'not set' }}</td>
             <td class="text-end">{{ $r->schedules_count }}</td>
-            <td>{!! $r->is_active ? '<span class="badge bg-success">active</span>' : '<span class="badge bg-secondary">inactive</span>' !!}</td>
+            <td>{!! $r->is_active ? '<span class="badge bg-success">active</span>' : '<span class="badge bg-secondary">inactive</span>' !!}
+                @unless($r->in_capacity)<span class="badge bg-light text-dark border" title="Not counted in capacity or idle figures">not counted</span>@endunless</td>
             <td class="text-end text-nowrap">
                 <a href="{{ route('admin.rooms.edit', $r) }}" class="btn btn-sm btn-outline-secondary py-0"><i class="bi bi-pencil"></i></a>
                 <form method="POST" action="{{ route('admin.rooms.destroy', $r) }}" class="d-inline" onsubmit="return confirm('Delete room?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0"><i class="bi bi-trash"></i></button></form>

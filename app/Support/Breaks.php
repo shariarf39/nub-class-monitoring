@@ -52,6 +52,44 @@ class Breaks
         return $out;
     }
 
+    /**
+     * Slots shown for a shift filter. "Evening" means the evening programmes' hours: Saturday – Thursday
+     * from 5:30 PM, and all of Friday, so every slot is loaded and Sat–Thu day slots are closed.
+     */
+    public static function slotsFor(?string $shift): Collection
+    {
+        return \App\Models\TimeSlot::ordered($shift === 'evening' ? null : $shift);
+    }
+
+    /** day => [slotId => true] cells left out by the shift filter (Sat–Thu day slots under "Evening"). */
+    public static function closedFor(Collection $slots, ?string $shift): array
+    {
+        if ($shift !== 'evening') {
+            return [];
+        }
+        $out = [];
+        foreach (Days::codes() as $day) {
+            if ($day === 'FRI') {
+                continue;
+            }
+            foreach ($slots->where('shift', 'day') as $s) {
+                $out[$day][$s->id] = true;
+            }
+        }
+        return $out;
+    }
+
+    /** Breaks plus closed cells: neither is counted as a room-slot. */
+    public static function merge(array $breaks, array $closed): array
+    {
+        foreach ($closed as $day => $ids) {
+            foreach ($ids as $id => $_) {
+                $breaks[$day][$id] ??= 'Not evening hours';
+            }
+        }
+        return $breaks;
+    }
+
     /** The slot ids of a day that are teaching time (breaks removed), in order. */
     public static function open(string $day, array $slotIds, array $map): array
     {

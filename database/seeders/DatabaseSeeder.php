@@ -71,6 +71,11 @@ class DatabaseSeeder extends Seeder
         ['106 (MB)', 'evening', 'LLM', 'no owner; all LLM classes are here'],
     ];
 
+    /** Rooms left out of capacity: label => why */
+    private const NOT_TEACHING_ROOMS = [
+        '411 (MB)' => 'NCPC-ICPC contest lab: not a teaching room, not counted in capacity',
+    ];
+
     public function run(): void
     {
         // seeding is setup, not user activity
@@ -115,6 +120,16 @@ class DatabaseSeeder extends Seeder
             );
         }
         $this->command?->info('Room allocations corrected: '.count(self::ALLOCATION_FIXES).'.');
+
+        // special rooms that are not teaching rooms: no department's, not in capacity or idle figures
+        foreach (self::NOT_TEACHING_ROOMS as $label => $why) {
+            $p = RoomCode::parse($label);
+            $room = $p ? Room::where('building', $p['building'])->where('number', $p['number'])->first() : null;
+            if ($room) {
+                $room->update(['in_capacity' => false, 'notes' => $why]);
+                RoomAllocation::where('room_id', $room->id)->delete();
+            }
+        }
     }
 
     private function seedTimeSlots(): void

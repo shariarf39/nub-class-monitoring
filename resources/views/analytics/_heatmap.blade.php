@@ -5,6 +5,24 @@
     $hmRooms = $scope['rooms'] ?? 0;
     $hmPicker = $deptPicker ?? false;
     $hmLabels = $rowLabels ?? [];
+    // Friday: free room-slots until 6:30 PM (Slot 1 – Evening 1) and after it (Evening 2 – 3)
+    $hmFri = ['early' => [0, 0], 'late' => [0, 0]];
+    foreach ($days as $d) {
+        $isFri = $d === 'FRI' || (strlen($d) === 10 && \Carbon\Carbon::parse($d)->isFriday());
+        if (! $isFri) {
+            continue;
+        }
+        foreach ($slots as $sl) {
+            $c = $heatmap['cells'][$d][$sl->id] ?? null;
+            if (! $c || ! empty($c['break']) || ! empty($c['off'])) {
+                continue;
+            }
+            $k = \App\Support\Time::toMinutes($sl->start_time) < 18 * 60 + 30 ? 'early' : 'late';
+            $hmFri[$k][0] += max(0, $c['free']);
+            $hmFri[$k][1] += $hmLabels ? ($c['rooms'] ?? $hmRooms) : $hmRooms;
+        }
+    }
+    $hmFriSlots = fn ($k) => $slots->filter(fn ($sl) => (\App\Support\Time::toMinutes($sl->start_time) < 18 * 60 + 30) === ($k === 'early'))->pluck('label');
 @endphp
 <div class="card h-100 heat-card" @if($hmDept) style="--dept: {{ $hmDept->color }}" @endif>
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -51,8 +69,8 @@
                                 @continue
                             @endif
                             @if(! empty($c['off']) && ! $c['occupied'])
-                                <td class="cell off-cell" title="{{ $hmLabels[$d] ?? \App\Support\Days::name($d) }} {{ $c['slot_range'] }}: outside {{ $hmDept?->code }}'s hours, not counted">
-                                    –<small>not its hours</small>
+                                <td class="cell off-cell" title="{{ $hmLabels[$d] ?? \App\Support\Days::name($d) }} {{ $c['slot_range'] }}: {{ ! empty($c['closed']) ? 'day hours, left out by the Evening filter' : 'outside '.$hmDept?->code."'s hours" }}, not counted">
+                                    –<small>{{ ! empty($c['closed']) ? 'day hours' : 'not its hours' }}</small>
                                 </td>
                                 @continue
                             @endif
@@ -67,6 +85,19 @@
                 </tbody>
             </table>
         </div>
+        @if($hmFri['early'][1] + $hmFri['late'][1] > 0)
+            <div class="d-flex flex-wrap gap-2 mt-2 small">
+                <span class="fw-semibold align-self-center"><i class="bi bi-calendar-week me-1"></i>Friday free room-slots:</span>
+                @foreach(['early' => 'until 6:30 PM', 'late' => 'after 6:30 PM'] as $k => $lbl)
+                    @if($hmFri[$k][1])
+                        <span class="mini-stat px-2 py-1 rounded border bg-body-tertiary" title="{{ $hmFriSlots($k)->implode(', ') }}">
+                            <b>{{ $lbl }}</b> <span class="text-muted">({{ $hmFriSlots($k)->first() }} – {{ $hmFriSlots($k)->last() }})</span>:
+                            <b class="text-success">{{ number_format(round($hmFri[$k][0])) }}</b> of {{ number_format($hmFri[$k][1]) }} free · {{ (int) round($hmFri[$k][0] / $hmFri[$k][1] * 100) }}%
+                        </span>
+                    @endif
+                @endforeach
+            </div>
+        @endif
         <div class="legend-row mt-2">
             <span class="lg-title">Colour key:</span>
             @foreach([0, 0.25, 0.5, 0.75, 1] as $f)
@@ -74,6 +105,7 @@
                 <span><i class="lg-sw" style="background:{{ \App\Support\Heat::bg($v, $hmMax) }}"></i>{{ $f === 0 ? '0%: idle, every room free' : ($f === 1 ? $v.'%: busiest' : $v.'%') }}</span>
             @endforeach
             @if($hmDept)<span><i class="lg-sw outline"></i>over 100%: more classes than its rooms</span>@endif
+            @if(! $hmDept && collect($heatmap['cells'])->flatten(1)->contains(fn ($c) => ! empty($c['closed'])))<span><i class="lg-sw off-sw"></i>day hours Sat–Thu: left out by the Evening filter (evening hours = Sat–Thu from 5:30 PM + all of Friday)</span>@endif
             @if($hmDept)<span><i class="lg-sw off-sw"></i>not {{ $hmDept->code }}'s hours ({{ $hmDept->shift === 'evening' ? 'Sat–Thu before 5:30 PM' : 'Friday and after 5:20 PM' }}): not counted</span>@endif
             <span><i class="lg-sw break-sw"></i>Jumu'ah break (Friday 1:00–2:10): not a slot, not counted</span>
             <span class="text-muted">· the number under the % is {{ $hmDept ? 'classes / its rooms' : 'rooms still free' }}</span>

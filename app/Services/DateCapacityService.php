@@ -42,8 +42,9 @@ class DateCapacityService
             $to = $from->copy()->addDays(self::MAX_DAYS - 1);
         }
 
-        $slots = TimeSlot::ordered($filters['shift'] ?? null);
-        $rooms = $this->availability->rooms($filters)->keyBy('id');
+        $slots = Breaks::slotsFor($filters['shift'] ?? null);
+        $closed = Breaks::closedFor($slots, $filters['shift'] ?? null);
+        $rooms = $this->availability->rooms($filters + ['in_capacity' => true])->keyBy('id');
         $deptId = ! empty($filters['department_id']) ? (int) $filters['department_id'] : null;
         $departments = Department::orderBy('code')->get()->keyBy('id');
 
@@ -63,7 +64,7 @@ class DateCapacityService
         $daySlotIds = $slots->where('shift', 'day')->pluck('id')->all();
         $eveSlotIds = $slots->where('shift', 'evening')->pluck('id')->all();
         $allSlotIds = $slots->pluck('id')->all();
-        $breaks = Breaks::map($slots);
+        $breaks = Breaks::merge(Breaks::map($slots), $closed);
         $window = fn (string $shift, string $day) => Breaks::open($day, $day === 'FRI'
             ? ($shift === 'evening' ? $allSlotIds : [])
             : ($shift === 'evening' ? $eveSlotIds : $daySlotIds), $breaks);
@@ -153,6 +154,13 @@ class DateCapacityService
             $dayOwn = 0;
             $dayOther = 0;
             foreach ($slots as $s) {
+                if (isset($closed[$day][$s->id])) {
+                    $row[$s->id] = [
+                        'off' => true, 'closed' => true, 'pct' => 0, 'occupied' => 0, 'other' => 0, 'rooms' => 0, 'free' => 0, 'rooms_in_use' => 0,
+                        'level' => 'Idle', 'slot_range' => $s->range(),
+                    ];
+                    continue;
+                }
                 if (isset($breaks[$day][$s->id])) {
                     $row[$s->id] = [
                         'pct' => 0, 'occupied' => 0, 'other' => 0, 'rooms' => 0, 'free' => 0, 'rooms_in_use' => 0,

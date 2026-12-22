@@ -19,6 +19,7 @@
         <div class="col-12"><label class="form-label">Lab name</label><input name="lab_name" value="{{ old('lab_name', $room->lab_name) }}" class="form-control"></div>
         <div class="col-12"><label class="form-label">Notes</label><input name="notes" value="{{ old('notes', $room->notes) }}" class="form-control"></div>
         <div class="col-12 form-check ms-2"><input class="form-check-input" type="checkbox" name="is_active" value="1" id="act" @checked(old('is_active', $room->is_active))><label for="act" class="form-check-label">Active (shown in searches and analytics)</label></div>
+        <div class="col-12 form-check ms-2"><input class="form-check-input" type="checkbox" name="in_capacity" value="1" id="incap" @checked(old('in_capacity', $room->in_capacity ?? true))><label for="incap" class="form-check-label">Teaching room: count in capacity and idle figures (untick for a special room such as a contest lab)</label></div>
     </div>
     <div class="card-footer bg-white text-end"><a href="{{ route('admin.rooms.index') }}" class="btn btn-light">Cancel</a> <button class="btn btn-primary">Save</button></div>
 </form>

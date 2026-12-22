@@ -69,21 +69,25 @@ Administration → **Activity log** (`/admin/activity`) lists who did what and w
 
 * Day departments: Saturday–Thursday, the six day slots (8:00 AM – 5:20 PM).
 * Evening departments: Saturday–Thursday only from 5:30 PM (Evening 1–3), plus all of Friday.
-* The Friday Jumu'ah break (1:00 – 2:10 PM) is not a slot: Friday's Slot 4 is left out of every capacity figure, for every department and for the whole university (148 rooms × 62 room-slots a week). Breaks are listed in `App\Support\Breaks`.
+* The Friday Jumu'ah break (1:00 – 2:10 PM) is not a slot: Friday's Slot 4 is left out of every capacity figure, for every department and for the whole university (147 rooms × 62 room-slots a week; 411 MB is not counted). Breaks are listed in `App\Support\Breaks`.
 
 In a department's heatmap, cells outside its hours are grey ("not its hours") and the break is hatched; neither is counted as used or idle.
+
+**Shift filter.** "Evening" shows the evening programmes' hours: Saturday–Thursday from 5:30 PM plus all of Friday, so Friday's day slots stay in the heatmap and the totals; the Sat–Thu day slots are greyed ("day hours") and not counted. Under every heatmap that has a Friday, a line gives Friday's free room-slots until 6:30 PM (Slot 1 – Evening 1) and after 6:30 PM (Evening 2 – 3).
+
+**Rooms not counted.** A room can be marked as not a teaching room (Rooms → edit → untick "Teaching room"). It stays in the room lists but belongs to no department and is left out of every capacity and idle figure. 411 (MB), the NCPC-ICPC contest lab, is marked this way, so the university counts 147 rooms (147 × 62 room-slots a week) and CSE 35 (28 classrooms, 7 labs).
 
 **Booking hours.** Saturday–Thursday the university day ends at 5:20 PM: a room can be booked only until then, and the free-slot report shows that day's evening slots in a separate "after working hours" card (routine classes running and rooms empty) instead of as free rooms. On Friday the evening slots can be booked too, and the report shows the Jumu'ah break as a break row. The rule is in `App\Support\Hours`.
 
 ### Classrooms, labs and core hours
 
-The capacity card counts classrooms and labs apart: each tile shows the split, a table gives rooms, room-slots, used and idle for classrooms, labs and all rooms, and the department table has idle-classroom and idle-lab columns. A toggle, **All slots / Without first & last slot**, recounts everything without the first and last slot of each day in the department's hours (8:00 and 4:00 for a day department). For CSE this gives 458 idle of 864 room-slots, or 353 of 672 on classrooms alone.
+The capacity card counts classrooms and labs apart: each tile shows the split, a table gives rooms, room-slots, used and idle for classrooms, labs and all rooms, and the department table has idle-classroom and idle-lab columns. A toggle, **All slots / Without first & last slot**, recounts everything without the first and last slot of each day in the department's hours (8:00 and 4:00 for a day department). For CSE this gives 434 idle of 840 room-slots, or 353 of 672 on classrooms alone.
 
 Free-room lists show classrooms and labs apart: Live now has "Free classrooms right now" and a separate "Free labs right now" card, Find a free room lists free classrooms first and free labs in their own card, the free-slot report has free-classroom and free-lab columns and lists, and the room timetable footer has a row for each.
 
 ### Why idle capacity is high
 
-Idle is counted only on each department's own rooms and hours, so it shows free hours in the published routine, not missing data. The capacity card has a "Where is the idle?" breakdown by time slot and by day. For example, CSE uses 36 rooms but its routine has one class at 8:00 and eight at 4:00, and Wednesday and Thursday carry about a third of Monday's load. The evening departments (ECSE, EEEE, EBTX, CEME) teach almost only on Friday, so their Saturday–Thursday evening hours are empty. INSTITUTE had no routine in the files.
+Idle is counted only on each department's own rooms and hours, so it shows free hours in the published routine, not missing data. The capacity card has a "Where is the idle?" breakdown by time slot and by day. For example, CSE uses 35 rooms but its routine has one class at 8:00 and eight at 4:00, and Wednesday and Thursday carry about a third of Monday's load. The evening departments (ECSE, EEEE, EBTX, CEME) teach almost only on Friday, so their Saturday–Thursday evening hours are empty. INSTITUTE had no routine in the files.
 
 Not stored, because the source gives no room: online classes (the Pharmacy Thursday routine, M.Pharm Saturday, CE/ME online sections), three EBTX cells with room `R#000`, Pharmacy P-3132 and P-4253 labs, and EEE 4142 (room "---").
 

@@ -59,13 +59,17 @@ class AnalyticsService
     /** Rooms listed in room/building tables: all rooms, or the department's allocated rooms plus any other room it uses. */
     private Collection $scopeRooms;
 
+    /** day => [slotId => true]: cells the shift filter leaves out (shown greyed, not counted) */
+    private array $closed = [];
+
     public function __construct(private AvailabilityService $availability) {}
 
     public function build(Semester $semester, array $filters = []): array
     {
-        $this->slots = TimeSlot::ordered($filters['shift'] ?? null);
-        $this->breaks = Breaks::map($this->slots);
-        $this->rooms = Room::where('is_active', true)
+        $this->slots = Breaks::slotsFor($filters['shift'] ?? null);
+        $this->closed = Breaks::closedFor($this->slots, $filters['shift'] ?? null);
+        $this->breaks = Breaks::merge(Breaks::map($this->slots), $this->closed);
+        $this->rooms = Room::where('is_active', true)->where('in_capacity', true)
             ->when($filters['building'] ?? null, fn ($q, $b) => $q->where('building', $b))
             ->when($filters['type'] ?? null, fn ($q, $t) => $q->where('type', $t))
             ->get()->keyBy('id');
@@ -132,7 +136,7 @@ class AnalyticsService
 
         $flat = collect($heatmap['cells'])->flatten(1);
         $peak = $flat->sortByDesc('occupied')->first();
-        $low = $flat->filter(fn ($c) => $c['day'] !== 'FRI')->sortBy('occupied')->first();
+        $low = $flat->filter(fn ($c) => $c['day'] !== 'FRI' && empty($c['off']) && empty($c['break']))->sortBy('occupied')->first();
 
         $roomStats = $this->roomStats($days);
 
@@ -319,6 +323,13 @@ class AnalyticsService
         $max = 0;
         foreach ($days as $day) {
             foreach ($this->slots as $s) {
+                if (isset($this->closed[$day][$s->id])) {
+                    $cells[$day][$s->id] = [
+                        'off' => true, 'closed' => true, 'day' => $day, 'slot' => $s->label, 'slot_range' => $s->range(),
+                        'occupied' => 0, 'rooms_in_use' => 0, 'free' => 0, 'pct' => 0, 'level' => 'Idle',
+                    ];
+                    continue;
+                }
                 if (isset($this->breaks[$day][$s->id])) {
                     $cells[$day][$s->id] = [
                         'day' => $day, 'slot' => $s->label, 'slot_range' => $s->range(), 'break' => $this->breaks[$day][$s->id],

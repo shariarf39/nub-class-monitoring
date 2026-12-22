@@ -528,7 +528,7 @@ class ApplicationTest extends TestCase
 
         // CSE's routine has nothing at 8:00 except one class in a room it does not own
         $this->actingAs($this->user('cse@nub.ac.bd'))->get('/dashboard')->assertOk()
-            ->assertSee('Where is the idle?')->assertSee('215/216 · 100%')->assertSee('not missing data');
+            ->assertSee('Where is the idle?')->assertSee('209/210 · 100%')->assertSee('not missing data');
     }
 
     public function test_capacity_splits_classrooms_and_labs_and_core_hours_and_free_lists_keep_labs_apart(): void
@@ -536,10 +536,10 @@ class ApplicationTest extends TestCase
         $sem = \App\Models\Semester::where('is_active', true)->first();
         $cse = Department::where('code', 'CSE')->first();
         $b = app(\App\Services\AnalyticsService::class)->build($sem, ['department_id' => $cse->id])['departments']->first()['breakdown'];
-        $this->assertSame(['classroom' => 28, 'lab' => 8, 'all' => 36], $b['rooms']);
-        // all slots: 36 rooms x 6 slots x 6 days; without 8:00 and 4:00: 36 x 4 x 6
-        $this->assertSame(['total' => 1296, 'own' => 414.0, 'other' => 1.0, 'idle' => 881], $b['all']['all']);
-        $this->assertSame(['total' => 864, 'own' => 405.0, 'other' => 1.0, 'idle' => 458], $b['all']['core']);
+        $this->assertSame(['classroom' => 28, 'lab' => 7, 'all' => 35], $b['rooms']); // 411 (MB), the contest lab, is not counted
+        // all slots: 35 rooms x 6 slots x 6 days; without 8:00 and 4:00: 35 x 4 x 6
+        $this->assertSame(['total' => 1260, 'own' => 414.0, 'other' => 1.0, 'idle' => 845], $b['all']['all']);
+        $this->assertSame(['total' => 840, 'own' => 405.0, 'other' => 1.0, 'idle' => 434], $b['all']['core']);
         $this->assertSame(['total' => 672, 'own' => 318.0, 'other' => 1.0, 'idle' => 353], $b['classroom']['core']);
         // the same numbers on real dates (one Saturday–Thursday week)
         $d = app(\App\Services\DateCapacityService::class)->build($sem, \Carbon\Carbon::parse('2026-12-19'), \Carbon\Carbon::parse('2026-12-24'), ['department_id' => $cse->id]);
@@ -549,7 +549,7 @@ class ApplicationTest extends TestCase
         $this->actingAs($u)->get('/dashboard')->assertOk()
             ->assertSee('Without first &amp; last slot', false)
             ->assertSee('<div class="classroom"><span>Classrooms</span><span><b>672</b></span></div>', false)
-            ->assertSee('<div class="lab"><span>Labs</span><span><b>105</b><span class="pct">55%</span></span></div>', false);
+            ->assertSee('<div class="lab"><span>Labs</span><span><b>81</b><span class="pct">48%</span></span></div>', false);
         $this->actingAs($u)->get('/now?at=2026-12-22T11:30')->assertOk()
             ->assertSee('Free classrooms right now')->assertSee('Free labs right now');
         $this->actingAs($u)->get('/find-room?date=2026-12-22&start_time=11:00&end_time=12:20')->assertOk()
@@ -574,9 +574,20 @@ class ApplicationTest extends TestCase
         $this->assertTrue(\App\Support\Breaks::isBreak('FRI', $slot4));
         $this->assertFalse(\App\Support\Breaks::isBreak('SAT', $slot4));
 
-        // whole university: 148 rooms x (7 days x 9 slots - the Friday break) = 148 x 62
+        // whole university: 147 rooms (411 MB not counted) x (7 days x 9 slots - the Friday break) = 147 x 62
         $u = $a->build($sem, []);
-        $this->assertSame(148 * 62, $u['summary']['total_cells']);
+        $this->assertSame(147 * 62, $u['summary']['total_cells']);
+        $room411 = Room::where('building', 'MB')->where('number', '411')->first();
+        $this->assertFalse($room411->in_capacity);
+        $this->assertSame(0, \App\Models\RoomAllocation::where('room_id', $room411->id)->count());
+
+        // "Evening" filter: Sat–Thu from 5:30 PM plus all of Friday (Friday's day slots stay)
+        $e = $a->build($sem, ['shift' => 'evening']);
+        $this->assertSame(147 * (6 * 3 + 8), $e['summary']['total_cells']);
+        $this->assertTrue($e['heatmap']['cells']['SAT'][\App\Models\TimeSlot::where('label', 'Slot 1')->value('id')]['closed']);
+        $this->assertFalse($e['heatmap']['cells']['FRI'][\App\Models\TimeSlot::where('label', 'Slot 1')->value('id')]['off']);
+        $this->actingAs($this->user('acad@nub.ac.bd'))->get('/analytics?shift=evening')->assertOk()
+            ->assertSee('Friday free room-slots')->assertSee('until 6:30 PM')->assertSee('after 6:30 PM');
         $this->assertSame('Break', $u['heatmap']['cells']['FRI'][$slot4->id]['level']);
 
         // an evening department: Sat–Thu evening slots (3) + Friday without the break (8) = 26 a room

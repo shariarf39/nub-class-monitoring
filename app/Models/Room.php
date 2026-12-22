@@ -13,10 +13,10 @@ class Room extends Model
 
     protected $fillable = [
         'number', 'building', 'code', 'floor', 'capacity', 'type', 'lab_name',
-        'owner_department_id', 'is_active', 'notes',
+        'owner_department_id', 'is_active', 'in_capacity', 'notes',
     ];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'in_capacity' => 'boolean'];
 
     protected static function booted(): void
     {

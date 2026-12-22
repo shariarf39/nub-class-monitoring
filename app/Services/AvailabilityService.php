@@ -120,6 +120,7 @@ class AvailabilityService
             ->when($filters['building'] ?? null, fn ($q, $b) => $q->where('building', $b))
             ->when($filters['type'] ?? null, fn ($q, $t) => $q->where('type', $t))
             ->when($filters['min_capacity'] ?? null, fn ($q, $c) => $q->where('capacity', '>=', $c))
+            ->when($filters['in_capacity'] ?? false, fn ($q) => $q->where('in_capacity', true))
             ->orderByRaw("FIELD(building, 'MB', 'TB', 'BASEMENT')")
             ->orderBy('floor')->orderBy('number')
             ->get();
@@ -131,7 +132,9 @@ class AvailabilityService
      */
     public function dayGrid(Semester $semester, string $day, ?Carbon $date = null, array $filters = []): array
     {
-        $slots = TimeSlot::ordered($filters['shift'] ?? null);
+        // "Evening" on a Friday is the whole day (evening programmes teach all Friday)
+        $shift = $filters['shift'] ?? null;
+        $slots = TimeSlot::ordered($shift === 'evening' && $day === 'FRI' ? null : $shift);
         $rooms = $this->rooms($filters);
         $classes = $this->classesOn($semester, $day, $date);
         if (! empty($filters['department_id'])) {
