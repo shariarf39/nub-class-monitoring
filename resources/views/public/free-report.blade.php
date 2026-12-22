@@ -34,6 +34,14 @@
         <table class="table table-sm mb-0 align-middle">
             <thead class="table-light"><tr><th>Slot</th><th>Time</th><th class="text-end">Busy</th>@if($filters['type'] !== 'lab')<th class="text-end">Free classrooms</th>@endif @if($filters['type'] !== 'classroom')<th class="text-end">Free labs</th>@endif<th style="width:35%">Occupancy</th><th>Frequency</th></tr></thead>
             @foreach($report as $r)
+                @if($r['break'])
+                    <tr class="text-muted">
+                        <td class="fw-semibold">{{ $r['slot']->label }}</td>
+                        <td>{{ $r['slot']->range() }}</td>
+                        <td colspan="{{ $filters['type'] ? 4 : 5 }}" class="break-cell"><i class="bi bi-cup-hot me-1"></i>{{ $r['break'] }} — not a slot, no room is booked or counted</td>
+                    </tr>
+                    @continue
+                @endif
                 <tr>
                     <td class="fw-semibold">{{ $r['slot']->label }}</td>
                     <td>{{ $r['slot']->range() }}</td>
@@ -61,7 +69,30 @@
     </div>
 </div>
 
-@foreach($report as $r)
+@if($evening)
+    <div class="card mb-3 break-avoid border-secondary-subtle">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center bg-light">
+            <span><i class="bi bi-moon-stars me-1"></i>Evening slots on {{ Days::name($day) }} — after working hours</span>
+            <span class="badge bg-secondary"><i class="bi bi-lock me-1"></i>Cannot be booked</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="small text-muted px-3 py-2 border-bottom">Saturday to Thursday the day ends at 5:20 PM. These slots are used only by evening programmes' routine classes; they are not counted as free rooms and cannot be booked. On Friday every slot can be booked.</div>
+            <table class="table table-sm mb-0 align-middle text-muted">
+                <thead class="table-light"><tr><th>Slot</th><th>Time</th><th class="text-end">Routine classes running</th><th class="text-end">Rooms empty</th></tr></thead>
+                @foreach($evening as $r)
+                    <tr>
+                        <td class="fw-semibold">{{ $r['slot']->label }}</td>
+                        <td>{{ $r['slot']->range() }}</td>
+                        <td class="text-end">{{ $r['busy_count'] }}</td>
+                        <td class="text-end">{{ $r['free_count'] }}</td>
+                    </tr>
+                @endforeach
+            </table>
+        </div>
+    </div>
+@endif
+
+@foreach(array_filter($report, fn ($r) => ! $r['break']) as $r)
     <div class="card mb-2 break-avoid">
         <div class="card-header d-flex justify-content-between">
             <span>{{ $r['slot']->label }} · {{ $r['slot']->range() }}</span>
@@ -99,7 +130,7 @@
 @endforeach
 
 <div class="card mt-3">
-    <div class="card-header">Rooms with no class all day ({{ collect([$filters['type'] !== 'lab' ? $idleAllDay->where('type', '!=', 'lab')->count().' classrooms' : null, $filters['type'] !== 'classroom' ? $idleAllDay->where('type', 'lab')->count().' labs' : null])->filter()->implode(', ') }})</div>
+    <div class="card-header">Rooms with no class all day{{ $evening ? ' (8:00 AM – 5:20 PM)' : '' }} ({{ collect([$filters['type'] !== 'lab' ? $idleAllDay->where('type', '!=', 'lab')->count().' classrooms' : null, $filters['type'] !== 'classroom' ? $idleAllDay->where('type', 'lab')->count().' labs' : null])->filter()->implode(', ') }})</div>
     <div class="card-body">
         @foreach(['Classrooms' => $idleAllDay->where('type', '!=', 'lab'), 'Labs' => $idleAllDay->where('type', 'lab')] as $label => $list)
             @if($list->isNotEmpty())

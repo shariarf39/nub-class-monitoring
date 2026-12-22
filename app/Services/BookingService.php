@@ -33,6 +33,9 @@ class BookingService
         if ($date->lt(today())) {
             throw ValidationException::withMessages(['date' => 'You cannot book a room for a past date.']);
         }
+        if (! \App\Support\Hours::bookableOn($date, $end)) {
+            throw ValidationException::withMessages(['end_time' => \App\Support\Hours::message()]);
+        }
         if (! $user->canManageDepartment((int) $data['department_id'])) {
             throw ValidationException::withMessages(['department_id' => 'You can only book for your own department.']);
         }

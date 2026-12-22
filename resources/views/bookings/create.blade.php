@@ -13,7 +13,9 @@
     @endif
 </p>
 
-@if($conflicts)
+@if($conflicts && request('end_time') && ! \App\Support\Hours::bookableOn($date, request('end_time')))
+    <div class="alert alert-secondary"><i class="bi bi-lock"></i> {{ \App\Support\Hours::message() }}</div>
+@elseif($conflicts)
     @if($conflicts['classes']->isNotEmpty() || $conflicts['approved']->isNotEmpty())
         <div class="alert alert-danger"><i class="bi bi-x-circle"></i> This room is <b>not free</b> at that time:
             <ul class="mb-0">
@@ -65,6 +67,7 @@
                 <button type="button" class="btn btn-sm btn-outline-secondary py-0 mb-1" onclick="document.getElementById('start_time').value='{{ substr($s->start_time,0,5) }}';document.getElementById('end_time').value='{{ substr($s->end_time,0,5) }}'">{{ $s->label }}</button>
             @endforeach
             <button type="submit" formmethod="GET" formaction="{{ route('bookings.create') }}" class="btn btn-sm btn-outline-primary py-0 mb-1 ms-2" formnovalidate><i class="bi bi-search"></i> Check availability</button>
+            <div class="form-text"><i class="bi bi-clock me-1"></i>Saturday to Thursday a room can be booked until 5:20 PM. Evening slots (5:30 PM onward) can be booked only on Friday.</div>
         </div>
         <div class="col-md-5">
             <label class="form-label">Purpose</label>

@@ -41,13 +41,20 @@ class ReportController extends Controller
                 'free_count' => $free->count(),
                 'busy_count' => $rooms->count() - $free->count(),
                 'pct_busy' => $rooms->count() ? round(($rooms->count() - $free->count()) / $rooms->count() * 100) : 0,
+                'break' => \App\Support\Breaks::nameFor($day, $s),
+                'after_hours' => \App\Support\Hours::afterHours($day, $s),
             ];
         }
 
-        // rooms with no class at all that day
-        $idleAllDay = $rooms->filter(fn ($r) => empty($cells[$r->id]));
+        // Sat–Thu evening slots are not working hours: shown apart, never as free rooms to book
+        $evening = array_values(array_filter($report, fn ($r) => $r['after_hours']));
+        $report = array_values(array_filter($report, fn ($r) => ! $r['after_hours']));
 
-        return view('public.free-report', compact('semester', 'date', 'day', 'filters', 'rooms', 'report', 'idleAllDay'));
+        // rooms with no class at all in the working hours of that day
+        $openIds = collect($report)->reject(fn ($r) => $r['break'])->pluck('slot.id')->all();
+        $idleAllDay = $rooms->filter(fn ($r) => empty(array_intersect_key($cells[$r->id] ?? [], array_flip($openIds))));
+
+        return view('public.free-report', compact('semester', 'date', 'day', 'filters', 'rooms', 'report', 'evening', 'idleAllDay'));
     }
 
     /** How many classrooms / labs each department has been given (Day & Evening), with the room lists. */

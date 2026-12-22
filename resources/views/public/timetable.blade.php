@@ -128,7 +128,7 @@
                                         <div class="meta">{{ $x->classSchedule->department->code }} · cancelled</div>
                                     </div>
                                 @endforeach
-                                @if($date && auth()->user()->canEditSchedules())
+                                @if($date && auth()->user()->canEditSchedules() && \App\Support\Hours::bookableOn($date, $s->end_time))
                                     <a href="{{ route('bookings.create', ['room_id' => $room->id, 'date' => $date->toDateString(), 'start_time' => substr($s->start_time,0,5), 'end_time' => substr($s->end_time,0,5)]) }}">+ book</a>
                                 @endif
                             </td>

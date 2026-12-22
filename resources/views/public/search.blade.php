@@ -135,7 +135,7 @@
                                             @if($room->pendingRequests)<span class="badge bg-warning text-dark" title="Pending booking requests">{{ $room->pendingRequests }} request</span>@endif
                                         </div>
                                         @auth
-                                            @if(auth()->user()->canEditSchedules() && $date)
+                                            @if(auth()->user()->canEditSchedules() && $date && \App\Support\Hours::bookableOn($date, $end))
                                                 <a class="btn btn-outline-success btn-sm py-0 mt-1 w-100" href="{{ route('bookings.create', ['room_id' => $room->id, 'date' => $date->toDateString(), 'start_time' => substr($start,0,5), 'end_time' => substr($end,0,5)]) }}"><i class="bi bi-bookmark-plus"></i> Book</a>
                                             @endif
                                         @endauth

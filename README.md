@@ -73,6 +73,8 @@ Administration → **Activity log** (`/admin/activity`) lists who did what and w
 
 In a department's heatmap, cells outside its hours are grey ("not its hours") and the break is hatched; neither is counted as used or idle.
 
+**Booking hours.** Saturday–Thursday the university day ends at 5:20 PM: a room can be booked only until then, and the free-slot report shows that day's evening slots in a separate "after working hours" card (routine classes running and rooms empty) instead of as free rooms. On Friday the evening slots can be booked too, and the report shows the Jumu'ah break as a break row. The rule is in `App\Support\Hours`.
+
 ### Classrooms, labs and core hours
 
 The capacity card counts classrooms and labs apart: each tile shows the split, a table gives rooms, room-slots, used and idle for classrooms, labs and all rooms, and the department table has idle-classroom and idle-lab columns. A toggle, **All slots / Without first & last slot**, recounts everything without the first and last slot of each day in the department's hours (8:00 and 4:00 for a day department). For CSE this gives 458 idle of 864 room-slots, or 353 of 672 on classrooms alone.

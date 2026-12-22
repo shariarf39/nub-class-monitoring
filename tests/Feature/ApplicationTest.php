@@ -216,7 +216,7 @@ class ApplicationTest extends TestCase
         $acad = $this->user('acad@nub.ac.bd');
         $room = Room::where('number', '318')->where('building', 'TB')->first();
         $date = '2026-10-08'; // Thursday
-        $base = ['room_id' => $room->id, 'date' => $date, 'start_time' => '17:30', 'end_time' => '18:50', 'purpose' => 'seminar', 'title' => 'Seminar'];
+        $base = ['room_id' => $room->id, 'date' => $date, 'start_time' => '16:00', 'end_time' => '17:20', 'purpose' => 'seminar', 'title' => 'Seminar'];
 
         $this->actingAs($cse)->post('/bookings', $base + ['department_id' => Department::where('code', 'CSE')->value('id')])->assertRedirect();
         $this->actingAs($eee)->post('/bookings', $base + ['department_id' => Department::where('code', 'EEE')->value('id')])->assertRedirect();
@@ -235,7 +235,7 @@ class ApplicationTest extends TestCase
 
         // the slot is now taken for that date
         $this->actingAs($eee)->post('/bookings', $base + ['department_id' => Department::where('code', 'EEE')->value('id')])->assertSessionHasErrors('room_id');
-        $this->actingAs($eee)->get("/find-room?date={$date}&start_time=17:30&end_time=18:50&building=TB")->assertOk()->assertSee('Booked');
+        $this->actingAs($eee)->get("/find-room?date={$date}&start_time=16:00&end_time=17:20&building=TB")->assertOk()->assertSee('Booked');
         $this->actingAs($eee)->get("/timetable?date={$date}&building=TB")->assertOk()->assertSee('Seminar');
     }
 
@@ -246,7 +246,7 @@ class ApplicationTest extends TestCase
         $room = Room::where('number', '318')->where('building', 'TB')->first();
         $this->actingAs($acad)->post('/bookings', [
             'room_id' => $room->id, 'department_id' => Department::where('code', 'CSE')->value('id'), 'date' => '2026-10-08',
-            'start_time' => '19:00', 'end_time' => '20:20', 'purpose' => 'exam', 'title' => 'Mid-term',
+            'start_time' => '14:30', 'end_time' => '15:50', 'purpose' => 'exam', 'title' => 'Mid-term',
         ])->assertRedirect();
         $b = Booking::latest('id')->first();
         $this->assertSame('pending_department', $b->status);
@@ -593,6 +593,30 @@ class ApplicationTest extends TestCase
         $d = app(\App\Services\DateCapacityService::class)->build($sem, \Carbon\Carbon::parse('2026-12-19'), \Carbon\Carbon::parse('2026-12-25'), ['department_id' => $ecse->id]);
         $this->assertSame($row['window_cells'], $d['departments']->first()['window_cells']);
         $this->assertSame("Jumu'ah break", $d['heatmap']['cells']['2026-12-25'][$slot4->id]['break']);
+    }
+
+    public function test_after_520_pm_cannot_be_booked_except_on_friday_and_free_report_shows_evening_apart(): void
+    {
+        $cse = $this->user('cse@nub.ac.bd');
+        $acad = $this->user('acad@nub.ac.bd');
+        $room = Room::where('number', '318')->where('building', 'TB')->first();
+        $base = ['room_id' => $room->id, 'department_id' => Department::where('code', 'CSE')->value('id'), 'purpose' => 'seminar', 'title' => 'Late seminar'];
+
+        // Thursday: the day ends at 5:20 PM
+        $this->actingAs($cse)->post('/bookings', $base + ['date' => '2026-10-08', 'start_time' => '17:30', 'end_time' => '18:50'])->assertSessionHasErrors('end_time');
+        $this->actingAs($cse)->post('/bookings', $base + ['date' => '2026-10-08', 'start_time' => '16:00', 'end_time' => '17:40'])->assertSessionHasErrors('end_time');
+        // Friday: evening can be booked (room 318 TB is free 19:30 onward)
+        $this->actingAs($cse)->post('/bookings', $base + ['date' => '2026-10-09', 'start_time' => '20:00', 'end_time' => '21:00'])->assertSessionHasNoErrors()->assertRedirect();
+
+        // free report: Sat–Thu evening slots in their own card, not bookable; Friday shows the break row
+        $this->actingAs($acad)->get('/reports/free-slots?day=TUE')->assertOk()
+            ->assertSee('after working hours')->assertSee('Cannot be booked');
+        $this->actingAs($acad)->get('/reports/free-slots?day=FRI')->assertOk()
+            ->assertDontSee('after working hours')->assertSee("Jumu&#039;ah break", false);
+        // no "+ book" link in evening cells of the room timetable on a Thursday
+        $html = $this->actingAs($acad)->get('/timetable?date=2026-10-08&building=TB')->assertOk()->getContent();
+        $this->assertStringNotContainsString('start_time=17%3A30', $html);
+        $this->assertStringNotContainsString('start_time=17:30', $html);
     }
 
     public function test_room_timetable_filters_by_date_and_department(): void
