@@ -71,9 +71,9 @@ class DatabaseSeeder extends Seeder
         ['106 (MB)', 'evening', 'LLM', 'no owner; all LLM classes are here'],
     ];
 
-    /** Rooms left out of capacity: label => why */
-    private const NOT_TEACHING_ROOMS = [
-        '411 (MB)' => 'NCPC-ICPC contest lab: not a teaching room, not counted in capacity',
+    /** Rooms in rooms.xlsx that are not classrooms and are removed: label => why */
+    private const REMOVED_ROOMS = [
+        '411 (MB)' => 'NCPC-ICPC contest lab, not a classroom',
     ];
 
     public function run(): void
@@ -121,13 +121,13 @@ class DatabaseSeeder extends Seeder
         }
         $this->command?->info('Room allocations corrected: '.count(self::ALLOCATION_FIXES).'.');
 
-        // special rooms that are not teaching rooms: no department's, not in capacity or idle figures
-        foreach (self::NOT_TEACHING_ROOMS as $label => $why) {
+        // rooms that are not classrooms: removed from the system
+        foreach (array_keys(self::REMOVED_ROOMS) as $label) {
             $p = RoomCode::parse($label);
             $room = $p ? Room::where('building', $p['building'])->where('number', $p['number'])->first() : null;
-            if ($room) {
-                $room->update(['in_capacity' => false, 'notes' => $why]);
+            if ($room && ! $room->schedules()->exists()) {
                 RoomAllocation::where('room_id', $room->id)->delete();
+                $room->delete();
             }
         }
     }

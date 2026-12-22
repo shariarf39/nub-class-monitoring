@@ -69,13 +69,15 @@ Administration → **Activity log** (`/admin/activity`) lists who did what and w
 
 * Day departments: Saturday–Thursday, the six day slots (8:00 AM – 5:20 PM).
 * Evening departments: Saturday–Thursday only from 5:30 PM (Evening 1–3), plus all of Friday.
-* The Friday Jumu'ah break (1:00 – 2:10 PM) is not a slot: Friday's Slot 4 is left out of every capacity figure, for every department and for the whole university (147 rooms × 62 room-slots a week; 411 MB is not counted). Breaks are listed in `App\Support\Breaks`.
+* The Friday Jumu'ah break (1:00 – 2:10 PM) is not a slot: Friday's Slot 4 is left out of every capacity figure, for every department and for the whole university (147 rooms × 62 room-slots a week). Breaks are listed in `App\Support\Breaks`.
 
 In a department's heatmap, cells outside its hours are grey ("not its hours") and the break is hatched; neither is counted as used or idle.
 
 **Shift filter.** "Evening" shows the evening programmes' hours: Saturday–Thursday from 5:30 PM plus all of Friday, so Friday's day slots stay in the heatmap and the totals; the Sat–Thu day slots are greyed ("day hours") and not counted. Under every heatmap that has a Friday, a line gives Friday's free room-slots until 6:30 PM (Slot 1 – Evening 1) and after 6:30 PM (Evening 2 – 3).
 
-**Rooms not counted.** A room can be marked as not a teaching room (Rooms → edit → untick "Teaching room"). It stays in the room lists but belongs to no department and is left out of every capacity and idle figure. 411 (MB), the NCPC-ICPC contest lab, is marked this way, so the university counts 147 rooms (147 × 62 room-slots a week) and CSE 35 (28 classrooms, 7 labs).
+**Rooms not counted.** A room can be marked as not a teaching room (Rooms → edit → untick "Teaching room"). It stays in the room lists but belongs to no department and is left out of every capacity and idle figure.
+
+**Removed room.** 411 (MB), the NCPC-ICPC contest lab, is not a classroom and is removed from the system (it had no classes): the seeder skips it and a migration deletes it from an existing database. The university has 147 rooms (147 × 62 room-slots a week) and CSE 35 (28 classrooms, 7 labs).
 
 **Booking hours.** Saturday–Thursday the university day ends at 5:20 PM: a room can be booked only until then, and the free-slot report shows that day's evening slots in a separate "after working hours" card (routine classes running and rooms empty) instead of as free rooms. On Friday the evening slots can be booked too, and the report shows the Jumu'ah break as a break row. The rule is in `App\Support\Hours`.
 

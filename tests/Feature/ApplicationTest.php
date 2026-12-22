@@ -536,7 +536,7 @@ class ApplicationTest extends TestCase
         $sem = \App\Models\Semester::where('is_active', true)->first();
         $cse = Department::where('code', 'CSE')->first();
         $b = app(\App\Services\AnalyticsService::class)->build($sem, ['department_id' => $cse->id])['departments']->first()['breakdown'];
-        $this->assertSame(['classroom' => 28, 'lab' => 7, 'all' => 35], $b['rooms']); // 411 (MB), the contest lab, is not counted
+        $this->assertSame(['classroom' => 28, 'lab' => 7, 'all' => 35], $b['rooms']); // 411 (MB), the contest lab, is removed
         // all slots: 35 rooms x 6 slots x 6 days; without 8:00 and 4:00: 35 x 4 x 6
         $this->assertSame(['total' => 1260, 'own' => 414.0, 'other' => 1.0, 'idle' => 845], $b['all']['all']);
         $this->assertSame(['total' => 840, 'own' => 405.0, 'other' => 1.0, 'idle' => 434], $b['all']['core']);
@@ -560,7 +560,7 @@ class ApplicationTest extends TestCase
         $this->actingAs($u)->get('/find-room?date=2026-12-22&start_time=13:00&end_time=14:20&type=classroom')->assertOk()
             ->assertSee('of 105 classrooms')->assertDontSee('Free labs')->assertDontSee('purple edge = lab');
         $this->actingAs($u)->get('/find-room?date=2026-12-22&start_time=13:00&end_time=14:20&type=lab')->assertOk()
-            ->assertSee('of 43 labs')->assertDontSee('Free classrooms');
+            ->assertSee('of 42 labs')->assertDontSee('Free classrooms');
         $this->actingAs($u)->get('/reports/free-slots?date=2026-12-22&type=classroom')->assertOk()
             ->assertSee('classrooms free')->assertDontSee('Free labs')->assertDontSee('labs free');
         $this->actingAs($u)->get('/analytics')->assertOk()->assertSee('kpi-split', false);
@@ -574,12 +574,10 @@ class ApplicationTest extends TestCase
         $this->assertTrue(\App\Support\Breaks::isBreak('FRI', $slot4));
         $this->assertFalse(\App\Support\Breaks::isBreak('SAT', $slot4));
 
-        // whole university: 147 rooms (411 MB not counted) x (7 days x 9 slots - the Friday break) = 147 x 62
+        // whole university: 147 rooms (411 MB removed) x (7 days x 9 slots - the Friday break) = 147 x 62
         $u = $a->build($sem, []);
         $this->assertSame(147 * 62, $u['summary']['total_cells']);
-        $room411 = Room::where('building', 'MB')->where('number', '411')->first();
-        $this->assertFalse($room411->in_capacity);
-        $this->assertSame(0, \App\Models\RoomAllocation::where('room_id', $room411->id)->count());
+        $this->assertNull(Room::where('building', 'MB')->where('number', '411')->first()); // removed: contest lab
 
         // "Evening" filter: Sat–Thu from 5:30 PM plus all of Friday (Friday's day slots stay)
         $e = $a->build($sem, ['shift' => 'evening']);
