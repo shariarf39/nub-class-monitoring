@@ -46,7 +46,22 @@
                 $edgeText = 'the first and last slot of each day (Sat–Thu: Evening 1 and 3; Friday: the first and last slot)';
             }
             $modes = $bd && $edgeText ? ['all' => 'All slots', 'core' => 'Without first & last slot'] : ['all' => 'All slots'];
-            $split = fn ($mode, $field) => $bd ? 'Classrooms '.$fmt($bd['classroom'][$mode][$field]).' · Labs '.$fmt($bd['lab'][$mode][$field]) : null;
+            // a tile's classroom and lab parts; with a percentage of that type's room-slots
+            $split = function ($mode, $field) use ($bd, $fmt) {
+                if (! $bd) {
+                    return '';
+                }
+                $html = '<div class="kpi-parts">';
+                foreach (['classroom' => 'Classrooms', 'lab' => 'Labs'] as $t => $label) {
+                    if (! $bd['rooms'][$t]) {
+                        continue;
+                    }
+                    $v = $bd[$t][$mode][$field];
+                    $pct = $field === 'total' ? '' : '<span class="pct">'.round($v / max(1, $bd[$t][$mode]['total']) * 100).'%</span>';
+                    $html .= '<div class="'.$t.'"><span>'.$label.'</span><span><b>'.e($fmt($v)).'</b>'.$pct.'</span></div>';
+                }
+                return $html.'</div>';
+            };
         @endphp
         @if(count($modes) > 1)
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
@@ -83,19 +98,18 @@
                             @else
                                 {{ $cap['summary']['rooms'] }} rooms × {{ $capPeriod ? $capPeriod['days'].' '.Str::plural('date', $capPeriod['days']) : '7 days' }} × {{ $mode === 'core' ? $capSlots - 2 : $capSlots }} slots
                             @endif
-                            @if($bd)<br>{{ $split($mode, 'total') }}@endif
-                        </div></div></div>
+                        </div>{!! $split($mode, 'total') !!}</div></div>
                     <div class="col-6 col-lg-3"><div class="cap-tile used">
                         <div class="label">Used{{ $byWindow ? ' by '.$capDept->code : '' }}</div><div class="value">{{ $fmt($mOwn) }}</div>
-                        <div class="hint">{{ $mPct($mOwn) }}% of capacity @if($bd)<br>{{ $split($mode, 'own') }}@endif</div></div></div>
+                        <div class="hint">{{ $mPct($mOwn) }}% of capacity</div>{!! $split($mode, 'own') !!}</div></div>
                     @if($byWindow)
                         <div class="col-6 col-lg-3"><div class="cap-tile other">
                             <div class="label">Used by other depts</div><div class="value">{{ $fmt($mOther) }}</div>
-                            <div class="hint">{{ $mPct($mOther) }}% · in {{ $capDept->code }}'s rooms @if($bd)<br>{{ $split($mode, 'other') }}@endif</div></div></div>
+                            <div class="hint">{{ $mPct($mOther) }}% · in {{ $capDept->code }}'s rooms</div>{!! $split($mode, 'other') !!}</div></div>
                     @endif
                     <div class="col-6 col-lg-3"><div class="cap-tile idle">
                         <div class="label">Idle (unused)</div><div class="value">{{ $fmt($mIdle) }}</div>
-                        <div class="hint">{{ $mPct($mIdle) }}% of capacity is empty @if($bd)<br>{{ $split($mode, 'idle') }}@endif</div></div></div>
+                        <div class="hint">{{ $mPct($mIdle) }}% of capacity is empty</div>{!! $split($mode, 'idle') !!}</div></div>
                 </div>
 
                 <div class="cap-bar" role="img" aria-label="Used {{ $mPct($mOwn) }} percent, used by others {{ $mPct($mOther) }} percent, idle {{ $mPct($mIdle) }} percent">

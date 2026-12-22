@@ -494,7 +494,9 @@ class ApplicationTest extends TestCase
 
         $u = $this->user('cse@nub.ac.bd');
         $this->actingAs($u)->get('/dashboard')->assertOk()
-            ->assertSee('Without first &amp; last slot', false)->assertSee('Classrooms 672 · Labs 192');
+            ->assertSee('Without first &amp; last slot', false)
+            ->assertSee('<div class="classroom"><span>Classrooms</span><span><b>672</b></span></div>', false)
+            ->assertSee('<div class="lab"><span>Labs</span><span><b>105</b><span class="pct">55%</span></span></div>', false);
         $this->actingAs($u)->get('/now?at=2026-12-22T11:30')->assertOk()
             ->assertSee('Free classrooms right now')->assertSee('Free labs right now');
         $this->actingAs($u)->get('/find-room?date=2026-12-22&start_time=11:00&end_time=12:20')->assertOk()

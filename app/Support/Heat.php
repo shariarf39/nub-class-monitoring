@@ -42,7 +42,7 @@ class Heat
             default => 'bi-circle',
         };
         $style = match ($level) {
-            'High' => 'background:#0e3d7e;color:#fff',
+            'High' => 'background:#dc2626;color:#fff',
             'Medium' => 'background:#338ced;color:#fff',
             'Low' => 'background:#cce3fd;color:#0e3d7e',
             default => 'background:#efefef;color:#666',

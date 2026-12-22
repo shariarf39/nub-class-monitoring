@@ -423,10 +423,19 @@ h3 .owner-tag { font-size: .8rem; padding: .25rem .5rem; }
 .period-pill.active { background: #2563eb; border-color: #2563eb; color: #fff; }
 
 /* classrooms and labs side by side */
-.kpi-split { display: flex; gap: .9rem; }
-.kpi-split > div { flex: 1; min-width: 0; }
-.kpi-split > div + div { border-left: 1px solid var(--bs-border-color); padding-left: .9rem; }
+.kpi-split { display: flex; flex-direction: column; }
+.kpi-split > div { padding: .15rem 0 .35rem; }
+.kpi-split > div + div { border-top: 1px solid var(--bs-border-color); padding-top: .4rem; }
+.kpi-split .value { line-height: 1.1; }
 .kpi-split .lab .value { color: #7c3aed; }
+/* a tile's classroom / lab parts, under its main number */
+.kpi-parts { margin-top: .55rem; border-top: 1px solid var(--bs-border-color); }
+.kpi-parts > div { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; padding: .35rem 0; }
+.kpi-parts > div + div { border-top: 1px dashed var(--bs-border-color); }
+.kpi-parts b { font-size: 1.15rem; font-weight: 700; color: #0f172a; }
+.kpi-parts span { font-size: .78rem; color: #64748b; }
+.kpi-parts .lab b { color: #7c3aed; }
+.kpi-parts .pct { font-size: .72rem; color: #94a3b8; margin-left: .25rem; }
 .type-panel { background: #fff; border: 1px solid var(--bs-border-color); border-left: 4px solid #16a34a; border-radius: .9rem; padding: .85rem 1rem; }
 .type-panel.lab { border-left-color: #7c3aed; }
 .type-panel-head { font-weight: 600; margin-bottom: .6rem; }
