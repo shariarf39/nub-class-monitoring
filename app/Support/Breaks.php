@@ -61,19 +61,24 @@ class Breaks
         return \App\Models\TimeSlot::ordered($shift === 'evening' ? null : $shift);
     }
 
-    /** day => [slotId => true] cells left out by the shift filter (Sat–Thu day slots under "Evening"). */
+    /**
+     * day => [slotId => label]: cells left out by the shift filter.
+     *  - "Day": Friday (the evening programmes' day), so day hours are 6 days × 6 slots
+     *  - "Evening": the Sat–Thu day slots
+     */
     public static function closedFor(Collection $slots, ?string $shift): array
     {
-        if ($shift !== 'evening') {
-            return [];
-        }
         $out = [];
         foreach (Days::codes() as $day) {
-            if ($day === 'FRI') {
-                continue;
+            if ($shift === 'day' && $day === 'FRI') {
+                foreach ($slots as $s) {
+                    $out[$day][$s->id] = 'evening programmes';
+                }
             }
-            foreach ($slots->where('shift', 'day') as $s) {
-                $out[$day][$s->id] = true;
+            if ($shift === 'evening' && $day !== 'FRI') {
+                foreach ($slots->where('shift', 'day') as $s) {
+                    $out[$day][$s->id] = 'day hours';
+                }
             }
         }
         return $out;
@@ -84,7 +89,7 @@ class Breaks
     {
         foreach ($closed as $day => $ids) {
             foreach ($ids as $id => $_) {
-                $breaks[$day][$id] ??= 'Not evening hours';
+                $breaks[$day][$id] ??= 'Not in this shift';
             }
         }
         return $breaks;

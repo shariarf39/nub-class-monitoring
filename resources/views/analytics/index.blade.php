@@ -27,7 +27,11 @@
 </div>
 
 @include('partials.dash-filters', ['action' => route('analytics'), 'deptOptions' => $allDepartments, 'allOption' => ! $ownOnly])
-<div class="small text-muted mb-3">A <b>room-slot</b> = one room in one standard time slot on one day ({{ $summary['rooms'] }} {{ $scope['department'] ? $scope['department']->code.' ' : '' }}rooms × 7 days × {{ $slots->count() }} slots = {{ number_format($summary['total_cells']) }} a typical week).</div>
+<div class="small text-muted mb-3">A <b>room-slot</b> = one room in one standard time slot on one day @php
+    $ixParts = collect($summary['shifts'] ?? [])->filter(fn ($x) => $x['total'] > 0)
+        ->map(fn ($x, $k) => $x['rooms'].' rooms × '.($k === 'day' ? '6 days (Sat–Thu)' : 'Friday').' × '.$x['slots_per_day'].' slots'.($x['extra'] ? ' + '.$x['extra'].' Sat–Thu evening class slots' : ''));
+@endphp
+({{ $ixParts->isNotEmpty() ? $ixParts->implode(' + ') : $summary['rooms'].' '.($scope['department'] ? $scope['department']->code.' ' : '').'rooms in its hours' }} = {{ number_format($summary['total_cells']) }} a typical week).</div>
 
 @if($scope['department'])
     <div class="scope-banner mb-3" style="--dept: {{ $scope['department']->color }}">

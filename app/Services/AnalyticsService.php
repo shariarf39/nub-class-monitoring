@@ -175,6 +175,7 @@ class AnalyticsService
                 'faculty_clashes' => count($clashes['faculty']),
                 'never_used_rooms' => $roomStats->where('classes', 0)->count(),
                 'breakdown' => $this->breakdown($days),
+                'shifts' => $this->deptId ? null : $this->shiftParts($days),
             ],
             'heatmap' => $heatmap,
             'slotTotals' => $slotTotals,
@@ -220,6 +221,60 @@ class AnalyticsService
             }
         }
         return CapacityBreakdown::finish($bd);
+    }
+
+    /**
+     * Day hours (Saturday – Thursday, the six day slots) and evening hours (Friday, plus Sat–Thu evening
+     * room-slots where a class is held) counted apart, over the rooms in scope.
+     */
+    private function shiftParts(array $days): array
+    {
+        $p = [];
+        foreach (['day', 'evening'] as $k) {
+            $p[$k] = ['total' => 0, 'used' => 0.0, 'extra' => 0.0, 'days' => [], 'rooms' => count($this->denIds)];
+        }
+        foreach ($this->denIds as $roomId) {
+            foreach ($days as $day) {
+                foreach ($this->slots as $s) {
+                    if (isset($this->breaks[$day][$s->id])) {
+                        continue;
+                    }
+                    $v = $this->cell($roomId, $day, $s->id);
+                    if (isset($this->usedOnly[$day][$s->id])) {
+                        if ($v > 0) {
+                            $p['evening']['total'] += $v;
+                            $p['evening']['used'] += $v;
+                            $p['evening']['extra'] += $v;
+                        }
+                        continue;
+                    }
+                    $k = $day === 'FRI' ? 'evening' : 'day';
+                    $p[$k]['total']++;
+                    $p[$k]['used'] += $v;
+                    $p[$k]['days'][$day] = true;
+                }
+            }
+        }
+        return self::finishParts($p);
+    }
+
+    /** Rounds the shift parts and works out idle and slots per day. */
+    public static function finishParts(array $p): array
+    {
+        foreach ($p as $k => $x) {
+            $nDays = count($x['days']);
+            $base = $x['total'] - $x['extra'];
+            $p[$k] = [
+                'total' => (int) round($x['total']),
+                'used' => (int) round($x['used']),
+                'idle' => (int) round($x['total'] - $x['used']),
+                'extra' => (int) round($x['extra']),
+                'days' => $nDays,
+                'rooms' => $x['rooms'],
+                'slots_per_day' => $nDays && $x['rooms'] ? (int) round($base / ($nDays * $x['rooms'])) : 0,
+            ];
+        }
+        return $p;
     }
 
     public static function level(float $pct): string
@@ -367,7 +422,7 @@ class AnalyticsService
             foreach ($this->slots as $s) {
                 if (isset($this->closed[$day][$s->id])) {
                     $cells[$day][$s->id] = [
-                        'off' => true, 'closed' => true, 'day' => $day, 'slot' => $s->label, 'slot_range' => $s->range(),
+                        'off' => true, 'closed' => $this->closed[$day][$s->id], 'day' => $day, 'slot' => $s->label, 'slot_range' => $s->range(),
                         'occupied' => 0, 'rooms_in_use' => 0, 'free' => 0, 'pct' => 0, 'level' => 'Idle',
                     ];
                     continue;

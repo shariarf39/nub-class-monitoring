@@ -27,6 +27,15 @@
     $fmt = fn ($v) => number_format(round($v));
     $capPeriod = $cap['period'] ?? null;
     $idlePctOf = fn ($r) => (int) round($r['idle_allocated'] / max(1, $r['window_cells']) * 100);
+    // whole university: day hours (Sat–Thu) and evening hours (Friday) counted apart
+    $capShifts = ! $byWindow ? collect($cap['summary']['shifts'] ?? [])->filter(fn ($x) => $x['total'] > 0) : collect();
+    $shiftText = function ($k, $x) use ($capPeriod) {
+        $days = $capPeriod
+            ? $x['days'].' '.($k === 'day' ? Str::plural('Sat–Thu date', $x['days']) : Str::plural('Friday', $x['days']))
+            : ($k === 'day' ? '6 days (Sat–Thu)' : 'Friday');
+        return $x['rooms'].' rooms × '.$days.' × '.$x['slots_per_day'].' slots'
+            .($x['extra'] ? ' + '.number_format($x['extra']).' Sat–Thu evening class '.Str::plural('slot', $x['extra']) : '');
+    };
 @endphp
 <div class="card capacity-card">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -95,6 +104,10 @@
                         <div class="hint">
                             @if($byWindow)
                                 {{ $capRow['allocated_rooms'] }} allocated {{ Str::plural('room', $capRow['allocated_rooms']) }} × {{ $capDept->shift === 'evening' ? 'evening' : 'day' }}-shift hours{{ $capPeriod ? ' on '.$capPeriod['days'].' '.Str::plural('date', $capPeriod['days']) : '' }}
+                            @elseif($capShifts->isNotEmpty())
+                                {{ $capShifts->count() > 1
+                                    ? 'Day (Sat–Thu) '.number_format($capShifts['day']['total']).' + Evening (Friday) '.number_format($capShifts['evening']['total']).', see below'
+                                    : $shiftText($capShifts->keys()->first(), $capShifts->first()) }}
                             @else
                                 {{ $cap['summary']['rooms'] }} rooms × {{ $capPeriod ? $capPeriod['days'].' '.Str::plural('date', $capPeriod['days']) : '7 days' }} × {{ $mode === 'core' ? $capSlots - 2 : $capSlots }} slots
                             @endif
@@ -111,6 +124,26 @@
                         <div class="label">Idle (unused)</div><div class="value">{{ $fmt($mIdle) }}</div>
                         <div class="hint">{{ $mPct($mIdle) }}% of capacity is empty</div>{!! $split($mode, 'idle') !!}</div></div>
                 </div>
+
+                @if($mode === 'all' && $capShifts->count() > 1)
+                    <div class="row g-2 mb-3">
+                        @foreach($capShifts as $k => $x)
+                            @php $ip = (int) round($x['idle'] / max(1, $x['total']) * 100); @endphp
+                            <div class="col-md-6"><div class="shift-part border rounded px-3 py-2 h-100 {{ $k }}">
+                                <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-1">
+                                    <span class="fw-semibold"><i class="bi {{ $k === 'day' ? 'bi-sun' : 'bi-moon-stars' }} me-1"></i>{{ $k === 'day' ? 'Day shift · Saturday – Thursday' : 'Evening programmes · Friday' }}</span>
+                                    <span class="small text-muted">{{ $shiftText($k, $x) }}</span>
+                                </div>
+                                <div class="d-flex flex-wrap gap-3 small mt-1">
+                                    <span>Room-slots <b>{{ number_format($x['total']) }}</b></span>
+                                    <span>Used <b class="text-primary">{{ number_format($x['used']) }}</b></span>
+                                    <span>Idle <b>{{ number_format($x['idle']) }}</b> <span class="text-muted">({{ $ip }}%)</span></span>
+                                </div>
+                                <div class="bar-track mt-1"><div class="bar-fill idle-fill" style="width:{{ $ip }}%"></div></div>
+                            </div></div>
+                        @endforeach
+                    </div>
+                @endif
 
                 <div class="cap-bar" role="img" aria-label="Used {{ $mPct($mOwn) }} percent, used by others {{ $mPct($mOther) }} percent, idle {{ $mPct($mIdle) }} percent">
                     <span class="seg used" style="width: {{ $mPct($mOwn) }}%" title="Used{{ $byWindow ? ' by '.$capDept->code : '' }}: {{ $fmt($mOwn) }} ({{ $mPct($mOwn) }}%)"></span>

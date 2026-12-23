@@ -585,7 +585,15 @@ class ApplicationTest extends TestCase
         // "Evening" filter: all of Friday (Friday's day slots stay) plus Sat–Thu evening classes
         $e = $a->build($sem, ['shift' => 'evening']);
         $this->assertSame(147 * 8 + $afterUsed, $e['summary']['total_cells']);
-        $this->assertTrue($e['heatmap']['cells']['SAT'][\App\Models\TimeSlot::where('label', 'Slot 1')->value('id')]['closed']);
+        // day hours are 6 days (Sat–Thu) x 6 slots, evening is Friday's 8 slots: counted apart, and each filter keeps its part
+        $this->assertSame(['day' => 147 * 6 * 6, 'evening' => 147 * 8 + $afterUsed], array_map(fn ($x) => $x['total'], $u['summary']['shifts']));
+        $dayOnly = $a->build($sem, ['shift' => 'day']);
+        $this->assertSame(147 * 6 * 6, $dayOnly['summary']['total_cells']);
+        $this->assertSame('evening programmes', $dayOnly['heatmap']['cells']['FRI'][\App\Models\TimeSlot::where('label', 'Slot 1')->value('id')]['closed']);
+        $this->actingAs($this->user('acad@nub.ac.bd'))->get('/analytics')->assertOk()
+            ->assertSee('Day shift · Saturday – Thursday')->assertSee('Evening programmes · Friday')->assertSee('147 rooms × 6 days (Sat–Thu) × 6 slots');
+        $this->actingAs($this->user('acad@nub.ac.bd'))->get('/analytics?shift=day')->assertOk()->assertDontSee('Evening programmes · Friday')->assertSee('5,292');
+        $this->assertSame('day hours', $e['heatmap']['cells']['SAT'][\App\Models\TimeSlot::where('label', 'Slot 1')->value('id')]['closed']);
         $this->assertFalse($e['heatmap']['cells']['FRI'][\App\Models\TimeSlot::where('label', 'Slot 1')->value('id')]['off']);
         $this->actingAs($this->user('acad@nub.ac.bd'))->get('/analytics?shift=evening')->assertOk()
             ->assertSee('Friday free room-slots')->assertSee('until 6:30 PM')->assertSee('after 6:30 PM');

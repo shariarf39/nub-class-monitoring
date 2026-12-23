@@ -96,6 +96,10 @@ class DateCapacityService
         $totals = ['total' => 0, 'own' => 0, 'other' => 0, 'classes' => 0, 'cancelled' => 0, 'bookings' => 0, 'exams' => 0];
         $max = 0;
         $scopeBd = CapacityBreakdown::make();
+        $parts = [];
+        foreach (['day', 'evening'] as $k) {
+            $parts[$k] = ['total' => 0, 'used' => 0.0, 'extra' => 0.0, 'days' => [], 'rooms' => count($scopeRoomIds)];
+        }
 
         foreach (CarbonPeriod::create($from, $to) as $date) {
             $ds = $date->toDateString();
@@ -159,12 +163,19 @@ class DateCapacityService
                 $open = array_values(array_filter(Breaks::open($day, $allSlotIds, $breaks), fn ($sid) => ! isset($usedOnly[$day][$sid])));
                 foreach ($scopeRoomIds as $r) {
                     $type = CapacityBreakdown::type($rooms[$r]->type ?? null);
+                    $part = $day === 'FRI' ? 'evening' : 'day';
                     foreach ($open as $sid) {
                         CapacityBreakdown::add($scopeBd, $type, $r, CapacityBreakdown::isEdge($sid, $open), empty($occ[$r][$sid]) ? 0 : 1, 0);
+                        $parts[$part]['total']++;
+                        $parts[$part]['used'] += empty($occ[$r][$sid]) ? 0 : 1;
+                        $parts[$part]['days'][$ds] = true;
                     }
                     foreach (array_keys($usedOnly[$day] ?? []) as $sid) {
                         if (! empty($occ[$r][$sid])) {
                             CapacityBreakdown::add($scopeBd, $type, $r, true, 1, 0);
+                            $parts['evening']['total']++;
+                            $parts['evening']['used']++;
+                            $parts['evening']['extra']++;
                         }
                     }
                 }
@@ -178,7 +189,7 @@ class DateCapacityService
             foreach ($slots as $s) {
                 if (isset($closed[$day][$s->id])) {
                     $row[$s->id] = [
-                        'off' => true, 'closed' => true, 'pct' => 0, 'occupied' => 0, 'other' => 0, 'rooms' => 0, 'free' => 0, 'rooms_in_use' => 0,
+                        'off' => true, 'closed' => $closed[$day][$s->id], 'pct' => 0, 'occupied' => 0, 'other' => 0, 'rooms' => 0, 'free' => 0, 'rooms_in_use' => 0,
                         'level' => 'Idle', 'slot_range' => $s->range(),
                     ];
                     continue;
@@ -253,6 +264,7 @@ class DateCapacityService
             'rooms' => count($scopeRoomIds),
             'totals' => $totals,
             'breakdown' => CapacityBreakdown::finish($scopeBd),
+            'shifts' => $deptId ? null : AnalyticsService::finishParts($parts),
             'departments' => $deptRows,
             'outside_term' => collect($dates)->where('in_term', false)->count(),
         ];
@@ -275,6 +287,7 @@ class DateCapacityService
                 'occupied_cells' => $t['own'] + $t['other'],
                 'free_cells' => $t['idle'],
                 'breakdown' => $d['breakdown'],
+                'shifts' => $d['shifts'] ?? null,
             ],
             'slots' => $d['slots'],
             'heatmap' => $d['heatmap'],

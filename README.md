@@ -69,6 +69,7 @@ Administration → **Activity log** (`/admin/activity`) lists who did what and w
 
 * Day departments: Saturday–Thursday, the six day slots (8:00 AM – 5:20 PM).
 * Evening departments teach one day a week: their hours are Friday (all slots but the break), 8 room-slots a room. ECSE: 42 rooms × 8 = 336.
+* The whole-university capacity card counts the two apart: **Day shift** (Saturday–Thursday, 147 rooms × 6 days × 6 slots = 5,292) and **Evening programmes** (Friday, 147 rooms × 8 slots = 1,176, plus 62 used Sat–Thu evening room-slots = 1,238). The Shift filter keeps one part: "Day" leaves Friday out, "Evening" leaves the Sat–Thu day slots out.
 * Saturday–Thursday after 5:20 PM is after working hours: a room-slot there counts only when a class is held (as used, never as idle). EEEE's Wednesday evening classes add 51 used room-slots this way, ECSE's 9.
 * The Friday Jumu'ah break (1:00 – 2:10 PM) is not a slot: Friday's Slot 4 is left out of every capacity figure, for every department and for the whole university (147 rooms × 44 room-slots a week, plus the Sat–Thu evening room-slots that are used). Breaks are listed in `App\Support\Breaks`.
 
