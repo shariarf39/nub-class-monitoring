@@ -22,7 +22,7 @@
     $capDaySlots = $cap['slots']->where('shift', 'day')->count();
     $capEveSlots = $cap['slots']->where('shift', 'evening')->count();
     $capRows = ($showTable ?? false) && ! $capDept
-        ? $cap['departments']->filter(fn ($r) => $r['window_cells'] > 0)->sortByDesc('idle_allocated')->values()
+        ? $cap['departments']->filter(fn ($r) => $r['window_cells'] > 0)->sortBy(fn ($r) => $r['department']->code, SORT_NATURAL | SORT_FLAG_CASE)->values()
         : collect();
     $fmt = fn ($v) => number_format(round($v));
     $capPeriod = $cap['period'] ?? null;
@@ -277,7 +277,7 @@
                             ? [$r, $b['all'][$mode]['total'], $b['all'][$mode]['own'], $b['all'][$mode]['other'], $b['all'][$mode]['idle'],
                                $b['classroom'][$mode]['idle'], $b['lab'][$mode]['idle'], $b['rooms']['classroom'], $b['rooms']['lab']]
                             : [$r, $r['window_cells'], $r['own_used'], $r['other_used'], $r['idle_allocated'], null, null, null, null];
-                    })->sortByDesc(fn ($x) => $x[4])->values();
+                    })->values(); // alphabetical by department code
                     $dSum = fn ($k) => $dRows->sum(fn ($x) => $x[$k] ?? 0);
                     $dPct = fn ($idle, $total) => (int) round($idle / max(1, $total) * 100);
                 @endphp
