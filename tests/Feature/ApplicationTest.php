@@ -1062,4 +1062,14 @@ class ApplicationTest extends TestCase
         $this->actingAs($this->user('acad@nub.ac.bd'))->get('/routine?view=master&day=SUN')->assertOk()
             ->assertSee('Slot traffic:')->assertSee('traffic-high', false)->assertSee('traffic-medium', false)->assertSee('83 classes');
     }
+
+    public function test_capacity_figures_add_up_with_half_slot_labs(): void
+    {
+        // Friday has one odd/even-week lab: used 706.5, shown as 707, so idle is 214 (not 215)
+        $sem = Semester::where('is_active', true)->first();
+        $e = app(\App\Services\AnalyticsService::class)->build($sem, [])['summary']['shifts']['evening'];
+        $this->assertSame([921, 707, 214], [$e['total'], $e['used'], $e['idle']]);
+        $p = \App\Services\AnalyticsService::finishParts(['x' => ['total' => 10, 'used' => 2.5, 'extra' => 0, 'days' => ['FRI' => true], 'rooms' => 1]]);
+        $this->assertSame($p['x']['total'], $p['x']['used'] + $p['x']['idle']);
+    }
 }

@@ -17,6 +17,10 @@
         $capOther = 0;
         $capIdle = $cap['summary']['free_cells'];
     }
+    // whole numbers on screen (odd/even-week labs are half a slot): idle is what is left, so the figures add up
+    [$capOwn, $capOther] = [round($capOwn), round($capOther)];
+    $capIdle = max(0, round($capTotal) - $capOwn - $capOther);
+    $whole = fn ($tot, $own, $oth, $idle) => [round($tot), round($own), round($oth), max(0, round($tot) - round($own) - round($oth))];
     $capPct = fn ($v) => $capTotal ? round($v / $capTotal * 100, 1) : 0;
     $capSlots = $cap['slots']->count();
     $capDaySlots = $cap['slots']->where('shift', 'day')->count();
@@ -87,7 +91,7 @@
             @php
                 if ($bd) {
                     $mt = $bd['all'][$mode];
-                    [$mTotal, $mOwn, $mOther, $mIdle] = [$mt['total'], $mt['own'], $byWindow ? $mt['other'] : 0, $mt['idle']];
+                    [$mTotal, $mOwn, $mOther, $mIdle] = $whole($mt['total'], $mt['own'], $byWindow ? $mt['other'] : 0, $mt['idle']);
                 } else {
                     [$mTotal, $mOwn, $mOther, $mIdle] = [$capTotal, $capOwn, $capOther, $capIdle];
                 }
@@ -95,6 +99,7 @@
                 $splitRows = [];
                 foreach ($bd ? ['classroom' => 'Classrooms', 'lab' => 'Labs', 'all' => 'All rooms'] : [] as $t => $tl) {
                     $v = $bd[$t][$mode];
+                    [$v['total'], $v['own'], $v['other'], $v['idle']] = $whole($v['total'], $v['own'], $byWindow ? ($v['other'] ?? 0) : 0, $v['idle']);
                     $splitRows[] = [$t, $tl, $v, (int) round($v['idle'] / max(1, $v['total']) * 100)];
                 }
             @endphp
@@ -277,7 +282,7 @@
                             ? [$r, $b['all'][$mode]['total'], $b['all'][$mode]['own'], $b['all'][$mode]['other'], $b['all'][$mode]['idle'],
                                $b['classroom'][$mode]['idle'], $b['lab'][$mode]['idle'], $b['rooms']['classroom'], $b['rooms']['lab']]
                             : [$r, $r['window_cells'], $r['own_used'], $r['other_used'], $r['idle_allocated'], null, null, null, null];
-                    })->values(); // alphabetical by department code
+                    })->map(fn ($x) => [$x[0], ...$whole($x[1], $x[2], $x[3], $x[4]), ...array_slice($x, 5)])->values(); // alphabetical by department code
                     $dSum = fn ($k) => $dRows->sum(fn ($x) => $x[$k] ?? 0);
                     $dPct = fn ($idle, $total) => (int) round($idle / max(1, $total) * 100);
                 @endphp

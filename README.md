@@ -361,7 +361,7 @@ A department can enter its routine in the Excel template, or upload an Excel fil
 php artisan test   # uses the MySQL database "class_monitoring_test"
 ```
 
-The 47 feature tests cover:
+The 48 feature tests cover:
 
 * the login-only access rules, and every role's pages;
 * importing the real routines and rolling an upload back;

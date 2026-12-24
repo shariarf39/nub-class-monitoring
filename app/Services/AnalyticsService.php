@@ -268,7 +268,8 @@ class AnalyticsService
             $p[$k] = [
                 'total' => (int) round($x['total']),
                 'used' => (int) round($x['used']),
-                'idle' => (int) round($x['total'] - $x['used']),
+                // idle from the rounded figures, so total = used + idle on screen (half-slot labs)
+                'idle' => (int) round($x['total']) - (int) round($x['used']),
                 'extra' => (int) round($x['extra']),
                 'days' => $nDays,
                 'rooms' => $x['rooms'],
