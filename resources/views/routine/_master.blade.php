@@ -26,13 +26,14 @@
     </div>
 </div>
 
+@include('routine._traffic-key')
 <div class="card">
     <div class="table-responsive master-wrap">
         <table class="table week-grid master-grid mb-0">
             <thead>
             <tr>
                 <th class="day-col">Room</th>
-                @foreach($slots as $s)<th>{{ $s->label }}<small>{{ $s->range() }}</small></th>@endforeach
+                @foreach($slots as $s)<th class="slot-th traffic-{{ $traffic[$s->id]['level'] ?? 'none' }}" title="{{ $traffic[$s->id]['n'] ?? 0 }} {{ Str::plural('class', $traffic[$s->id]['n'] ?? 0) }} in this slot">{{ $s->label }}<small>{{ $s->range() }}</small>@if(! empty($traffic[$s->id]['n']))<span class="traffic-n">{{ $traffic[$s->id]['n'] }} {{ Str::plural('class', $traffic[$s->id]['n']) }}</span>@endif</th>@endforeach
             </tr>
             </thead>
             <tbody>

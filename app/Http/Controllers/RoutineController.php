@@ -50,6 +50,12 @@ class RoutineController extends Controller
 
         $master = $state['view'] === 'master' ? $this->master($classes, $slots, $state) : null;
 
+        $grid = $this->grid($classes, $slots, $state['view'] === 'day' ? [$state['day']] : Days::codes());
+        // classes in each slot of what is shown: busiest red, medium blue, the rest green
+        $traffic = \App\Support\Heat::slotTraffic($slots->mapWithKeys(fn ($s) => [$s->id => $master
+            ? collect($master['cells'])->sum(fn ($row) => count($row[$s->id] ?? []))
+            : collect($grid)->sum(fn ($row) => count($row[$s->id] ?? []))])->all());
+
         return view('routine.index', [
             'semester' => $semester,
             'master' => $master,
@@ -58,7 +64,8 @@ class RoutineController extends Controller
             'views' => self::VIEWS,
             'classes' => $classes,
             'slots' => $slots,
-            'grid' => $this->grid($classes, $slots, $state['view'] === 'day' ? [$state['day']] : Days::codes()),
+            'grid' => $grid,
+            'traffic' => $traffic,
             'spill' => $this->spill['grid'] ?? [],
             'summary' => $this->summary($classes),
             'departments' => Department::orderBy('code')->get(),

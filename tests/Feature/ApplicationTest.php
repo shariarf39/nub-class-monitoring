@@ -1047,7 +1047,19 @@ class ApplicationTest extends TestCase
         }
 
         $this->actingAs($this->user('acad@nub.ac.bd'))->get('/find-room?mode=date&date=2026-12-25&start_time=08:00&end_time=18:50')->assertOk()
-            ->assertSee('Classrooms free part of the time')->assertSee('free part of the time');
+            ->assertSee('Classrooms free part of the time')->assertSee('free part of the time')
+            ->assertSee('Free in each slot')->assertSee('2 classrooms, 15 labs', false);
+        // the slot report: 414 (MB) has a class until 9:40, so in Slot 2 it is free from 9:40
+        $this->actingAs($this->user('acad@nub.ac.bd'))->get('/reports/free-slots?date=2026-12-25')->assertOk()->assertSeeText('414 · 9:40 AM – 10:50 AM');
         $this->actingAs($this->user('acad@nub.ac.bd'))->get('/analytics')->assertOk()->assertSee('after 6:50 PM: only the room-slots where a class is held');
+    }
+
+    public function test_routine_viewer_colours_slots_by_traffic(): void
+    {
+        $t = \App\Support\Heat::slotTraffic([1 => 7, 2 => 51, 3 => 83, 4 => 71, 5 => 0]);
+        $this->assertSame(['low', 'medium', 'high', 'high', 'none'], array_column($t, 'level'));
+
+        $this->actingAs($this->user('acad@nub.ac.bd'))->get('/routine?view=master&day=SUN')->assertOk()
+            ->assertSee('Slot traffic:')->assertSee('traffic-high', false)->assertSee('traffic-medium', false)->assertSee('83 classes');
     }
 }

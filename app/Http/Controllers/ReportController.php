@@ -22,9 +22,9 @@ class ReportController extends Controller
         $day = $date ? Days::fromDate($date) : (Days::parse($request->input('day')) ?? Days::fromDate(today()));
         $filters = ['building' => $request->input('building'), 'type' => $request->input('type')];
 
-        [$rooms, $slots, $cells] = $semester
+        [$rooms, $slots, $cells, , $edge] = $semester
             ? $availability->dayGrid($semester, $day, $date, $filters)
-            : [collect(), collect(), []];
+            : [collect(), collect(), [], [], []];
 
         $report = [];
         foreach ($slots as $s) {
@@ -39,6 +39,8 @@ class ReportController extends Controller
                 'free_class_count' => $freeClass->count(),
                 'free_lab_count' => $freeLab->count(),
                 'free_count' => $free->count(),
+                // free rooms where a class runs a few minutes into the slot: room id => [free from, until]
+                'edge' => collect($edge)->map(fn ($e) => $e[$s->id] ?? null)->filter()->only($free->pluck('id')->all())->all(),
                 'busy_count' => $rooms->count() - $free->count(),
                 'pct_busy' => $rooms->count() ? round(($rooms->count() - $free->count()) / $rooms->count() * 100) : 0,
                 'break' => \App\Support\Breaks::nameFor($day, $s),

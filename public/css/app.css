@@ -542,3 +542,14 @@ h3 .owner-tag { font-size: .8rem; padding: .25rem .5rem; }
 .hrs-len.theory { background: #dbeafe; color: #1e40af; }
 .hrs-len.lab { background: #f3e8ff; color: #6b21a8; }
 .hrs-per + .hrs-per { margin-top: .3rem; padding-top: .3rem; border-top: 1px dashed #e2e8f0; }
+
+/* routine viewer: slot traffic (busiest red, medium blue, the rest green) */
+.week-grid thead th.slot-th { border-top: 4px solid transparent; }
+.week-grid thead th.traffic-high { background: #fee2e2; border-top-color: #dc2626; }
+.week-grid thead th.traffic-medium { background: #dbeafe; border-top-color: #2563eb; }
+.week-grid thead th.traffic-low { background: #dcfce7; border-top-color: #16a34a; }
+.week-grid thead th .traffic-n { display: inline-block; margin-top: 2px; padding: 0 6px; border-radius: 999px; font-size: .66rem; font-weight: 600; color: #fff; background: #94a3b8; }
+.week-grid thead th.traffic-high .traffic-n { background: #dc2626; }
+.week-grid thead th.traffic-medium .traffic-n { background: #2563eb; }
+.week-grid thead th.traffic-low .traffic-n { background: #16a34a; }
+@media print { .week-grid thead th.slot-th { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

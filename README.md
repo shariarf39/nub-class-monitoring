@@ -257,6 +257,7 @@ The move plans for the 233 overloaded room-times:
   * *Period*: *Typical week* (the routine pattern) or real dates: one date or a from–to range, with quick buttons for today, this week, next week, this month and the whole semester.
   * With dates, every room-slot on every date is counted: that week's odd/even labs, minus classes cancelled for the date, plus approved bookings and exams. The capacity card, a date × slot heatmap and a *Date by date* table (classes held, cancelled, bookings, exams, used and idle) follow the filter.
   * A department head is always kept to their own department(s).
+* **Slot traffic** (every routine grid): each slot header shows how many classes it holds in what is shown. The busiest slot is red (85% of the top count or more), medium slots are blue (half the top or more), the rest green.
 * **All departments (master routine)** (*Routine viewer → All departments*): every department's classes merged into one grid, rooms down the side and slots across, for any day and building. Empty cells are idle rooms; a red outline marks two classes in one room. *Excel* downloads the whole week: one sheet per day, a colour key and the full merged class list.
 * **Colour keys**: every page that uses colour (heatmaps, timetables, routine grids, find-room, live now, allocation, levels, capacity bars) explains it in a *Colour key* line.
 * **Live now**: the classes running at this moment with their progress, what starts next, free rooms by building, and today's cancellations and bookings. It refreshes every minute, and any date and time can be inspected.
@@ -360,7 +361,7 @@ A department can enter its routine in the Excel template, or upload an Excel fil
 php artisan test   # uses the MySQL database "class_monitoring_test"
 ```
 
-The 46 feature tests cover:
+The 47 feature tests cover:
 
 * the login-only access rules, and every role's pages;
 * importing the real routines and rolling an upload back;

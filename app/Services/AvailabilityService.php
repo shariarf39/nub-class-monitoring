@@ -212,6 +212,28 @@ class AvailabilityService
             }
         }
 
+        // a class running a few minutes into a slot leaves the slot free, but not from its first minute:
+        // $edge[room][slot] = [free from, free until] in minutes
+        $edge = [];
+        foreach ([$classes, $bookings, $exams] as $items) {
+            foreach ($items as $it) {
+                [$is, $ie] = [$it->startMinutes(), $it->endMinutes()];
+                foreach ($slots as $sl) {
+                    [$ss, $se] = [$sl->startMinutes(), $sl->endMinutes()];
+                    if (Time::overlap($is, $ie, $ss, $se) <= 0 || $this->occupies($is, $ie, $sl)) {
+                        continue;
+                    }
+                    [$from, $until] = $edge[$it->room_id][$sl->id] ?? [$ss, $se];
+                    if ($is <= $ss) {
+                        $from = max($from, $ie);
+                    } else {
+                        $until = min($until, $is);
+                    }
+                    $edge[$it->room_id][$sl->id] = [$from, $until];
+                }
+            }
+        }
+
         if (! empty($filters['department_id'])) {
             $usedRoomIds = array_merge(array_keys($cells), array_keys($off));
             $alloc = $semester->allocations()->where('department_id', $filters['department_id'])->pluck('room_id')->all();
@@ -219,7 +241,7 @@ class AvailabilityService
             $rooms = $rooms->filter(fn ($r) => isset($keep[$r->id]))->values();
         }
 
-        return [$rooms, $slots, $cells, $off];
+        return [$rooms, $slots, $cells, $off, $edge];
     }
 
     /** A class/booking "occupies" a standard slot if it covers a meaningful part of it. */

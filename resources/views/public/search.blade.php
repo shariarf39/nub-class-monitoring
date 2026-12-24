@@ -105,6 +105,27 @@
         @endforeach
     </div>
 
+    @if($perSlot)
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between flex-wrap gap-2"><span><i class="bi bi-grid-3x3-gap me-1"></i>Free in each slot of {{ Time::range($start, $end) }}</span>
+            <a class="small" href="{{ route('reports.free', array_filter(['date' => $date?->toDateString(), 'day' => $date ? null : $day, 'building' => $filters['building'], 'type' => $filters['type']])) }}">Room lists per slot →</a></div>
+        <div class="card-body py-2">
+            <div class="d-flex flex-wrap gap-2">
+                @foreach($perSlot as $ps)
+                    <div class="border rounded px-2 py-1 bg-white small">
+                        <div class="fw-semibold">{{ $ps['slot']->label }} <span class="text-muted fw-normal">{{ Time::range($ps['slot']->start_time, $ps['slot']->end_time) }}</span></div>
+                        @if($filters['type'] !== 'lab')<span class="text-success fw-semibold">{{ $ps['classrooms'] }}</span> classrooms @endif
+                        @if(! $filters['type'])<span class="text-muted">·</span>@endif
+                        @if($filters['type'] !== 'classroom')<span class="fw-semibold" style="color:#7c3aed">{{ $ps['labs'] }}</span> labs @endif
+                    </div>
+                @endforeach
+            </div>
+            <div class="text-muted small mt-2">A room counted here is free for that slot only. Free for the whole {{ Time::range($start, $end) }}: {{ collect([$filters['type'] !== 'lab' ? $free->where('type', '!=', 'lab')->count().' classrooms' : null, $filters['type'] !== 'classroom' ? $free->where('type', 'lab')->count().' labs' : null])->filter()->implode(', ') }}.
+                The slot report may show one more room where a class runs a few minutes into the slot; there it shows from when the room is free.</div>
+        </div>
+    </div>
+    @endif
+
     @if($long && collect($typeStats)->contains(fn ($st) => $st['partly']->isNotEmpty()))
     <div class="alert alert-light border small mb-3"><i class="bi bi-info-circle text-primary me-1"></i>
         <strong>Free</strong> means empty for the whole {{ Time::range($start, $end) }}. Over a long time most rooms have a class at some point, so few are free all through.

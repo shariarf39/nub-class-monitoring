@@ -54,6 +54,18 @@ class HomeController extends Controller
             ? $availability->search($semester, $day, $start, $end, $date, $filters)
             : ['free' => collect(), 'busy' => collect()];
 
+        // over a long time few rooms are free all through: also count the free rooms of each slot inside it
+        $perSlot = [];
+        if ($semester && $end - $start > 90) {
+            foreach ($slots as $s) {
+                if ($s->startMinutes() < $start || $s->endMinutes() > $end || \App\Support\Breaks::nameFor($day, $s)) {
+                    continue;
+                }
+                $f = $availability->search($semester, $day, $s->startMinutes(), $s->endMinutes(), $date, $filters)['free'];
+                $perSlot[] = ['slot' => $s, 'classrooms' => $f->where('type', '!=', 'lab')->count(), 'labs' => $f->where('type', 'lab')->count()];
+            }
+        }
+
         $outside = $date && $semester && ! $semester->contains($date);
 
         return view('public.search', [
@@ -71,6 +83,7 @@ class HomeController extends Controller
             'parity' => $date && $semester ? $semester->weekParity($date) : null,
             'weekNo' => $date && $semester ? $semester->weekNumber($date) : null,
             'outside' => $outside,
+            'perSlot' => $perSlot,
         ]);
     }
 

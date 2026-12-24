@@ -86,4 +86,21 @@ class Heat
         };
         return '<span class="badge" style="'.$style.'"><i class="bi '.$icon.'"></i> '.e($level).'</span>';
     }
+
+    /**
+     * Traffic of each slot in a routine: classes per slot, compared with the busiest slot.
+     * Red = the busiest (85%+ of the top), blue = medium (50–84%), green = the rest.
+     * @param array<int,int> $counts slotId => classes
+     * @return array<int,array{n:int,level:string}>
+     */
+    public static function slotTraffic(array $counts): array
+    {
+        $max = max([0, ...array_values($counts)]);
+        $out = [];
+        foreach ($counts as $id => $n) {
+            $r = $max ? $n / $max : 0;
+            $out[$id] = ['n' => $n, 'level' => ! $n ? 'none' : ($r >= .85 ? 'high' : ($r >= .5 ? 'medium' : 'low'))];
+        }
+        return $out;
+    }
 }

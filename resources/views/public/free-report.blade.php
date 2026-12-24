@@ -108,7 +108,7 @@
                 @forelse($r['free'] as $building => $rooms)
                     <div class="mb-1"><strong class="me-2">{{ $building }}:</strong>
                         @foreach($rooms as $room)
-                            <a href="{{ route('rooms.show', $room) }}" class="badge text-decoration-none bg-success me-1 mb-1" title="{{ $room->capacity }} seats">{{ $room->number }}</a>
+                            <a href="{{ route('rooms.show', $room) }}" class="badge text-decoration-none bg-success me-1 mb-1" title="{{ $room->capacity }} seats{{ isset($r['edge'][$room->id]) ? ' · a class runs a few minutes into this slot' : '' }}">{{ $room->number }}@isset($r['edge'][$room->id])<span class="fw-normal"> · {{ \App\Support\Time::range(\App\Support\Time::fromMinutes($r['edge'][$room->id][0]), \App\Support\Time::fromMinutes($r['edge'][$room->id][1])) }}</span>@endisset</a>
                         @endforeach
                     </div>
                 @empty
@@ -120,7 +120,7 @@
                 @foreach($r['free_labs'] as $building => $rooms)
                     <div class="mb-1"><strong class="me-2">{{ $building }}:</strong>
                         @foreach($rooms as $room)
-                            <a href="{{ route('rooms.show', $room) }}" class="badge text-decoration-none bg-secondary me-1 mb-1" title="{{ $room->capacity }} seats {{ $room->lab_name }}">{{ $room->number }}</a>
+                            <a href="{{ route('rooms.show', $room) }}" class="badge text-decoration-none bg-secondary me-1 mb-1" title="{{ $room->capacity }} seats {{ $room->lab_name }}">{{ $room->number }}@isset($r['edge'][$room->id])<span class="fw-normal"> · {{ \App\Support\Time::range(\App\Support\Time::fromMinutes($r['edge'][$room->id][0]), \App\Support\Time::fromMinutes($r['edge'][$room->id][1])) }}</span>@endisset</a>
                         @endforeach
                     </div>
                 @endforeach
