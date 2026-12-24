@@ -76,7 +76,7 @@
             <span class="badge bg-secondary"><i class="bi bi-lock me-1"></i>Cannot be booked</span>
         </div>
         <div class="card-body p-0">
-            <div class="small text-muted px-3 py-2 border-bottom">Saturday to Thursday the day ends at 5:20 PM. These slots are used only by evening programmes' routine classes; they are not counted as free rooms and cannot be booked. On Friday every slot can be booked.</div>
+            <div class="small text-muted px-3 py-2 border-bottom">Saturday to Thursday the day ends at 5:20 PM. These slots are used only by evening programs' routine classes; they are not counted as free rooms and cannot be booked. On Friday every slot can be booked.</div>
             <table class="table table-sm mb-0 align-middle text-muted">
                 <thead class="table-light"><tr><th>Slot</th><th>Time</th><th class="text-end">Routine classes running</th><th class="text-end">Rooms empty</th></tr></thead>
                 @foreach($evening as $r)

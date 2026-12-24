@@ -4,13 +4,18 @@ A Laravel 12 app for Northern University Bangladesh. It records every department
 
 No Node/npm build step is needed. The UI uses Bootstrap 5, Bootstrap Icons, the Inter font and Chart.js from a CDN. It has a responsive sidebar with collapsible groups that remember which ones you left open:
 
+* Dashboard, Live now, Analytics
 * Routine
-* Exams
 * Rooms
+* Teaching hours
+* Seat check
+* Exams
 * Bookings
 * Administration
 
-On phones the sidebar becomes a slide-in menu.
+On phones the sidebar becomes a slide-in menu. The sign-in page shows photos of the NUB campus, the classroom building and a computer lab (`public/images/campus/`).
+
+> **Wording.** On every page a department is called an **Academic Program** ("program" in running text), and the day/evening filter is called **Shift**. Program lists are A–Z. Code, database tables and URLs keep the name `department`.
 
 ## Setup (XAMPP)
 
@@ -71,10 +76,10 @@ Administration → **Activity log** (`/admin/activity`) lists who did what and w
 * Evening departments teach one day a week, on Friday. Their hours are Friday's slots without the break, up to the counting limit (below). ECSE: 42 rooms × 6 = 252.
 * The whole-university capacity card counts the two apart:
   * **Day shift**: Saturday–Thursday, 147 rooms × 6 days × 6 slots = 5,292.
-  * **Evening programmes**: Friday, 147 rooms × 6 slots to 6:50 PM = 882, plus 39 Friday room-slots after 6:50 PM where a class is held = 921.
+  * **Evening programs**: Friday, 147 rooms × 6 slots to 6:50 PM = 882, plus 39 Friday room-slots after 6:50 PM where a class is held = 921.
 
   The Shift filter keeps one part: "Day" leaves Friday out, "Evening" leaves the Sat–Thu day slots out.
-* **Counting hours (Super Admin → Administration → Counting hours).** The evening programmes' Friday is counted until **6:50 PM** (end of Evening 1) by default; Super Admin can choose 8:20 PM (Evening 2) or 9:30 PM (Evening 3). Slots after the limit are not part of the total; only where a class is held after it is that one room-slot added (as used, never as idle). The capacity card says so: "+ 39 after 6:50 PM: only the room-slots where a class is held". Evening programmes:
+* **Counting hours (Super Admin → Administration → Counting hours).** The evening programs' Friday is counted until **6:50 PM** (end of Evening 1) by default; Super Admin can choose 8:20 PM (Evening 2) or 9:30 PM (Evening 3). Slots after the limit are not part of the total; only where a class is held after it is that one room-slot added (as used, never as idle). The capacity card says so: "+ 39 after 6:50 PM: only the room-slots where a class is held". Evening programs:
 
   | Counted until | Room-slots |
   |---|---|
@@ -83,12 +88,12 @@ Administration → **Activity log** (`/admin/activity`) lists who did what and w
   | 9:30 PM | 147 × 8 = 1,176 |
 
   With 6:50 PM, ECSE has 252 room-slots, 49 idle. The change is written to the activity log. Routines, free-room search and bookings are not affected.
-* Saturday–Thursday after 5:20 PM is not counted at all, like a break: neither idle nor used. Evening programmes teach only on Friday, so a routine class there (EEEE on Wednesday evening, LLM on Saturday until 6:00 PM) stays in the routine but is left out of capacity.
+* Saturday–Thursday after 5:20 PM is not counted at all, like a break: neither idle nor used. Evening programs teach only on Friday, so a routine class there (EEEE on Wednesday evening, LLM on Saturday until 6:00 PM) stays in the routine but is left out of capacity.
 * The Friday Jumu'ah break (1:00 – 2:10 PM) is not a slot: Friday's Slot 4 is left out of every capacity figure, for every department and for the whole university (147 rooms × 42 room-slots a week, plus the Friday room-slots after 6:50 PM that are used). Breaks are listed in `App\Support\Breaks`.
 
 In a department's heatmap, cells outside its hours are grey ("not its hours") and the break is hatched; neither is counted as used or idle.
 
-**Shift filter.** "Evening" shows the evening programmes' hours: Saturday–Thursday from 5:30 PM plus all of Friday, so Friday's day slots stay in the heatmap and the totals; the Sat–Thu day slots are greyed ("day hours") and not counted. Under every heatmap that has a Friday, a line gives Friday's free room-slots until 6:30 PM (Slot 1 – Evening 1) and after 6:30 PM (Evening 2 – 3).
+**Shift filter.** "Evening" shows the evening programs' hours: Saturday–Thursday from 5:30 PM plus all of Friday, so Friday's day slots stay in the heatmap and the totals; the Sat–Thu day slots are greyed ("day hours") and not counted. Under every heatmap that has a Friday, a line gives Friday's free room-slots until 6:30 PM (Slot 1 – Evening 1) and after 6:30 PM (Evening 2 – 3).
 
 **Rooms not counted.** A room can be marked as not a teaching room (Rooms → edit → untick "Teaching room"). It stays in the room lists but belongs to no department and is left out of every capacity and idle figure.
 
@@ -148,7 +153,7 @@ The remaining room clashes reported in Analytics come from the routines themselv
 * Hours by building and room type.
 * Course-wise hours: kind, sections, theory, lab, total, per section, semester and days. Each course also shows **per class** for theory and lab: how long one class is, the times in the routine, and how many classes and hours one section gets a week. For example, CSE 3124 has theory classes of 1h 20m, twice a week per section, so 2h 40m a week.
 
-**Filters:** search, department, day or evening programme, class type (theory or lab), day, building, room type and teaching weeks.
+**Filters:** search, academic program, shift (day or evening), class type (theory or lab), day, building, room type and teaching weeks.
 
 **Export Excel** writes four sheets: departments, courses (with per-class length, times and per-section hours), hours by day and hours by time slot.
 
@@ -168,7 +173,7 @@ The **Seat check** menu compares the number of students registered in each secti
 
   Classes held together in one room at one time (combined sections, two lab groups) add up. Filters, the same on both analysis pages:
   * search (course, section, teacher, room);
-  * department, and day or evening programmes;
+  * department, and day or evening programs;
   * day and time slot;
   * building, room type and one room;
   * status, including *Underused* (fits, under 50% of the seats used).
@@ -184,7 +189,7 @@ The **Seat check** menu compares the number of students registered in each secti
 * **Overloaded classes and where to move them** gives each overloaded class one plan, tried in this order:
   1. **A free room at the same time.** It must be the same kind (lab or classroom) and have enough seats. The department's own rooms come first, then the same building, then the smallest room that fits. Rooms are handed out largest overload first, so no room is offered twice. When the room is free only because the plan moves another class out of it, the row says so.
   2. **A swap** with a class in a bigger room whose students fit in this room.
-  3. **Another time.** A standard slot when a big-enough room is free and the batch and the teacher have no other class. The same day comes first. Evening programmes stay on Friday; day programmes stay on Saturday–Thursday until 5:20 PM.
+  3. **Another time.** A standard slot when a big-enough room is free and the batch and the teacher have no other class. The same day comes first. Evening programs stay on Friday; day programs stay on Saturday–Thursday until 5:20 PM.
   4. **Splitting the section**, when nothing else works. The row gives the biggest room free at that time.
 * **Matching a routine section to the registration list** (same department and course):
   * `2A (A,B)` and `1(O)` mean the groups in brackets;
@@ -198,7 +203,7 @@ The **Seat check** menu compares the number of students registered in each secti
 
 Every change starts the analysis afresh; results are cached in files until classes, students, rooms or allocations change.
 
-The seeder loads the Fall 2026 lists of four programmes: CSE, ECSE, BTX and EBTX, with 1,016 sections and 30,460 students. They come from the "Course-wise Number of Registered Students" sheets; each course total was checked against the sheet. With these lists the overall seat-fit score is 78% (B). The departments rank BTX 95%, ECSE 76%, CSE 76% and EBTX 72%. Across 1,037 room-times the check finds:
+The seeder loads the Fall 2026 lists of four programs: CSE, ECSE, BTX and EBTX, with 1,016 sections and 30,460 students. They come from the "Course-wise Number of Registered Students" sheets; each course total was checked against the sheet. With these lists the overall seat-fit score is 78% (B). The departments rank BTX 95%, ECSE 76%, CSE 76% and EBTX 72%. Across 1,037 room-times the check finds:
 
 | Result | Room-times |
 |---|---|
@@ -224,7 +229,7 @@ The move plans for the 233 overloaded room-times:
 | Super Admin | admin@nub.ac.bd | Everything: users, departments and colours, time slots, semesters, rooms |
 | ACAD | acad@nub.ac.bd | Routines of every department, semesters, rooms and allocation, approve department bookings, book rooms for a department |
 | Vice Chancellor | vc@nub.ac.bd | The full analytics dashboard (read-only) |
-| Department Head / Coordinator | cse@, eee@, textile@, ceme@, bba@, law@, ell@, bangla@, pharmacy@, institute@ (all @nub.ac.bd) | Their own departments' routine (manual entry and bulk upload), book rooms, approve ACAD bookings made for them |
+| Dean / Head / Coordinator | cse@, eee@, textile@, ceme@, bba@, law@, ell@, bangla@, pharmacy@, institute@ (all @nub.ac.bd) | Their own departments' routine (manual entry and bulk upload), book rooms, approve ACAD bookings made for them |
 
 **Nothing is public.** Every page, including Find Free Room, Timetable and the reports, requires signing in. Opening any address without a session goes to the sign-in page.
 

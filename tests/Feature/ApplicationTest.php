@@ -78,7 +78,7 @@ class ApplicationTest extends TestCase
             }
         }
         $this->actingAs($this->user('admin@nub.ac.bd'))->get('/allocation')
-            ->assertSee('Classroom allocation by department')->assertSee('BANGLA');
+            ->assertSee('Classroom allocation by program')->assertSee('BANGLA');
         $this->actingAs($this->user('cse@nub.ac.bd'))->get('/')->assertRedirect('/dashboard');
     }
 
@@ -320,7 +320,7 @@ class ApplicationTest extends TestCase
         $this->actingAs($cse)->delete('/cancellations/'.$x->id)->assertSessionHas('error');
         $this->actingAs($acad)->get('/cancellations')->assertOk()->assertSee($class->course_code);
         $this->actingAs($acad)->get('/analytics?focus='.$class->department_id)->assertOk()
-            ->assertSee('Department slot frequency')->assertSee('Class cancellations this semester')->assertSee('Faculty on leave');
+            ->assertSee('Academic Program slot frequency')->assertSee('Class cancellations this semester')->assertSee('Faculty on leave');
 
         $this->actingAs($eee)->post("/bookings/{$b->id}/cancel")->assertRedirect();
         $this->actingAs($cse)->delete('/cancellations/'.$x->id)->assertSessionHas('success');
@@ -456,7 +456,7 @@ class ApplicationTest extends TestCase
         $vc = $this->user('vc@nub.ac.bd');
         $sunday = ClassSchedule::where('day', 'SUN')->count();
         $res = $this->actingAs($vc)->get('/routine?view=master&day=SUN')->assertOk()
-            ->assertSee('All departments — Sunday master routine')->assertSee('Idle room-slots')->assertSee('Colour key');
+            ->assertSee('All programs — Sunday master routine')->assertSee('Idle room-slots')->assertSee('Colour key');
         $this->assertSame($sunday, $res->viewData('classes')->count());
         $this->assertGreaterThan(5, $res->viewData('master')['departments']->count()); // many departments merged together
         $this->actingAs($vc)->get('/routine?view=master&day=FRI&building=TB')->assertOk()->assertSee('Textile Building (TB)');
@@ -476,7 +476,7 @@ class ApplicationTest extends TestCase
         $row = $stats['departments']->first();
         $this->assertGreaterThan(0, $row['window_cells']);
         $this->assertEqualsWithDelta($row['window_cells'], $row['own_used'] + $row['other_used'] + $row['idle_allocated'], 1.0);
-        $this->actingAs($this->user('cse@nub.ac.bd'))->get('/dashboard')->assertOk()->assertSee('Used by CSE')->assertSee('Used by other depts');
+        $this->actingAs($this->user('cse@nub.ac.bd'))->get('/dashboard')->assertOk()->assertSee('Used by CSE')->assertSee('Used by other programs');
     }
 
     public function test_dashboards_filter_by_department_dates_building_type_and_shift(): void
@@ -600,8 +600,8 @@ class ApplicationTest extends TestCase
         $this->assertSame(147 * 6 * 6, $dayOnly['summary']['total_cells']);
         $this->assertSame('evening programmes', $dayOnly['heatmap']['cells']['FRI'][\App\Models\TimeSlot::where('label', 'Slot 1')->value('id')]['closed']);
         $this->actingAs($this->user('acad@nub.ac.bd'))->get('/analytics')->assertOk()
-            ->assertSee('Day shift · Saturday – Thursday')->assertSee('Evening programmes · Friday')->assertSee('147 rooms × 6 days (Sat–Thu) × 6 slots');
-        $this->actingAs($this->user('acad@nub.ac.bd'))->get('/analytics?shift=day')->assertOk()->assertDontSee('Evening programmes · Friday')->assertSee('5,292');
+            ->assertSee('Day shift · Saturday – Thursday')->assertSee('Evening programs · Friday')->assertSee('147 rooms × 6 days (Sat–Thu) × 6 slots');
+        $this->actingAs($this->user('acad@nub.ac.bd'))->get('/analytics?shift=day')->assertOk()->assertDontSee('Evening programs · Friday')->assertSee('5,292');
         $this->assertSame('day hours', $e['heatmap']['cells']['SAT'][\App\Models\TimeSlot::where('label', 'Slot 1')->value('id')]['closed']);
         $this->assertFalse($e['heatmap']['cells']['FRI'][\App\Models\TimeSlot::where('label', 'Slot 1')->value('id')]['off']);
         $this->actingAs($this->user('acad@nub.ac.bd'))->get('/analytics?shift=evening')->assertOk()
@@ -778,7 +778,7 @@ class ApplicationTest extends TestCase
         $this->assertNotNull($eeeRoom);
 
         // a department head takes a free room; another department's room is refused; other departments cannot be changed
-        $this->actingAs($cseHead)->get('/my-rooms')->assertOk()->assertSee('My department')->assertSee('Add rooms to CSE');
+        $this->actingAs($cseHead)->get('/my-rooms')->assertOk()->assertSee('My program')->assertSee('Add rooms to CSE');
         $this->actingAs($cseHead)->post('/my-rooms', ['department_id' => $cse->id, 'shift' => 'day', 'room_ids' => [$free->id, $eeeRoom]])
             ->assertRedirect()->assertSessionHas('error');
         $this->assertSame($cse->id, $alloc($free->id));
@@ -797,7 +797,7 @@ class ApplicationTest extends TestCase
         $this->assertNull($alloc($free->id));
 
         // ACAD can move a room between departments
-        $this->actingAs($acad)->get('/my-rooms?department_id='.$cse->id)->assertOk()->assertSee('Assign rooms to departments');
+        $this->actingAs($acad)->get('/my-rooms?department_id='.$cse->id)->assertOk()->assertSee('Assign rooms to programs');
         $this->actingAs($acad)->post('/my-rooms', ['department_id' => $cse->id, 'shift' => 'day', 'room_ids' => [$eeeRoom]])->assertSessionHas('success');
         $this->assertSame($cse->id, $alloc($eeeRoom));
 
@@ -814,7 +814,7 @@ class ApplicationTest extends TestCase
         config(['features.teacher_load' => true]);
         $this->actingAs($cseHead)->get('/reports/faculty-load?department_id='.$eee->id)->assertOk()->assertDontSee('>EEE<', false);
         // ACAD still sees the whole university
-        $this->actingAs($acad)->get('/analytics')->assertOk()->assertSee('All departments (whole university)');
+        $this->actingAs($acad)->get('/analytics')->assertOk()->assertSee('All programs (whole university)');
     }
 
     public function test_seat_check_matches_registered_students_to_rooms_and_plans_moves(): void
@@ -967,7 +967,7 @@ class ApplicationTest extends TestCase
         $this->assertTrue($under->every(fn ($s) => $s['status'] === 'ok' && $s['fill'] < 50));
 
         $this->actingAs($this->user('admin@nub.ac.bd'))->get('/seat-check/report')->assertOk()
-            ->assertSee('Department scorecard')->assertSee('When rooms are overloaded')->assertSee('Courses that do not fit')->assertSee('Big rooms with small classes');
+            ->assertSee('Academic Program scorecard')->assertSee('When rooms are overloaded')->assertSee('Courses that do not fit')->assertSee('Big rooms with small classes');
         $this->actingAs($this->user('cse@nub.ac.bd'))->get('/seat-check/report?department_id='.$code('BTX'))->assertForbidden();
 
         // suggestions for the add form: routine + list, own departments only
@@ -1022,7 +1022,7 @@ class ApplicationTest extends TestCase
         $this->assertSame([80, 80], [$row['theory_len'], $row['lab_len']]);
 
         $this->actingAs($this->user('vc@nub.ac.bd'))->get('/teaching-hours')->assertOk()
-            ->assertSee('Department-wise teaching hours')->assertSee('Per class: how long one theory class and one lab is')->assertSee('Course-wise hours')->assertSee('Hours by time of day');
+            ->assertSee('Program-wise teaching hours')->assertSee('Per class: how long one theory class and one lab is')->assertSee('Course-wise hours')->assertSee('Hours by time of day');
         $this->actingAs($this->user('bba@nub.ac.bd'))->get('/teaching-hours')->assertOk()->assertDontSee('Computer Science');
         $this->actingAs($this->user('bba@nub.ac.bd'))->get('/teaching-hours?department_id='.$cse->id)->assertForbidden();
         $this->actingAs($this->user('admin@nub.ac.bd'))->get('/teaching-hours/export')->assertOk()->assertDownload('teaching-hours-fall-2026.xlsx');

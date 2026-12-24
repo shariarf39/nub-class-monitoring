@@ -16,7 +16,7 @@
             </select>
         </div>
         <div class="col-md-4">
-            <label class="form-label">Department</label>
+            <label class="form-label">Academic Program</label>
             <select name="department_id" class="form-select" required>
                 @foreach($departments as $d)<option value="{{ $d->id }}" @selected(old('department_id', $schedule->department_id) == $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach
             </select>

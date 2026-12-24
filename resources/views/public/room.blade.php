@@ -65,7 +65,7 @@
     <div class="card-header">Upcoming bookings</div>
     <div class="card-body p-0">
         <table class="table table-sm mb-0">
-            <thead><tr><th>Date</th><th>Time</th><th>Department</th><th>Purpose</th><th>Status</th></tr></thead>
+            <thead><tr><th>Date</th><th>Time</th><th>Academic Program</th><th>Purpose</th><th>Status</th></tr></thead>
             @forelse($bookings as $b)
                 <tr><td>{{ $b->date->format('D d M Y') }}</td><td>{{ $b->timeRange() }}</td><td>{!! $b->department->badge() !!}</td><td>{{ $b->purposeLabel() }}</td><td><span class="badge bg-{{ $b->statusColor() }}">{{ $b->statusLabel() }}</span></td></tr>
             @empty

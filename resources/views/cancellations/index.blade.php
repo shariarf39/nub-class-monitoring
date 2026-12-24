@@ -27,7 +27,7 @@
     <div class="card-body py-2">
         <form method="GET" class="row g-2 align-items-end">
             <div class="col-sm-4 col-lg-3">
-                <label class="form-label">Department</label>
+                <label class="form-label">Academic Program</label>
                 <select name="department_id" class="form-select form-select-sm">
                     <option value="">All</option>
                     @foreach($departments as $d)<option value="{{ $d->id }}" @selected(request('department_id') == $d->id)>{{ $d->code }}</option>@endforeach
@@ -56,7 +56,7 @@
 <div class="card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-            <thead><tr><th>Date</th><th>Time</th><th>Class</th><th>Room</th><th>Department</th><th>Reason</th><th>By</th><th></th></tr></thead>
+            <thead><tr><th>Date</th><th>Time</th><th>Class</th><th>Room</th><th>Academic Program</th><th>Reason</th><th>By</th><th></th></tr></thead>
             <tbody>
             @forelse($cancellations as $x)
                 @php $c = $x->classSchedule; @endphp

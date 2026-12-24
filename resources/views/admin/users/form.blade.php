@@ -11,9 +11,9 @@
         <div class="col-md-6"><label class="form-label">Email</label><input type="email" name="email" value="{{ old('email', $user->email) }}" class="form-control" required></div>
         <div class="col-md-6"><label class="form-label">Role</label>
             <select name="role" class="form-select">@foreach(\App\Models\User::ROLES as $k => $v)<option value="{{ $k }}" @selected(old('role', $user->role) === $k)>{{ $v }}</option>@endforeach</select></div>
-        <div class="col-md-6"><label class="form-label">Designation</label><input name="designation" value="{{ old('designation', $user->designation) }}" class="form-control" placeholder="Head, Dept. of CSE"></div>
+        <div class="col-md-6"><label class="form-label">Designation</label><input name="designation" value="{{ old('designation', $user->designation) }}" class="form-control" placeholder="Head, CSE"></div>
         <div class="col-md-6"><label class="form-label">Phone</label><input name="phone" value="{{ old('phone', $user->phone) }}" class="form-control"></div>
-        <div class="col-12"><label class="form-label">Departments <small class="text-muted">(for Department Heads / Coordinators)</small></label>
+        <div class="col-12"><label class="form-label">Academic Programs <small class="text-muted">(for Deans, Heads and Coordinators)</small></label>
             <div class="d-flex flex-wrap gap-2">
                 @foreach($departments as $d)
                     <label class="border rounded px-2 py-1"><input type="checkbox" name="departments[]" value="{{ $d->id }}" @checked(in_array($d->id, $selected))> {!! $d->badge() !!}</label>

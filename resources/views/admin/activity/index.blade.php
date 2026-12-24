@@ -9,7 +9,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
     <div>
         <h3 class="page-title"><i class="bi bi-activity text-primary"></i> Activity log</h3>
-        <div class="page-sub">Who signed in and who changed what: classes, routine uploads, bookings, cancellations, exams, rooms, allocations, departments, users and semesters. Only Super Admin can see this page.</div>
+        <div class="page-sub">Who signed in and who changed what: classes, routine uploads, bookings, cancellations, exams, rooms, allocations, programs, users and semesters. Only Super Admin can see this page.</div>
     </div>
     <a href="{{ route('admin.activity.export', request()->query()) }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-download me-1"></i>Export CSV</a>
 </div>

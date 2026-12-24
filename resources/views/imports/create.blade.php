@@ -15,7 +15,7 @@
                 </select>
             </div>
             <div class="col-md-6">
-                <label class="form-label">Department</label>
+                <label class="form-label">Academic Program</label>
                 <select name="department_id" class="form-select" required>
                     @foreach($departments as $d)<option value="{{ $d->id }}" @selected(old('department_id') == $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach
                 </select>
@@ -40,7 +40,7 @@
             <div class="col-12">
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" name="replace" value="1" id="replace" checked>
-                    <label class="form-check-label" for="replace">Replace this department's existing routine for the semester (recommended when re-uploading an updated routine)</label>
+                    <label class="form-check-label" for="replace">Replace this program's existing routine for the semester (recommended when re-uploading an updated routine)</label>
                 </div>
             </div>
         </div>

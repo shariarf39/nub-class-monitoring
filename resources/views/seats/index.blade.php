@@ -94,7 +94,7 @@
 
 @if(! $data['sections'])
     <div class="alert alert-info"><i class="bi bi-info-circle me-1"></i>
-        No registered-student counts for {{ $departments->count() === 1 ? $departments->first()->code : 'these departments' }} in {{ $semester->name }} yet.
+        No registered-student counts for {{ $departments->count() === 1 ? $departments->first()->code : 'these programs' }} in {{ $semester->name }} yet.
         @if(auth()->user()->canEditSchedules()) <a href="{{ route('seats.import') }}">Upload the list</a> and the check runs on its own.@endif
     </div>
 @endif
@@ -103,7 +103,7 @@
 <div class="card mb-4 fit-plan-card">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <span><i class="bi bi-arrow-left-right me-1 text-danger"></i> Overloaded classes and where to move them</span>
-        <span class="small text-muted fw-normal">A free room at the same time, same kind (lab / classroom), enough seats; the department's own rooms and the same building first, then the smallest room that fits. Each room is offered once.</span>
+        <span class="small text-muted fw-normal">A free room at the same time, same kind (lab / classroom), enough seats; the program's own rooms and the same building first, then the smallest room that fits. Each room is offered once.</span>
     </div>
     @if($data['overloaded']->isEmpty())
         <div class="card-body text-success"><i class="bi bi-check-circle-fill me-1"></i> No class has more students than seats{{ $data['checked'] ? '' : ' (nothing could be checked yet)' }}.</div>
@@ -171,14 +171,14 @@
 </div>
 
 <div class="row g-3 mb-4">
-    {{-- ---------------------------------------------------------------- by department --}}
+    {{-- ---------------------------------------------------------------- by program --}}
     <div class="col-xl-6">
         <div class="card h-100">
-            <div class="card-header d-flex justify-content-between"><span><i class="bi bi-building me-1 text-primary"></i> By department</span>
+            <div class="card-header d-flex justify-content-between"><span><i class="bi bi-building me-1 text-primary"></i> By program</span>
                 <span class="small text-muted fw-normal">score = % of checked classes with a seat for everyone · # = rank</span></div>
             <div class="table-responsive">
                 <table class="table table-sm table-hover align-middle mb-0">
-                    <thead class="table-light"><tr><th title="Rank by seat-fit score">#</th><th>Department</th><th class="text-end">Score</th><th class="text-end">Classes</th>
+                    <thead class="table-light"><tr><th title="Rank by seat-fit score">#</th><th>Academic Program</th><th class="text-end">Score</th><th class="text-end">Classes</th>
                         <th class="text-end text-danger">Over</th><th class="text-end text-warning-emphasis">Full</th><th class="text-end text-success">Fits</th><th class="text-end">No data</th><th style="min-width:120px"></th></tr></thead>
                     <tbody>
                     @php

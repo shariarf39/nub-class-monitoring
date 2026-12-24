@@ -37,7 +37,7 @@ class BookingService
             throw ValidationException::withMessages(['end_time' => \App\Support\Hours::message()]);
         }
         if (! $user->canManageDepartment((int) $data['department_id'])) {
-            throw ValidationException::withMessages(['department_id' => 'You can only book for your own department.']);
+            throw ValidationException::withMessages(['department_id' => 'You can only book for your own program.']);
         }
 
         $semester = Semester::where('start_date', '<=', $date->toDateString())

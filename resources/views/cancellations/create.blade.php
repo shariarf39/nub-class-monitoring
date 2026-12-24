@@ -15,7 +15,7 @@
 <div class="card mb-3">
     <div class="card-body">
         <div class="d-flex align-items-center gap-2 mb-3">
-            <span class="step-dot">1</span><span class="fw-semibold">Choose the date and department</span>
+            <span class="step-dot">1</span><span class="fw-semibold">Choose the date and program</span>
         </div>
         <form method="GET" class="row g-2 align-items-end">
             <div class="col-sm-4 col-lg-3">
@@ -23,10 +23,10 @@
                 <input type="date" name="date" value="{{ $date->toDateString() }}" min="{{ $semester->start_date->toDateString() }}" max="{{ $semester->end_date->toDateString() }}" class="form-control">
             </div>
             <div class="col-sm-5 col-lg-4">
-                <label class="form-label">Department</label>
+                <label class="form-label">Academic Program</label>
                 <select name="department_id" class="form-select">
                     @if(auth()->user()->hasGlobalAccess())
-                        <option value="all" @selected($deptId === 'all')>All departments (e.g. a holiday)</option>
+                        <option value="all" @selected($deptId === 'all')>All programs (e.g. a holiday)</option>
                     @endif
                     @foreach($departments as $d)
                         <option value="{{ $d->id }}" @selected($deptId === $d->id)>{{ $d->code }} — {{ $d->name }}</option>
@@ -57,11 +57,11 @@
         @if(! $inSemester)
             <div class="card-body text-muted"><i class="bi bi-calendar-x me-1"></i>This date is outside {{ $semester->name }}.</div>
         @elseif($classes->isEmpty())
-            <div class="card-body text-muted"><i class="bi bi-cup-hot me-1"></i>No classes run on this date for the chosen department.</div>
+            <div class="card-body text-muted"><i class="bi bi-cup-hot me-1"></i>No classes run on this date for the chosen program.</div>
         @else
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-                    <thead><tr><th style="width:2.5rem"></th><th>Time</th><th>Course</th><th>Section</th><th>Faculty</th><th>Room</th><th>Department</th><th></th></tr></thead>
+                    <thead><tr><th style="width:2.5rem"></th><th>Time</th><th>Course</th><th>Section</th><th>Faculty</th><th>Room</th><th>Academic Program</th><th></th></tr></thead>
                     <tbody>
                     @foreach($classes as $c)
                         @php $done = isset($already[$c->id]); @endphp

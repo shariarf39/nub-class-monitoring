@@ -29,7 +29,7 @@ class TeachingHoursController extends Controller
             'q' => ['nullable', 'string', 'max:60'],
             'weeks' => ['nullable', 'integer', 'min:1', 'max:30'],
         ]);
-        abort_if($allowed !== null && ! empty($f['department_id']) && ! in_array((int) $f['department_id'], $allowed, true), 403, 'You can see only your own department.');
+        abort_if($allowed !== null && ! empty($f['department_id']) && ! in_array((int) $f['department_id'], $allowed, true), 403, 'You can see only your own program.');
         $f['departments'] = $allowed;
         return $f;
     }
@@ -57,8 +57,8 @@ class TeachingHoursController extends Controller
         $r1 = fn ($v) => round((float) $v, 2);
 
         $book = new Spreadsheet();
-        $sheet = $book->getActiveSheet()->setTitle('Departments');
-        $rows = [['Department', 'Name', 'Classes/week', 'Hours/week', 'Theory h/week', 'Lab h/week', 'Lab share %', 'Theory classes/week', 'Lab classes/week',
+        $sheet = $book->getActiveSheet()->setTitle('Academic Programs');
+        $rows = [['Academic Program', 'Name', 'Classes/week', 'Hours/week', 'Theory h/week', 'Lab h/week', 'Lab share %', 'Theory classes/week', 'Lab classes/week',
             'Room hours/week', 'Combined (shared) h/week', "Semester hours ({$d['weeks']} weeks)", 'Semester theory h', 'Semester lab h', 'Courses', 'Theory courses', 'Lab courses',
             'Sections', 'Hours per course', 'One theory class (most common)', 'One lab (most common)', 'Days', 'Busiest day', 'Busiest day hours', 'Evening h/week', 'Rooms', 'Teachers', 'Rank by hours']];
         foreach ($d['departments'] as $r) {
@@ -74,7 +74,7 @@ class TeachingHoursController extends Controller
         }
         $this->fill($sheet, $rows);
 
-        $rows = [['Department', 'Course', 'Title', 'Kind', 'Sections', 'Section list', 'Classes/week', 'Theory h/week', 'Lab h/week', 'Total h/week', 'Hours per section', "Semester hours ({$d['weeks']} weeks)", 'Avg class (min)', 'Days',
+        $rows = [['Academic Program', 'Course', 'Title', 'Kind', 'Sections', 'Section list', 'Classes/week', 'Theory h/week', 'Lab h/week', 'Total h/week', 'Hours per section', "Semester hours ({$d['weeks']} weeks)", 'Avg class (min)', 'Days',
             'Theory: one class', 'Theory classes/week per section', 'Theory h/week per section', 'Theory times', 'Lab: one class', 'Lab classes/week per section', 'Lab h/week per section', 'Lab times']];
         foreach ($d['courses'] as $c) {
             $rows[] = [$c['department']->code, $c['code'], $c['title'], $c['kind'], $c['sections']->count(), $c['sections']->join(', '), $r1($c['classes']),
@@ -87,7 +87,7 @@ class TeachingHoursController extends Controller
         }
         $this->fill($book->createSheet()->setTitle('Courses'), $rows);
 
-        $rows = [array_merge(['Department'], array_map(fn ($x) => Days::name($x), Days::codes()), ['Total'])];
+        $rows = [array_merge(['Academic Program'], array_map(fn ($x) => Days::name($x), Days::codes()), ['Total'])];
         foreach ($d['byDay'] as $code => $days) {
             $rows[] = array_merge([$code === 'ALL' ? 'All' : $code], array_map(fn ($x) => $r1($days[$x] ?? 0), Days::codes()), [$r1(array_sum($days))]);
         }

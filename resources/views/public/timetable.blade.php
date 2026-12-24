@@ -6,7 +6,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-end mb-2">
     <div>
         <h3 class="page-title"><i class="bi bi-grid-3x3-gap text-primary"></i> Room timetable — {{ Days::name($day) }}{{ $date ? ', '.$date->format('d M Y') : '' }}</h3>
-        <div class="page-sub">Every room × time slot, colour-coded by department. Striped green = free. {{ $parity ? 'Showing '.$parity.'-week labs.' : 'Odd/even-week labs are both shown.' }}</div>
+        <div class="page-sub">Every room × time slot, colour-coded by program. Striped green = free. {{ $parity ? 'Showing '.$parity.'-week labs.' : 'Odd/even-week labs are both shown.' }}</div>
     </div>
     <button onclick="window.print()" class="btn btn-outline-secondary btn-sm d-print-none"><i class="bi bi-printer"></i> Print</button>
 </div>
@@ -30,12 +30,12 @@
                 </div>
             </div>
             <div class="col-auto">
-                <label class="form-label small mb-0">Department</label>
+                <label class="form-label small mb-0">Academic Program</label>
                 <select name="department_id" class="form-select form-select-sm">
-                    <option value="">All departments</option>
+                    <option value="">All programs</option>
                     @if($ttMine && count($ttMine) < $departments->count())
-                        <optgroup label="My departments">@foreach($departments->whereIn('id', $ttMine) as $d)<option value="{{ $d->id }}" @selected($filters['department_id'] === $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach</optgroup>
-                        <optgroup label="Other departments">@foreach($departments->whereNotIn('id', $ttMine) as $d)<option value="{{ $d->id }}" @selected($filters['department_id'] === $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach</optgroup>
+                        <optgroup label="My programs">@foreach($departments->whereIn('id', $ttMine) as $d)<option value="{{ $d->id }}" @selected($filters['department_id'] === $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach</optgroup>
+                        <optgroup label="Other programs">@foreach($departments->whereNotIn('id', $ttMine) as $d)<option value="{{ $d->id }}" @selected($filters['department_id'] === $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach</optgroup>
                     @else
                         @foreach($departments as $d)<option value="{{ $d->id }}" @selected($filters['department_id'] === $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach
                     @endif
@@ -65,7 +65,7 @@
                 <a href="{{ $ttGo(['day' => $k, 'date' => null]) }}" class="period-pill {{ $day === $k && ! $ttDate ? 'active' : '' }}">{{ substr($v, 0, 3) }}</a>
             @endforeach
             @if($ttMine && ! $ttDept)
-                <a href="{{ $ttGo(['department_id' => $ttMine[0]]) }}" class="period-pill ms-2"><i class="bi bi-building"></i> My department</a>
+                <a href="{{ $ttGo(['department_id' => $ttMine[0]]) }}" class="period-pill ms-2"><i class="bi bi-building"></i> My program</a>
             @endif
         </div>
     </div>

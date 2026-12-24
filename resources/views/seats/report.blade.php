@@ -14,7 +14,7 @@
     <div>
         <div class="eyebrow mb-1">{{ $semester?->name ?? 'No semester' }} · Seat check</div>
         <h3 class="page-title"><i class="bi bi-bar-chart-line text-primary"></i> Detailed analysis</h3>
-        <div class="page-sub">How well each department's classes fit their rooms: scores and ranking, crowded days and times, how full rooms are, buildings, courses, and big rooms left half empty.</div>
+        <div class="page-sub">How well each program's classes fit their rooms: scores and ranking, crowded days and times, how full rooms are, buildings, courses, and big rooms left half empty.</div>
     </div>
     <div class="d-flex gap-2 d-print-none">
         <a href="{{ $link([]) }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-clipboard2-pulse me-1"></i>Room fit &amp; move plan</a>
@@ -61,19 +61,19 @@
     </div>
 </div>
 
-{{-- ---------------------------------------------------------------- departments --}}
+{{-- ---------------------------------------------------------------- programs --}}
 @php
     $ranked = $data['departments']->filter(fn ($r) => $r['rank'] !== null)->sortBy('rank')->values();
 @endphp
 <div class="row g-3 mb-4">
     <div class="col-xl-8">
         <div class="card h-100">
-            <div class="card-header d-flex flex-wrap justify-content-between gap-2"><span><i class="bi bi-building me-1 text-primary"></i> Department scorecard</span>
-                <span class="small text-muted fw-normal">Score = % of the department's checked classes with a seat for everyone. A ≥ 90 · B 75–89 · C 60–74 · D under 60</span></div>
+            <div class="card-header d-flex flex-wrap justify-content-between gap-2"><span><i class="bi bi-building me-1 text-primary"></i> Academic Program scorecard</span>
+                <span class="small text-muted fw-normal">Score = % of the program's checked classes with a seat for everyone. A ≥ 90 · B 75–89 · C 60–74 · D under 60</span></div>
             <div class="table-responsive">
                 <table class="table table-sm table-hover align-middle mb-0">
                     <thead class="table-light"><tr>
-                        <th>#</th><th>Department</th><th style="min-width:150px">Score</th><th class="text-end">Checked</th>
+                        <th>#</th><th>Academic Program</th><th style="min-width:150px">Score</th><th class="text-end">Checked</th>
                         <th class="text-end text-danger">Over</th><th class="text-end text-warning-emphasis">Full</th><th class="text-end text-success">Fits</th>
                         <th class="text-end" title="Fits, but under {{ SeatCheckService::UNDER }}% of the seats used">Underused</th><th class="text-end">Avg fill</th><th class="text-end" title="Students without a seat, all overloaded room-times">No seat</th><th class="text-end" title="The worst single overload">Worst</th>
                     </tr></thead>
@@ -125,7 +125,7 @@
                         </div>
                     </div>
                 @empty
-                    <div class="text-muted small">No department has a registration list yet.</div>
+                    <div class="text-muted small">No program has a registration list yet.</div>
                 @endforelse
             </div>
         </div>
@@ -169,7 +169,7 @@
 {{-- ---------------------------------------------------------------- fill bands --}}
 <div class="card mb-4">
     <div class="card-header d-flex flex-wrap justify-content-between gap-2"><span><i class="bi bi-bar-chart-steps me-1 text-primary"></i> How full the rooms are</span>
-        <span class="small text-muted fw-normal">Share of each department's checked classes by % of seats taken</span></div>
+        <span class="small text-muted fw-normal">Share of each program's checked classes by % of seats taken</span></div>
     <div class="card-body">
         <div class="fit-band-legend mb-3">
             @foreach(SeatCheckService::BANDS as $k => $b)<span><i style="background:{{ $bandColors[$k] }}"></i>{{ $b[2] }}</span>@endforeach
@@ -186,7 +186,7 @@
             </div>
         @endforeach
         <details class="mt-3 small"><summary class="text-muted">Show as a table</summary>
-            <table class="table table-sm mt-2 mb-0"><thead><tr><th>Department</th>@foreach(SeatCheckService::BANDS as $b)<th class="text-end">{{ $b[2] }}</th>@endforeach</tr></thead>
+            <table class="table table-sm mt-2 mb-0"><thead><tr><th>Academic Program</th>@foreach(SeatCheckService::BANDS as $b)<th class="text-end">{{ $b[2] }}</th>@endforeach</tr></thead>
                 <tbody>@foreach($data['dist'] as $code => $bands)<tr><td>{{ $code === 'ALL' ? 'All' : $code }}</td>@foreach($bands as $n)<td class="text-end">{{ $n }}</td>@endforeach</tr>@endforeach</tbody></table>
         </details>
     </div>

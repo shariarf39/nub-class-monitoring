@@ -41,8 +41,8 @@
                     @foreach(request()->except(['department_id', 'focus']) as $k => $v)
                         @if(is_string($v))<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif
                     @endforeach
-                    <select name="department_id" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Department">
-                        @if($allOption ?? true)<option value="">All departments</option>@endif
+                    <select name="department_id" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Academic Program">
+                        @if($allOption ?? true)<option value="">All programs</option>@endif
                         @foreach($pickerDepartments as $pd)
                             <option value="{{ $pd->id }}" @selected($hmDept?->id === $pd->id)>{{ $pd->code }} — {{ $pd->name }}</option>
                         @endforeach
@@ -110,8 +110,8 @@
             @endforeach
             @if($hmDept)<span><i class="lg-sw outline"></i>over 100%: more classes than its rooms</span>@endif
             @if(! $hmDept && collect($heatmap['cells'])->flatten(1)->contains(fn ($c) => ! empty($c['closed'])))<span><i class="lg-sw off-sw"></i>left out by the shift filter (Day = Saturday–Thursday, 6 slots; Evening = Friday)</span>@endif
-            @if($hmDept)<span><i class="lg-sw off-sw"></i>not {{ $hmDept->code }}'s hours ({{ $hmDept->shift === 'evening' ? 'Saturday–Thursday: evening programmes teach only on Friday' : 'Friday and after 5:20 PM' }}): not counted</span>@endif
-            @if(collect($heatmap['cells'])->flatten(1)->contains(fn ($c) => ! empty($c['after']) && ! empty($c['off'])))<span><i class="lg-sw off-sw"></i>Friday after {{ \App\Support\Hours::eveningUntilLabel() }} (the counting limit): not part of the total; a room-slot here is added only when a class is held there. Saturday–Thursday after 5:20 PM is not counted at all: evening programmes teach only on Friday</span>@endif
+            @if($hmDept)<span><i class="lg-sw off-sw"></i>not {{ $hmDept->code }}'s hours ({{ $hmDept->shift === 'evening' ? 'Saturday–Thursday: evening programs teach only on Friday' : 'Friday and after 5:20 PM' }}): not counted</span>@endif
+            @if(collect($heatmap['cells'])->flatten(1)->contains(fn ($c) => ! empty($c['after']) && ! empty($c['off'])))<span><i class="lg-sw off-sw"></i>Friday after {{ \App\Support\Hours::eveningUntilLabel() }} (the counting limit): not part of the total; a room-slot here is added only when a class is held there. Saturday–Thursday after 5:20 PM is not counted at all: evening programs teach only on Friday</span>@endif
             <span><i class="lg-sw break-sw"></i>Jumu'ah break (Friday 1:00–2:10): not a slot, not counted</span>
             <span class="text-muted">· the number under the % is {{ $hmDept ? 'classes / its rooms' : 'rooms still free' }}</span>
         </div>
@@ -122,7 +122,7 @@
                     {{ $scope['outside'] }} of its classes are in rooms outside its allocation, so a slot can pass 100%.
                 @endif
             @else
-                Red = high density (peak, 80%+), blue = moderate, green = comfortable; a deeper shade = busier within the band. Pick a department to measure it against its own allocated rooms.
+                Red = high density (peak, 80%+), blue = moderate, green = comfortable; a deeper shade = busier within the band. Pick a program to measure it against its own allocated rooms.
             @endif
             See exactly which rooms in the <a href="{{ route('timetable', array_filter(['department_id' => $hmDept?->id])) }}">timetable</a>.
         </div>

@@ -1,4 +1,4 @@
-{{-- Merged routine of every department for one day: rooms down the side, slots across. --}}
+{{-- Merged routine of every program for one day: rooms down the side, slots across. --}}
 @php
     $mIdle = $master['total'] - $master['used'];
     $mPct = $master['total'] ? round($master['used'] / $master['total'] * 100, 1) : 0;
@@ -7,7 +7,7 @@
 @endphp
 <div class="row g-3 mb-3">
     <div class="col-6 col-md-3"><div class="mini-stat"><div class="label">Classes on {{ \App\Support\Days::name($state['day']) }}</div><div class="value">{{ $classes->count() }}</div></div></div>
-    <div class="col-6 col-md-3"><div class="mini-stat"><div class="label">Departments teaching</div><div class="value">{{ $master['departments']->count() }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="mini-stat"><div class="label">Academic Programs teaching</div><div class="value">{{ $master['departments']->count() }}</div></div></div>
     <div class="col-6 col-md-3"><div class="mini-stat"><div class="label">Room-slots used</div><div class="value">{{ number_format($master['used']) }} <small class="text-muted fs-6">/ {{ number_format($master['total']) }}</small></div></div></div>
     <div class="col-6 col-md-3"><div class="mini-stat"><div class="label">Idle room-slots</div><div class="value">{{ number_format($mIdle) }} <small class="text-muted fs-6">{{ round(100 - $mPct, 1) }}%</small></div></div></div>
 </div>
@@ -21,7 +21,7 @@
             @endforeach
             <span><i class="lg-sw master-idle-sw"></i>Idle: room free</span>
             <span><i class="lg-sw outline"></i>Clash: 2+ classes in one room</span>
-            <span><span class="owner-tag" style="background:#64748b;color:#fff">CODE</span> room allocated to that department · <i class="bi bi-moon-stars-fill"></i> = evening shift</span>
+            <span><span class="owner-tag" style="background:#64748b;color:#fff">CODE</span> room allocated to that program · <i class="bi bi-moon-stars-fill"></i> = evening shift</span>
         </div>
     </div>
 </div>

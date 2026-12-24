@@ -63,7 +63,7 @@ class AnalyticsController extends Controller
                     fputcsv($out, [$r['room']->label(), $r['room']->building, $r['room']->type, $r['room']->capacity, $r['classes'], $r['hours'], $r['occupied'], $r['pct']]);
                 }
             } elseif ($type === 'departments') {
-                fputcsv($out, ['Rank', 'Department', 'Classes/week', 'Sections', 'Faculty', 'Contact hours', 'Allocated rooms', 'Rooms used', 'Allocated-room utilisation %', 'Classes in own rooms %', 'Idle allocated slots', 'Room clashes', 'Score']);
+                fputcsv($out, ['Rank', 'Academic Program', 'Classes/week', 'Sections', 'Faculty', 'Contact hours', 'Allocated rooms', 'Rooms used', 'Allocated-room utilisation %', 'Classes in own rooms %', 'Idle allocated slots', 'Room clashes', 'Score']);
                 foreach ($data['departments'] as $d) {
                     fputcsv($out, [$d['rank'], $d['department']->code, $d['classes'], $d['sections'], $d['faculty'], $d['hours'], $d['allocated_rooms'], $d['rooms_used'], $d['alloc_util'], $d['in_own_rooms'], $d['idle_allocated'], $d['clashes'], $d['score']]);
                 }

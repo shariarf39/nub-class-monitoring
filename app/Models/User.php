@@ -17,7 +17,7 @@ class User extends Authenticatable
         'super_admin' => 'Super Admin',
         'acad' => 'Academic Office (ACAD)',
         'vc' => 'Vice Chancellor',
-        'dept_admin' => 'Department Head / Coordinator',
+        'dept_admin' => 'Dean / Head / Coordinator',
     ];
 
     protected $fillable = ['name', 'email', 'password', 'role', 'designation', 'phone', 'is_active'];
@@ -35,7 +35,7 @@ class User extends Authenticatable
 
     public function departments(): BelongsToMany
     {
-        return $this->belongsToMany(Department::class);
+        return $this->belongsToMany(Department::class)->orderBy('departments.code'); // A–Z everywhere
     }
 
     public function roleLabel(): string

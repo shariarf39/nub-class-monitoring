@@ -65,7 +65,7 @@ class FacultyLoadController extends Controller
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Department', 'Teacher', 'Load', 'Contact hours/week', 'Classes/week', 'Theory', 'Lab', 'Courses', 'Sections', 'Days',
+            fputcsv($out, ['Academic Program', 'Teacher', 'Load', 'Contact hours/week', 'Classes/week', 'Theory', 'Lab', 'Courses', 'Sections', 'Days',
                 'Busiest day', 'Hours on busiest day', 'Longest back-to-back run', 'Evening classes', 'Earliest start', 'Latest end', 'Rooms', 'Teaching clashes', 'Invigilation duties', 'Cancelled classes', 'Courses taught']);
             foreach ($rows as $r) {
                 fputcsv($out, [$r['department']->code, $r['faculty'], $r['band'], $r['hours'], $r['classes'], $r['theory'], $r['lab'], $r['courses'], $r['sections'],

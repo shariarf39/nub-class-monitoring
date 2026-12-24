@@ -113,7 +113,7 @@ class CancellationController extends Controller
         $saved = 0;
         foreach (ClassSchedule::whereIn('id', $data['class_ids'])->get() as $class) {
             if (! $user->canManageDepartment($class->department_id)) {
-                abort(403, 'You can only cancel your own department\'s classes.');
+                abort(403, 'You can only cancel your own program\'s classes.');
             }
             if (! $runs->has($class->id)) {
                 throw ValidationException::withMessages(['class_ids' => "{$class->course_code} ({$class->section}) does not run on ".$date->format('D, d M Y').'.']);

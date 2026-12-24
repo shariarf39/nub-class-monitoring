@@ -109,7 +109,7 @@ class ReportController extends Controller
     public function department(Department $department, Request $request, AnalyticsService $analytics)
     {
         $u = $request->user();
-        abort_if($u->isDeptAdmin() && ! $u->hasGlobalAccess() && ! $u->canManageDepartment($department->id), 403, 'You can see only your own department\'s report.');
+        abort_if($u->isDeptAdmin() && ! $u->hasGlobalAccess() && ! $u->canManageDepartment($department->id), 403, 'You can see only your own program\'s report.');
         $semester = Semester::current();
         $classes = $semester
             ? ClassSchedule::with('room')->where('semester_id', $semester->id)->where('department_id', $department->id)

@@ -6,7 +6,7 @@
 <div class="card">
     <div class="card-body p-0">
         <table class="table table-hover mb-0 align-middle">
-            <thead class="table-light"><tr><th>#</th><th>Requested</th><th>Room</th><th>Date &amp; time</th><th>Dept</th><th>Purpose / title</th><th>Step</th><th class="text-end">Decision</th></tr></thead>
+            <thead class="table-light"><tr><th>#</th><th>Requested</th><th>Room</th><th>Date &amp; time</th><th>Program</th><th>Purpose / title</th><th>Step</th><th class="text-end">Decision</th></tr></thead>
             @forelse($pending as $b)
                 <tr>
                     <td><a href="{{ route('bookings.show', $b) }}">#{{ $b->id }}</a></td>
@@ -15,7 +15,7 @@
                     <td>{{ $b->date->format('D d M') }}<br><small>{{ $b->timeRange() }}</small></td>
                     <td>{!! $b->department->badge() !!}</td>
                     <td>{{ $b->purposeLabel() }}<br><small class="text-muted">{{ Str::limit($b->title, 50) }}</small></td>
-                    <td><span class="badge bg-{{ $b->statusColor() }}">{{ $b->status === 'pending_acad' ? 'ACAD' : 'Department' }}</span>
+                    <td><span class="badge bg-{{ $b->statusColor() }}">{{ $b->status === 'pending_acad' ? 'ACAD' : 'Academic Program' }}</span>
                         @if($b->queueAhead)<br><span class="badge bg-light text-dark border">{{ $b->queueAhead }} ahead in queue</span>@endif</td>
                     <td class="text-end text-nowrap">
                         <form method="POST" action="{{ route('bookings.approve', $b) }}" class="d-inline">@csrf

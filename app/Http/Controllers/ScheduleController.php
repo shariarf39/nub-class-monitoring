@@ -296,6 +296,6 @@ class ScheduleController extends Controller
 
     private function authorizeDept(Request $request, int $departmentId): void
     {
-        abort_unless($request->user()->canManageDepartment($departmentId), 403, 'This department is not assigned to you.');
+        abort_unless($request->user()->canManageDepartment($departmentId), 403, 'This program is not assigned to you.');
     }
 }

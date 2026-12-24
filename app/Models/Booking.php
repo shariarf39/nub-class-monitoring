@@ -23,7 +23,7 @@ class Booking extends Model
 
     public const STATUSES = [
         'pending_acad' => 'Waiting for ACAD approval',
-        'pending_department' => 'Waiting for Department approval',
+        'pending_department' => 'Waiting for program approval',
         'approved' => 'Approved',
         'rejected' => 'Rejected',
         'cancelled' => 'Cancelled',

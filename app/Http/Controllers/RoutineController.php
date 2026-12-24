@@ -24,13 +24,13 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 class RoutineController extends Controller
 {
     public const VIEWS = [
-        'department' => ['Department', 'building'],
+        'department' => ['Academic Program', 'building'],
         'section' => ['Section / batch', 'people'],
         'faculty' => ['Teacher', 'person-badge'],
         'room' => ['Room', 'door-open'],
         'course' => ['Course', 'journal-bookmark'],
         'day' => ['Day', 'calendar-day'],
-        'master' => ['All departments', 'collection'],
+        'master' => ['All programs', 'collection'],
     ];
 
     public const BUILDINGS = \App\Support\RoomCode::BUILDINGS;
@@ -129,7 +129,7 @@ class RoutineController extends Controller
         $sh->getStyle('A5:A'.max(5, $last))->getFont()->setBold(true);
 
         $list = $book->createSheet()->setTitle('List');
-        $list->fromArray(['Day', 'Start', 'End', 'Course', 'Section', 'Faculty', 'Room', 'Department', 'Type', 'Weeks'], null, 'A1');
+        $list->fromArray(['Day', 'Start', 'End', 'Course', 'Section', 'Faculty', 'Room', 'Academic Program', 'Type', 'Weeks'], null, 'A1');
         $r = 2;
         foreach ($classes as $c) {
             $list->fromArray([Days::name($c->day), substr($c->start_time, 0, 5), substr($c->end_time, 0, 5), $c->course_code, $c->section, $c->faculty,
@@ -251,7 +251,7 @@ class RoutineController extends Controller
             'course' => ($st['course'] ?? 'Course').' routine',
             'room' => 'Room '.($st['room']?->label() ?? '—').' routine',
             'day' => Days::name($st['day']).' routine'.($st['all_departments'] ? ' (all departments)' : " ({$d})"),
-            'master' => 'All departments — '.Days::name($st['day']).' master routine'.($st['building'] ? ' · '.self::BUILDINGS[$st['building']] : ''),
+            'master' => 'All programs — '.Days::name($st['day']).' master routine'.($st['building'] ? ' · '.self::BUILDINGS[$st['building']] : ''),
         };
     }
 
@@ -306,7 +306,7 @@ class RoutineController extends Controller
             $classes = $all->where('day', $day)->sortBy('start_time');
             $m = $this->master($classes, $slots, $st);
             $sh = $book->createSheet()->setTitle(Days::name($day));
-            $sh->setCellValue('A1', 'Master routine (all departments) — '.Days::name($day).' — '.$semester->name)->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+            $sh->setCellValue('A1', 'Master routine (all programs) — '.Days::name($day).' — '.$semester->name)->getStyle('A1')->getFont()->setBold(true)->setSize(14);
             $sh->setCellValue('A2', "Northern University Bangladesh · {$classes->count()} classes · {$m['used']} of {$m['total']} room-slots used, "
                 .($m['total'] - $m['used']).' idle · exported '.now()->format('d M Y H:i'));
             $sh->setCellValue('A4', 'Room');
@@ -343,7 +343,7 @@ class RoutineController extends Controller
 
         // colour key + full merged list
         $key = $book->createSheet()->setTitle('Colour key');
-        $key->fromArray(['Colour', 'Code', 'Department'], null, 'A1');
+        $key->fromArray(['Colour', 'Code', 'Academic Program'], null, 'A1');
         $r = 2;
         foreach (Department::orderBy('code')->get() as $d) {
             $key->getStyle('A'.$r)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(ltrim($d->color, '#'));
@@ -356,7 +356,7 @@ class RoutineController extends Controller
         $key->getColumnDimension('C')->setAutoSize(true);
 
         $list = $book->createSheet()->setTitle('All classes');
-        $list->fromArray(['Day', 'Start', 'End', 'Room', 'Department', 'Course', 'Section', 'Faculty', 'Type', 'Weeks'], null, 'A1');
+        $list->fromArray(['Day', 'Start', 'End', 'Room', 'Academic Program', 'Course', 'Section', 'Faculty', 'Type', 'Weeks'], null, 'A1');
         $r = 2;
         foreach ($all->sortBy(fn ($c) => Days::order($c->day).$c->start_time.$c->room?->code) as $c) {
             $list->fromArray([Days::name($c->day), substr($c->start_time, 0, 5), substr($c->end_time, 0, 5), $c->room?->label(), $c->department->code,

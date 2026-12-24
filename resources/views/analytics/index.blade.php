@@ -11,13 +11,13 @@
 <div class="d-flex flex-wrap justify-content-between align-items-end mb-3">
     <div>
         <h3 class="page-title"><i class="bi bi-graph-up-arrow text-primary"></i> Class &amp; Room Analytics — {{ $semester->name }}</h3>
-        <div class="page-sub">How the university's rooms are used across the week: busy and quiet times, buildings, departments and data problems.</div>
+        <div class="page-sub">How the university's rooms are used across the week: busy and quiet times, buildings, programs and data problems.</div>
     </div>
     <div class="d-flex gap-2 d-print-none">
         <div class="dropdown">
             <button class="btn btn-outline-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-download"></i> Export CSV</button>
             <ul class="dropdown-menu dropdown-menu-end">
-                <li><a class="dropdown-item" href="{{ route('analytics.export', ['type' => 'departments'] + request()->only(['department_id', 'building', 'type', 'shift'])) }}">Department ranking</a></li>
+                <li><a class="dropdown-item" href="{{ route('analytics.export', ['type' => 'departments'] + request()->only(['department_id', 'building', 'type', 'shift'])) }}">Academic Program ranking</a></li>
                 <li><a class="dropdown-item" href="{{ route('analytics.export', ['type' => 'rooms'] + request()->only(['department_id', 'building', 'type', 'shift'])) }}">Room utilisation</a></li>
                 <li><a class="dropdown-item" href="{{ route('analytics.export', ['type' => 'slots'] + request()->only(['department_id', 'building', 'type', 'shift'])) }}">Day × slot heatmap</a></li>
             </ul>
@@ -65,7 +65,7 @@
 @if($dated)
     <div class="mb-3">@include('analytics._heatmap', ['heatmap' => $capView['heatmap'], 'slots' => $capView['slots'], 'days' => $capView['days'], 'scope' => $capView['scope'], 'rowLabels' => $capView['rowLabels']])</div>
     <div class="mb-3">@include('analytics._dates')</div>
-    <div class="alert alert-light border small mb-3"><i class="bi bi-info-circle me-1"></i>The sections below describe the <b>typical week</b> of the routine (with the same department, building, room-type and shift filters).</div>
+    <div class="alert alert-light border small mb-3"><i class="bi bi-info-circle me-1"></i>The sections below describe the <b>typical week</b> of the routine (with the same program, building, room-type and shift filters).</div>
 @endif
 
 <div class="row g-3 mb-3">
@@ -121,24 +121,24 @@
     </div>
 </div>
 
-{{-- Department ranking --}}
+{{-- Academic Program ranking --}}
 <div class="card mb-3">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-trophy"></i> Department performance — how well each department uses its rooms</span>
+        <span><i class="bi bi-trophy"></i> Academic Program performance — how well each program uses its rooms</span>
         <a class="small" data-bs-toggle="collapse" href="#scoreHelp">How is the score calculated?</a>
     </div>
     <div class="collapse" id="scoreHelp">
         <div class="alert alert-light border m-3 mb-0 small">
             <b>Score (0–100)</b> = 60% × <i>use of own rooms</i> + 25% × <i>classes held in own rooms</i> + 15% × <i>clash-free share</i>.<br>
-            <b>Use of own rooms</b>: of all slots in the department's shift window (Day = Sat–Thu day slots; Evening = Friday until {{ \App\Support\Hours::eveningUntilLabel() }}, plus Friday classes after it) in the rooms allocated to it, the share in which it actually holds a class.
-            <b>Idle allocated slots</b> are slots in those rooms nobody used — capacity that can be lent to other departments through bookings.
+            <b>Use of own rooms</b>: of all slots in the program's shift window (Day = Sat–Thu day slots; Evening = Friday until {{ \App\Support\Hours::eveningUntilLabel() }}, plus Friday classes after it) in the rooms allocated to it, the share in which it actually holds a class.
+            <b>Idle allocated slots</b> are slots in those rooms nobody used — capacity that can be lent to other programs through bookings.
         </div>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table table-sm table-hover align-middle mb-0">
                 <thead class="table-light">
-                    <tr><th>#</th><th>Department</th><th class="text-end">Classes</th><th class="text-end">Sections</th><th class="text-end">Faculty</th><th class="text-end">Hours</th>
+                    <tr><th>#</th><th>Academic Program</th><th class="text-end">Classes</th><th class="text-end">Sections</th><th class="text-end">Faculty</th><th class="text-end">Hours</th>
                         <th class="text-end">Allocated</th><th class="text-end">Used</th><th style="width:14%">Use of own rooms</th><th class="text-end">In own rooms</th><th class="text-end">Idle slots</th><th class="text-end">Clashes</th><th>Peak slot</th><th style="width:12%">Score</th></tr>
                 </thead>
                 <tbody>
@@ -168,10 +168,10 @@
 </div>
 
 <div class="row g-3 mb-3">
-    {{-- Department × slot --}}
+    {{-- Academic Program × slot --}}
     <div class="col-12">
         <div class="card h-100">
-            <div class="card-header d-flex flex-wrap justify-content-between gap-2"><span><i class="bi bi-people"></i> When does each department teach? (classes per slot, whole week)</span><span class="small fw-normal text-muted"><i class="bi bi-caret-up-fill"></i> department's highest slot · <i class="bi bi-caret-down-fill"></i> lowest used slot</span></div>
+            <div class="card-header d-flex flex-wrap justify-content-between gap-2"><span><i class="bi bi-people"></i> When does each program teach? (classes per slot, whole week)</span><span class="small fw-normal text-muted"><i class="bi bi-caret-up-fill"></i> program's highest slot · <i class="bi bi-caret-down-fill"></i> lowest used slot</span></div>
             <div class="card-body">
                 <div class="table-responsive">
                     <table class="table heat mb-0">
@@ -196,9 +196,9 @@
                     [['style' => 'background:'.Heat::bg(0)], '· = no class'],
                     [['style' => 'background:'.Heat::bg($deptSlotMax * .3, $deptSlotMax)], 'few classes'],
                     [['style' => 'background:'.Heat::bg($deptSlotMax, $deptSlotMax)], $deptSlotMax.' classes (most)'],
-                    [['html' => '<i class="bi bi-caret-up-fill"></i>'], "department's highest slot"],
+                    [['html' => '<i class="bi bi-caret-up-fill"></i>'], "program's highest slot"],
                     [['html' => '<i class="bi bi-caret-down-fill"></i>'], 'lowest slot it uses'],
-                    [['html' => '<span class="badge bg-secondary">CODE</span>'], 'badge colour = department colour'],
+                    [['html' => '<span class="badge bg-secondary">CODE</span>'], 'badge colour = program colour'],
                 ]])
             </div>
         </div>

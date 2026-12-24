@@ -89,7 +89,7 @@ class ExamController extends Controller
             'rows.*.room_id.required' => 'Row :position: choose a room.',
             'rows.*.date.required' => 'Row :position: date is missing.',
         ]);
-        abort_unless($request->user()->canManageDepartment((int) $data['department_id']), 403, 'This department is not assigned to you.');
+        abort_unless($request->user()->canManageDepartment((int) $data['department_id']), 403, 'This program is not assigned to you.');
 
         $semester = Semester::findOrFail($data['semester_id']);
         $planned = [];
@@ -222,7 +222,7 @@ class ExamController extends Controller
         $label = ExamSchedule::TYPES[$request->input('exam_type')] ?? null;
         $type = $label ? (preg_match('/exam|quiz|test/i', $label) ? $label : $label.' exam') : 'Exam';
         $sh->setCellValue('A1', 'Northern University Bangladesh — '.$type.' routine, '.($semester?->name ?? ''))->getStyle('A1')->getFont()->setBold(true)->setSize(14);
-        $sh->fromArray(['Date', 'Day', 'Time', 'Department', 'Course', 'Title', 'Section', 'Room', 'Students', 'Invigilators', 'Type'], null, 'A3');
+        $sh->fromArray(['Date', 'Day', 'Time', 'Academic Program', 'Course', 'Title', 'Section', 'Room', 'Students', 'Invigilators', 'Type'], null, 'A3');
         $row = 4;
         foreach ($exams as $x) {
             $sh->fromArray([$x->date->format('d M Y'), $x->date->format('l'), $x->timeRange(), $x->department->code, $x->course_code, $x->course_title,

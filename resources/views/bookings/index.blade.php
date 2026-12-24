@@ -21,7 +21,7 @@
 <div class="card">
     <div class="card-body p-0">
         <table class="table table-sm table-hover mb-0 align-middle">
-            <thead class="table-light"><tr><th>#</th><th>Date</th><th>Time</th><th>Room</th><th>Dept</th><th>Purpose</th><th>Title</th><th>Started by</th><th>Status</th></tr></thead>
+            <thead class="table-light"><tr><th>#</th><th>Date</th><th>Time</th><th>Room</th><th>Program</th><th>Purpose</th><th>Title</th><th>Started by</th><th>Status</th></tr></thead>
             @forelse($bookings as $b)
                 <tr>
                     <td><a href="{{ route('bookings.show', $b) }}">#{{ $b->id }}</a></td>
@@ -31,7 +31,7 @@
                     <td>{!! $b->department->badge() !!}</td>
                     <td>{{ $b->purposeLabel() }}</td>
                     <td>{{ Str::limit($b->title, 40) }}</td>
-                    <td><small>{{ $b->initiated_by === 'acad' ? 'ACAD' : 'Department' }}</small></td>
+                    <td><small>{{ $b->initiated_by === 'acad' ? 'ACAD' : 'Academic Program' }}</small></td>
                     <td><span class="badge bg-{{ $b->statusColor() }}">{{ $b->statusLabel() }}</span></td>
                 </tr>
             @empty

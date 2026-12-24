@@ -22,7 +22,7 @@
             <dt class="col-sm-3">Purpose</dt><dd class="col-sm-9">{{ $booking->purposeLabel() }} — {{ $booking->title }}</dd>
             @if($booking->description)<dt class="col-sm-3">Details</dt><dd class="col-sm-9">{{ $booking->description }}</dd>@endif
             @if($booking->expected_attendees)<dt class="col-sm-3">People</dt><dd class="col-sm-9">{{ $booking->expected_attendees }}</dd>@endif
-            <dt class="col-sm-3">Requested</dt><dd class="col-sm-9">{{ $booking->requester?->name }} ({{ $booking->initiated_by === 'acad' ? 'ACAD' : 'Department' }}) · {{ $booking->created_at->format('d M Y H:i') }}</dd>
+            <dt class="col-sm-3">Requested</dt><dd class="col-sm-9">{{ $booking->requester?->name }} ({{ $booking->initiated_by === 'acad' ? 'ACAD' : 'Academic Program' }}) · {{ $booking->created_at->format('d M Y H:i') }}</dd>
         </dl>
     </div>
 </div>
@@ -34,7 +34,7 @@
             @if($booking->acad_approved_at)<span class="text-success"><i class="bi bi-check-circle"></i> {{ $booking->acadApprover?->name }}, {{ $booking->acad_approved_at->format('d M H:i') }}</span>
             @else<span class="text-muted">waiting</span>@endif</li>
         @if($booking->initiated_by === 'acad')
-            <li class="list-group-item">Department approval:
+            <li class="list-group-item">Academic Program approval:
                 @if($booking->dept_approved_at)<span class="text-success"><i class="bi bi-check-circle"></i> {{ $booking->deptApprover?->name }}, {{ $booking->dept_approved_at->format('d M H:i') }}</span>
                 @else<span class="text-muted">waiting</span>@endif</li>
         @endif

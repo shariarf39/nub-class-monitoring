@@ -163,7 +163,7 @@
         @include('partials.legend', ['items' => [
             ...($filters['type'] !== 'lab' ? [[['style' => 'background:#16a34a'], 'green edge = classroom']] : []),
             ...($filters['type'] !== 'classroom' ? [[['style' => 'background:#7c3aed'], 'purple edge = lab']] : []),
-            [['html' => '<span class="badge" style="background:#64748b;color:#fff">CODE</span>'], 'department the room is allocated to (moon = evening shift); beside a busy room, the department using it'],
+            [['html' => '<span class="badge" style="background:#64748b;color:#fff">CODE</span>'], 'program the room is allocated to (moon = evening shift); beside a busy room, the program using it'],
             [['html' => '<span class="badge text-bg-warning">Exam</span>'], 'exam in the room'],
             [['html' => '<span class="badge bg-dark">Booked</span>'], 'approved room booking'],
             [['html' => '<span class="badge bg-warning text-dark">1 request</span>'], 'booking request waiting for approval'],

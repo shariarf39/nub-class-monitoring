@@ -3,7 +3,7 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-end mb-3">
     <div><h3 class="page-title">Room allocation — {{ $semester?->name }}</h3>
-        <div class="page-sub">Which department each room is given to, for the Day and the Evening shift. Used for "use of own rooms" in analytics.</div></div>
+        <div class="page-sub">Which program each room is given to, for the Day and the Evening shift. Used for "use of own rooms" in analytics.</div></div>
     <form method="GET" class="d-flex gap-2">
         <select name="building" class="form-select form-select-sm" onchange="this.form.submit()">
             <option value="">All buildings</option>
@@ -40,7 +40,7 @@
 </form>
 </div>
 <div class="col-lg-3">
-    <div class="card"><div class="card-header">Rooms per department</div>
+    <div class="card"><div class="card-header">Rooms per program</div>
         <div class="card-body p-0"><table class="table table-sm mb-0">
             <thead><tr><th></th><th class="text-end">Day</th><th class="text-end">Evening</th></tr></thead>
             @foreach($summary as $code => $n)<tr><td>{{ $code }}</td><td class="text-end">{{ $n['day'] }}</td><td class="text-end">{{ $n['evening'] }}</td></tr>@endforeach

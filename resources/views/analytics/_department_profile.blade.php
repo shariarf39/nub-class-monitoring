@@ -9,14 +9,14 @@
 
 <div class="card mb-3" id="profile">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <span><i class="bi bi-bar-chart-steps me-1 text-primary"></i> Department slot frequency — highest and lowest</span>
+        <span><i class="bi bi-bar-chart-steps me-1 text-primary"></i> Academic Program slot frequency — highest and lowest</span>
         <span class="small text-muted fw-normal">Day departments: Sat–Thu day slots · Evening departments: all slots and days</span>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>
             <tr>
-                <th>Department</th>
+                <th>Academic Program</th>
                 <th><i class="bi bi-arrow-up-circle text-danger"></i> Highest slot</th>
                 <th><i class="bi bi-arrow-down-circle text-primary"></i> Lowest slot</th>
                 <th>Unused slots</th>
@@ -69,7 +69,7 @@
     <div class="card-footer small text-muted">
         Morning = starts before 12:00 · Afternoon = 12:00–17:00 · Evening = 17:00 or later.
         <span class="legend-chip" style="background:#9dc8f7"></span> morning <span class="legend-chip" style="background:#338ced"></span> afternoon <span class="legend-chip" style="background:#0e3d7e"></span> evening.
-        Click a department to open its detail below.
+        Click a program to open its detail below.
     </div>
 </div>
 
@@ -86,7 +86,7 @@
     @endphp
     <div class="card mb-3 focus-card" id="focus" style="--dept: {{ $fd->color }}">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <span class="d-flex align-items-center gap-2"><i class="bi bi-bullseye text-primary"></i> Department detail: {!! $fd->badge() !!} <span class="fw-normal">{{ $fd->name }}</span></span>
+            <span class="d-flex align-items-center gap-2"><i class="bi bi-bullseye text-primary"></i> Academic Program detail: {!! $fd->badge() !!} <span class="fw-normal">{{ $fd->name }}</span></span>
             <div class="dept-picker d-print-none">
                 @if($scope['department'] ?? null)
                     @foreach($allDepartments as $pd)
@@ -162,7 +162,7 @@
                         {{ $focusRow['outside_own'] }} classes outside own rooms · {{ $focusRow['lab_share'] }}% labs ·
                         {{ $focusRow['active_days'] }} teaching days
                     </div>
-                    <a href="{{ route('reports.department', $fd) }}" class="btn btn-sm btn-light mt-2">Full department report <i class="bi bi-arrow-right"></i></a>
+                    <a href="{{ route('reports.department', $fd) }}" class="btn btn-sm btn-light mt-2">Full program report <i class="bi bi-arrow-right"></i></a>
                 </div>
             </div>
         </div>
@@ -177,7 +177,7 @@
     </div>
     <div class="card-body">
         @if(! $cancellations['total'])
-            <div class="text-muted"><i class="bi bi-calendar-check me-1"></i>No classes have been cancelled this semester. When ACAD or a department cancels a class, the frequency by department, reason and slot appears here.</div>
+            <div class="text-muted"><i class="bi bi-calendar-check me-1"></i>No classes have been cancelled this semester. When ACAD or a program cancels a class, the frequency by program, reason and slot appears here.</div>
         @else
             @php $cSlotMax = max(1, max($cancellations['by_slot'] ?: [1])); $cDeptMax = max(1, collect($cancellations['departments'])->max('count')); @endphp
             <div class="row g-4">
@@ -189,7 +189,7 @@
                     @endforeach
                 </div>
                 <div class="col-lg-5">
-                    <div class="fw-semibold small mb-2">By department <span class="text-muted fw-normal">(rate = cancelled ÷ classes scheduled over {{ $cancellations['weeks'] }} weeks)</span></div>
+                    <div class="fw-semibold small mb-2">By program <span class="text-muted fw-normal">(rate = cancelled ÷ classes scheduled over {{ $cancellations['weeks'] }} weeks)</span></div>
                     @foreach($cancellations['departments'] as $r)
                         <div class="d-flex align-items-center gap-2 mb-1 small">
                             <span class="dept-swatch" style="background:{{ $r['department']->color }}"></span>

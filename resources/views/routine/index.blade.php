@@ -31,7 +31,7 @@
     <div>
         <div class="eyebrow mb-1">{{ $semester?->name }} · Routine viewer</div>
         <h3 class="page-title">{{ $title }}</h3>
-        <div class="page-sub">{{ $v === 'master' ? 'Every department\'s classes merged into one routine: each room, each slot, for the chosen day.' : 'See the routine by department, section, teacher, room, course or day, or every department together.' }}</div>
+        <div class="page-sub">{{ $v === 'master' ? 'Every program\'s classes merged into one routine: each room, each slot, for the chosen day.' : 'See the routine by program, section, teacher, room, course or day, or every program together.' }}</div>
     </div>
     <div class="d-flex gap-2 d-print-none">
         <div class="btn-group btn-group-sm">
@@ -62,7 +62,7 @@
         <div class="row g-2 align-items-end">
             @if($v !== 'room' && $v !== 'master')
                 <div class="col-sm-6 col-lg-3">
-                    <label class="form-label">Department</label>
+                    <label class="form-label">Academic Program</label>
                     <select name="department_id" class="form-select form-select-sm" onchange="this.form.submit()">
                         @foreach($departments as $d)<option value="{{ $d->id }}" @selected($dept?->id === $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach
                     </select>
@@ -119,7 +119,7 @@
                 <div class="col-auto">
                     <div class="form-check mb-1">
                         <input class="form-check-input" type="checkbox" name="all_departments" value="1" id="allDept" @checked($state['all_departments']) onchange="this.form.submit()">
-                        <label class="form-check-label small" for="allDept">All departments</label>
+                        <label class="form-check-label small" for="allDept">All programs</label>
                     </div>
                 </div>
             @endif
@@ -211,13 +211,13 @@
                     ->map(fn ($d) => [['style' => 'background:'.$d->color], $d->code.' — '.$d->name])->values()
                     ->push([['class' => 'master-idle-sw'], 'hatched row = no class that day'])->all()])
             </div>
-            <div class="card-footer small text-muted border-top-0">Each chip's left edge and tint is the colour of the department teaching it. "lab" marks a lab class; Odd/Even = alternate weeks. A class longer than one slot appears in every slot it covers; a faded "continued" chip is a class that runs a few minutes into the next slot (for example 5:30 – 7:10 PM shows in Evening 2 too). The time is shown when it does not match the slot.@if($canAdd) Hover an empty cell and click <i class="bi bi-plus-lg"></i> to add a class there.@endif</div>
+            <div class="card-footer small text-muted border-top-0">Each chip's left edge and tint is the colour of the program teaching it. "lab" marks a lab class; Odd/Even = alternate weeks. A class longer than one slot appears in every slot it covers; a faded "continued" chip is a class that runs a few minutes into the next slot (for example 5:30 – 7:10 PM shows in Evening 2 too). The time is shown when it does not match the slot.@if($canAdd) Hover an empty cell and click <i class="bi bi-plus-lg"></i> to add a class there.@endif</div>
         </div>
     @else
         <div class="card">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-                    <thead><tr><th>Day</th><th>Time</th><th>Course</th><th>Section</th><th>Teacher</th><th>Room</th><th>Department</th><th>Type</th></tr></thead>
+                    <thead><tr><th>Day</th><th>Time</th><th>Course</th><th>Section</th><th>Teacher</th><th>Room</th><th>Academic Program</th><th>Type</th></tr></thead>
                     <tbody>
                     @foreach($classes->groupBy('day') as $day => $list)
                         <tr class="group-row"><th colspan="8">{{ Days::name($day) }} <span class="fw-normal text-muted">· {{ $list->count() }} {{ Str::plural('class', $list->count()) }}</span></th></tr>

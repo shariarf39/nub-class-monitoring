@@ -1,9 +1,9 @@
 @extends('layouts.app')
-@section('title', 'Departments')
+@section('title', 'Academic Programs')
 @section('content')
 <div class="d-flex justify-content-between align-items-end mb-3">
-    <div><h3 class="page-title">Departments &amp; colour codes</h3><div class="page-sub">Each department's colour is used in the timetable and reports.</div></div>
-    <a href="{{ route('admin.departments.create') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Add department</a>
+    <div><h3 class="page-title">Academic Programs &amp; colour codes</h3><div class="page-sub">Each program's colour is used in the timetable and reports.</div></div>
+    <a href="{{ route('admin.departments.create') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Add program</a>
 </div>
 <div class="card"><div class="card-body p-0">
 <table class="table table-hover mb-0 align-middle">
@@ -14,7 +14,7 @@
             <td class="text-end">{{ $d->schedules_count }}</td><td class="text-end">{{ $d->users_count }}</td>
             <td class="text-end text-nowrap">
                 <a href="{{ route('admin.departments.edit', $d) }}" class="btn btn-sm btn-outline-secondary py-0"><i class="bi bi-pencil"></i></a>
-                <form method="POST" action="{{ route('admin.departments.destroy', $d) }}" class="d-inline" onsubmit="return confirm('Delete department?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0"><i class="bi bi-trash"></i></button></form>
+                <form method="POST" action="{{ route('admin.departments.destroy', $d) }}" class="d-inline" onsubmit="return confirm('Delete program?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0"><i class="bi bi-trash"></i></button></form>
             </td>
         </tr>
     @endforeach

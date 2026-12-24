@@ -24,7 +24,7 @@ class MyRoomsController extends Controller
         $semester = Semester::current();
         abort_unless($semester, 404);
         $departments = Department::whereIn('id', $user->managedDepartmentIds())->orderBy('code')->get();
-        abort_if($departments->isEmpty(), 403, 'No department is assigned to you.');
+        abort_if($departments->isEmpty(), 403, 'No program is assigned to you.');
         $department = $departments->firstWhere('id', $request->integer('department_id')) ?? $departments->first();
         $shift = $request->input('shift') === 'evening' ? 'evening' : ($request->has('shift') ? 'day' : ($department->shift === 'evening' ? 'evening' : 'day'));
 
@@ -65,7 +65,7 @@ class MyRoomsController extends Controller
             'room_ids.*' => ['integer', 'exists:rooms,id'],
         ], ['room_ids.required' => 'Tick at least one room.']);
         $deptId = (int) $data['department_id'];
-        abort_unless($user->canManageDepartment($deptId), 403, 'This department is not assigned to you.');
+        abort_unless($user->canManageDepartment($deptId), 403, 'This program is not assigned to you.');
 
         $added = 0;
         $moved = [];
@@ -97,7 +97,7 @@ class MyRoomsController extends Controller
         }
         $back = redirect()->route('my-rooms', ['department_id' => $deptId, 'shift' => $data['shift']]);
         if ($refused) {
-            $back->with('error', 'Already allocated to another department (ask ACAD to move them): '.implode(', ', $refused).'.');
+            $back->with('error', 'Already allocated to another program (ask ACAD to move them): '.implode(', ', $refused).'.');
         }
         return $back->with('success', $msg);
     }

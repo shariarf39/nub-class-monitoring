@@ -7,7 +7,7 @@
 <h3 class="page-title mb-1"><i class="bi bi-bookmark-plus text-success"></i> Book a free room</h3>
 <p class="page-sub mb-3">
     @if(auth()->user()->hasGlobalAccess())
-        As ACAD, you book on behalf of a department — the department head/coordinator then approves it.
+        As ACAD, you book on behalf of a program — the program head/coordinator then approves it.
     @else
         Your request goes to ACAD for approval. Requests are handled first come, first served.
     @endif
@@ -44,7 +44,7 @@
             </select>
         </div>
         <div class="col-md-6">
-            <label class="form-label">For department</label>
+            <label class="form-label">For program</label>
             <select name="department_id" class="form-select" required>
                 @foreach($departments as $d)<option value="{{ $d->id }}" @selected(old('department_id') == $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach
             </select>

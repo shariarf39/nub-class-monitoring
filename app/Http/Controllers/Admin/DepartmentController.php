@@ -23,7 +23,7 @@ class DepartmentController extends Controller
     public function store(Request $request)
     {
         Department::create($this->validated($request));
-        return redirect()->route('admin.departments.index')->with('success', 'Department added.');
+        return redirect()->route('admin.departments.index')->with('success', 'Academic Program added.');
     }
 
     public function edit(Department $department)
@@ -34,16 +34,16 @@ class DepartmentController extends Controller
     public function update(Request $request, Department $department)
     {
         $department->update($this->validated($request, $department));
-        return redirect()->route('admin.departments.index')->with('success', 'Department updated.');
+        return redirect()->route('admin.departments.index')->with('success', 'Academic Program updated.');
     }
 
     public function destroy(Department $department)
     {
         if ($department->schedules()->exists()) {
-            return back()->with('error', 'This department has classes in the routine. Delete or move them first.');
+            return back()->with('error', 'This program has classes in the routine. Delete or move them first.');
         }
         $department->delete();
-        return back()->with('success', 'Department deleted.');
+        return back()->with('success', 'Academic Program deleted.');
     }
 
     private function validated(Request $request, ?Department $department = null): array

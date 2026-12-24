@@ -27,9 +27,9 @@
     <div class="card-body py-3">
         <div class="row g-2 align-items-end">
             <div class="col-sm-6 col-lg-3">
-                <label class="form-label">Department</label>
+                <label class="form-label">Academic Program</label>
                 <select name="department_id" class="form-select form-select-sm">
-                    <option value="">{{ auth()->user()->isDeptAdmin() && ! auth()->user()->hasGlobalAccess() ? "All my departments" : "All departments" }}</option>
+                    <option value="">{{ auth()->user()->isDeptAdmin() && ! auth()->user()->hasGlobalAccess() ? "All my programs" : "All programs" }}</option>
                     @foreach($departments as $d)<option value="{{ $d->id }}" @selected($departmentId === $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach
                 </select>
             </div>

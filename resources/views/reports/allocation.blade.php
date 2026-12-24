@@ -9,8 +9,8 @@
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
     <div>
         <div class="eyebrow mb-1">{{ $semester?->name ?? 'No semester' }}</div>
-        <h3 class="page-title">Classroom allocation by department</h3>
-        <div class="page-sub">How many classrooms and labs each department holds, for the day and evening shifts.</div>
+        <h3 class="page-title">Classroom allocation by program</h3>
+        <div class="page-sub">How many classrooms and labs each program holds, for the day and evening shifts.</div>
     </div>
     <div class="d-flex gap-2 d-print-none">
         @if(auth()->user()->hasGlobalAccess())
@@ -29,7 +29,7 @@
     <div class="col-6 col-xl-3">
         <div class="kpi"><span class="kpi-icon green"><i class="bi bi-check2-square"></i></span>
             <div class="label">Allocated</div><div class="value">{{ $totals['allocated'] }}</div>
-            <div class="hint">classrooms given to a department</div></div>
+            <div class="hint">classrooms given to a program</div></div>
     </div>
     <div class="col-6 col-xl-3">
         <div class="kpi"><span class="kpi-icon violet"><i class="bi bi-pc-display"></i></span>
@@ -38,21 +38,21 @@
     </div>
     <div class="col-6 col-xl-3">
         <div class="kpi"><span class="kpi-icon amber"><i class="bi bi-building"></i></span>
-            <div class="label">Departments</div><div class="value">{{ $totals['departments'] }}</div>
+            <div class="label">Academic Programs</div><div class="value">{{ $totals['departments'] }}</div>
             <div class="hint">holding at least one room</div></div>
     </div>
 </div>
 
 <div class="card mb-4">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-table me-1 text-primary"></i> Department summary</span>
+        <span><i class="bi bi-table me-1 text-primary"></i> Academic Program summary</span>
         <span class="small text-muted fw-normal">Sorted by number of classrooms</span>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>
             <tr>
-                <th>Department</th>
+                <th>Academic Program</th>
                 <th class="text-end">Day</th>
                 <th class="text-end">Evening</th>
                 <th style="min-width:220px">Classrooms</th>
@@ -95,7 +95,7 @@
                 <td>Total</td>
                 <td class="text-end">{{ $rows->sum('day') }}</td>
                 <td class="text-end">{{ $rows->sum('evening') }}</td>
-                <td><span class="small text-muted fw-normal">a room shared by day and evening departments counts for both</span></td>
+                <td><span class="small text-muted fw-normal">a room shared by day and evening programs counts for both</span></td>
                 <td class="text-end">{{ $rows->sum('labs') }}</td>
                 <td class="text-end">{{ number_format($rows->sum('seats')) }}</td>
                 <td class="text-end">{{ number_format($rows->sum('classes')) }}</td>
@@ -106,7 +106,7 @@
     </div>
 </div>
 
-<h5 class="fw-bold mb-3">Rooms held by each department</h5>
+<h5 class="fw-bold mb-3">Rooms held by each program</h5>
 <div class="row g-3">
     @foreach($rows as $r)
         @php $d = $r['department']; @endphp
@@ -117,7 +117,7 @@
                         <div>
                             {!! $d->badge() !!}
                             <div class="fw-semibold mt-1">{{ $d->name }}</div>
-                            <div class="small text-muted">{{ ucfirst($d->shift) }} programme</div>
+                            <div class="small text-muted">{{ ucfirst($d->shift) }} program</div>
                         </div>
                         <div class="text-end">
                             <div class="big">{{ $r['classrooms'] }}</div>
@@ -149,7 +149,7 @@
     @endforeach
 </div>
 <div class="mt-2">@include('partials.legend', ['items' => [
-    [['style' => 'background:linear-gradient(90deg,#2563eb,#dc2626,#16a34a)'], 'square beside a department = its colour (used on every routine and chart)'],
+    [['style' => 'background:linear-gradient(90deg,#2563eb,#dc2626,#16a34a)'], 'square beside a program = its colour (used on every routine and chart)'],
     [['html' => '<span class="room-pill">101</span>'], 'classroom'],
     [['html' => '<span class="room-pill lab">101</span>'], 'lab'],
     [['html' => '<span class="room-pill">101 <span class="shift">D</span></span>'], 'day shift only'],
@@ -158,7 +158,7 @@
 
 @if($unassigned->isNotEmpty())
     <div class="card mt-4">
-        <div class="card-header"><i class="bi bi-question-circle me-1 text-warning"></i> Rooms not allocated to a department</div>
+        <div class="card-header"><i class="bi bi-question-circle me-1 text-warning"></i> Rooms not allocated to a program</div>
         <div class="card-body">
             @foreach($unassigned as $note => $list)
                 <div class="mb-2">

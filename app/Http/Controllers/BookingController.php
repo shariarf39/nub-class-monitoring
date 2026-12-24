@@ -91,7 +91,7 @@ class BookingController extends Controller
         $ahead = $this->bookings->earlierPending($booking)->count();
 
         $msg = $booking->status === 'pending_department'
-            ? 'Booking created. The department must now approve it.'
+            ? 'Booking created. The program must now approve it.'
             : 'Booking request sent to ACAD for approval.';
         if ($ahead) {
             $msg .= " Note: {$ahead} earlier request(s) for the same room/time are ahead of you (first come, first served).";

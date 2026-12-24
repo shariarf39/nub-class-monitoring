@@ -41,7 +41,7 @@
     <div class="col-6 col-xl-3">
         <div class="kpi"><span class="kpi-icon green"><i class="bi bi-journal-bookmark"></i></span>
             <div class="label">Classes / week</div><div class="value">{{ number_format($stats['summary']['classes']) }}</div>
-            <div class="hint">{{ $own ? $stats['scope']['department']->name : 'across all departments' }}</div></div>
+            <div class="hint">{{ $own ? $stats['scope']['department']->name : 'across all programs' }}</div></div>
     </div>
     <div class="col-6 col-xl-3">
         <div class="kpi"><span class="kpi-icon amber"><i class="bi bi-inbox"></i></span>
@@ -75,10 +75,10 @@
     <div class="col-xl-7">
         <div class="card mb-3">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-diagram-3 me-1 text-primary"></i> {{ $own ? 'Classrooms allocated to my department' : 'Classrooms allocated per department' }}</span>
+                <span><i class="bi bi-diagram-3 me-1 text-primary"></i> {{ $own ? 'Classrooms allocated to my program' : 'Classrooms allocated per program' }}</span>
                 <span class="d-flex gap-3">
                     @if($user->canEditSchedules())<a href="{{ route('my-rooms') }}" class="small fw-normal"><i class="bi bi-pencil-square"></i> {{ $own ? 'Set my rooms' : 'Assign rooms' }}</a>@endif
-                    <a href="{{ route('reports.allocation') }}" class="small fw-normal">All departments <i class="bi bi-arrow-right"></i></a>
+                    <a href="{{ route('reports.allocation') }}" class="small fw-normal">All programs <i class="bi bi-arrow-right"></i></a>
                 </span>
             </div>
             <div class="card-body">
@@ -97,10 +97,10 @@
         </div>
 
         <div class="card mb-3">
-            <div class="card-header"><i class="bi bi-building me-1 text-primary"></i> {{ $user->hasGlobalAccess() ? 'All departments' : 'My departments' }}</div>
+            <div class="card-header"><i class="bi bi-building me-1 text-primary"></i> {{ $user->hasGlobalAccess() ? 'All programs' : 'My programs' }}</div>
             <div class="table-responsive">
                 <table class="table table-hover mb-0 align-middle">
-                    <thead><tr><th>Department</th><th class="text-end">Classes</th><th class="text-end">Rooms</th><th class="text-end">Own-room use</th><th class="text-end">Rank</th><th></th></tr></thead>
+                    <thead><tr><th>Academic Program</th><th class="text-end">Classes</th><th class="text-end">Rooms</th><th class="text-end">Own-room use</th><th class="text-end">Rank</th><th></th></tr></thead>
                     <tbody>
                     @forelse($departments as $d)
                         @php($r = $deptRows->first(fn($x) => $x['department']->id === $d->id))
@@ -116,7 +116,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="text-muted">No departments assigned to your account.</td></tr>
+                        <tr><td colspan="6" class="text-muted">No programs assigned to your account.</td></tr>
                     @endforelse
                     </tbody>
                 </table>

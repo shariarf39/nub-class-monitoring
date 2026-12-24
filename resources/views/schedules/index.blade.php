@@ -15,7 +15,7 @@
 
 <form class="card mb-3" method="GET">
     <div class="card-body py-2 row g-2 align-items-end">
-        <div class="col-auto"><label class="form-label small mb-0">Department</label>
+        <div class="col-auto"><label class="form-label small mb-0">Academic Program</label>
             <select name="department_id" class="form-select form-select-sm"><option value="">All mine</option>
                 @foreach($departments as $d)<option value="{{ $d->id }}" @selected(request('department_id') == $d->id)>{{ $d->code }}</option>@endforeach</select></div>
         <div class="col-auto"><label class="form-label small mb-0">Day</label>
@@ -34,7 +34,7 @@
     <div class="card-body p-0">
         <div class="table-responsive">
         <table class="table table-sm table-hover mb-0 align-middle">
-            <thead class="table-light"><tr><th>Dept</th><th>Day</th><th>Time</th><th>Room</th><th>Course</th><th>Section</th><th>Faculty</th><th>Type</th><th>Source</th><th></th></tr></thead>
+            <thead class="table-light"><tr><th>Program</th><th>Day</th><th>Time</th><th>Room</th><th>Course</th><th>Section</th><th>Faculty</th><th>Type</th><th>Source</th><th></th></tr></thead>
             @forelse($schedules as $c)
                 <tr>
                     <td>{!! $c->department->badge() !!}</td>
@@ -63,11 +63,11 @@
 <div class="mt-3">{{ $schedules->links() }}</div>
 
 @if(request('department_id'))
-<form method="POST" action="{{ route('schedules.bulk-delete') }}" class="mt-4 text-end" onsubmit="return confirm('Delete the WHOLE routine of this department for {{ $semester?->name }}?')">
+<form method="POST" action="{{ route('schedules.bulk-delete') }}" class="mt-4 text-end" onsubmit="return confirm('Delete the WHOLE routine of this program for {{ $semester?->name }}?')">
     @csrf
     <input type="hidden" name="department_id" value="{{ request('department_id') }}">
     <input type="hidden" name="confirm" value="1">
-    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Delete this department's whole routine</button>
+    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Delete this program's whole routine</button>
 </form>
 @endif
 @endsection

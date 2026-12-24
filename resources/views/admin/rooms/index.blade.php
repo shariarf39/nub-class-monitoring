@@ -4,7 +4,7 @@
 <div class="d-flex justify-content-between align-items-end mb-3">
     <div><h3 class="page-title">Rooms &amp; labs</h3><div class="page-sub">{{ $rooms->count() }} rooms shown.</div></div>
     <div class="d-flex gap-2">
-        <a href="{{ route('admin.allocations') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-diagram-3"></i> Department allocation</a>
+        <a href="{{ route('admin.allocations') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-diagram-3"></i> Academic Program allocation</a>
         <a href="{{ route('admin.rooms.create') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Add room</a>
     </div>
 </div>

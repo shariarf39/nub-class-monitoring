@@ -8,15 +8,15 @@
     <div class="row g-2 align-items-end">
         <div class="col-12 col-md-4 col-xl-3"><label class="form-label small mb-0">Search</label>
             <input type="search" name="q" value="{{ $f['q'] ?? '' }}" class="form-control form-control-sm" placeholder="Course, section, teacher, room…"></div>
-        <div class="col-6 col-md-4 col-xl-2"><label class="form-label small mb-0">Department</label>
+        <div class="col-6 col-md-4 col-xl-2"><label class="form-label small mb-0">Academic Program</label>
             <select name="department_id" class="form-select form-select-sm">
-                @if($departments->count() > 1)<option value="">All departments</option>@endif
+                @if($departments->count() > 1)<option value="">All programs</option>@endif
                 @foreach($departments as $d)<option value="{{ $d->id }}" @selected(($f['department_id'] ?? null) == $d->id)>{{ $d->code }}</option>@endforeach
             </select></div>
-        <div class="col-6 col-md-4 col-xl-2"><label class="form-label small mb-0">Programme</label>
+        <div class="col-6 col-md-4 col-xl-2"><label class="form-label small mb-0">Shift</label>
             <select name="shift" class="form-select form-select-sm"><option value="">Day & evening</option>
-                <option value="day" @selected(($f['shift'] ?? null) === 'day')>Day programmes</option>
-                <option value="evening" @selected(($f['shift'] ?? null) === 'evening')>Evening programmes</option>
+                <option value="day" @selected(($f['shift'] ?? null) === 'day')>Day shift</option>
+                <option value="evening" @selected(($f['shift'] ?? null) === 'evening')>Evening shift</option>
             </select></div>
         <div class="col-6 col-md-3 col-xl-2"><label class="form-label small mb-0">Day</label>
             <select name="day" class="form-select form-select-sm"><option value="">All days</option>

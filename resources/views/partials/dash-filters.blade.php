@@ -1,7 +1,7 @@
 {{--
-    Shared filter bar: department, period (typical week / one date / date range), building, room type, shift.
-    Params: $f (DashFilters::from), $action (form URL), $deptOptions (Collection|null; null = department fixed),
-            $allOption (bool: offer "All departments"), $semester
+    Shared filter bar: program, period (typical week / one date / date range), building, room type, shift.
+    Params: $f (DashFilters::from), $action (form URL), $deptOptions (Collection|null; null = program fixed),
+            $allOption (bool: offer "All programs"), $semester
 --}}
 @php
     $dfQuick = \App\Support\DashFilters::quickRanges($semester ?? null);
@@ -15,9 +15,9 @@
         <div class="row g-2 align-items-end">
             @if($deptOptions)
                 <div class="col-sm-6 col-lg-3">
-                    <label class="form-label small mb-0">Department</label>
+                    <label class="form-label small mb-0">Academic Program</label>
                     <select name="department_id" class="form-select form-select-sm">
-                        @if($allOption ?? true)<option value="">All departments (whole university)</option>@endif
+                        @if($allOption ?? true)<option value="">All programs (whole university)</option>@endif
                         @foreach($deptOptions as $d)
                             <option value="{{ $d->id }}" @selected($f['department_id'] === $d->id)>{{ $d->code }} — {{ $d->name }}</option>
                         @endforeach

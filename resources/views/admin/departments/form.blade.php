@@ -1,8 +1,8 @@
 @extends('layouts.app')
-@section('title', 'Department')
+@section('title', 'Academic Program')
 @section('content')
 <div class="row justify-content-center"><div class="col-lg-6">
-<h3 class="page-title mb-3">{{ $department->exists ? 'Edit '.$department->code : 'Add department' }}</h3>
+<h3 class="page-title mb-3">{{ $department->exists ? 'Edit '.$department->code : 'Add program' }}</h3>
 <form method="POST" action="{{ $department->exists ? route('admin.departments.update', $department) : route('admin.departments.store') }}" class="card">
     @csrf @if($department->exists) @method('PUT') @endif
     <div class="card-body row g-3">

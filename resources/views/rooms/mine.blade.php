@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Department rooms')
+@section('title', 'Academic Program rooms')
 @section('content')
 @php
     $day = $mine->where('shift', 'day');
@@ -10,10 +10,10 @@
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
     <div>
         <div class="eyebrow mb-1">{{ $semester->name }} · Rooms</div>
-        <h3 class="page-title">{{ $canMove ? 'Assign rooms to departments' : 'My department\'s rooms' }}</h3>
+        <h3 class="page-title">{{ $canMove ? 'Assign rooms to programs' : 'My program\'s rooms' }}</h3>
         <div class="page-sub">Choose which classrooms and labs belong to {{ $department->code }}. Everyone sees the owner on the room, timetable and room-finder pages.</div>
     </div>
-    <a href="{{ route('reports.allocation') }}" class="btn btn-light btn-sm"><i class="bi bi-diagram-3 me-1"></i>All departments' rooms</a>
+    <a href="{{ route('reports.allocation') }}" class="btn btn-light btn-sm"><i class="bi bi-diagram-3 me-1"></i>All programs' rooms</a>
 </div>
 
 @if($departments->count() > 1)
@@ -85,7 +85,7 @@
         <div class="d-flex flex-wrap gap-3 small text-muted mb-3">
             <span><span class="legend-box free"></span> Not allocated: tick to take it</span>
             <span><span class="legend-box own"></span> Already {{ $department->code }}'s</span>
-            <span><span class="legend-box other"></span> Another department's{{ $canMove ? ': ticking moves it to '.$department->code : ' (ask ACAD to move it)' }}</span>
+            <span><span class="legend-box other"></span> Another program's{{ $canMove ? ': ticking moves it to '.$department->code : ' (ask ACAD to move it)' }}</span>
             <span><i class="bi bi-mortarboard"></i> = {{ $department->code }} classes already held in the room</span>
         </div>
         <div class="room-pick-grid">

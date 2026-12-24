@@ -8,7 +8,7 @@
 <div class="card">
     <div class="card-body p-0">
         <table class="table table-sm table-hover mb-0 align-middle">
-            <thead class="table-light"><tr><th>#</th><th>When</th><th>Semester</th><th>Dept</th><th>File</th><th>Layout</th><th class="text-end">Classes</th><th class="text-end">Skipped</th><th>By</th><th></th></tr></thead>
+            <thead class="table-light"><tr><th>#</th><th>When</th><th>Semester</th><th>Program</th><th>File</th><th>Layout</th><th class="text-end">Classes</th><th class="text-end">Skipped</th><th>By</th><th></th></tr></thead>
             @forelse($batches as $b)
                 <tr>
                     <td>{{ $b->id }}</td>

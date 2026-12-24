@@ -15,6 +15,12 @@
 <body class="login-body">
 <div class="login-shell">
     <section class="login-hero d-none d-lg-flex">
+        {{-- campus photos, slowly crossfading behind the text --}}
+        <div class="hero-photos" aria-hidden="true">
+            @foreach(['front', 'lab', 'campus'] as $ph)
+                <div class="hero-photo" style="background-image:url('{{ asset('images/campus/'.$ph.'.jpg') }}')"></div>
+            @endforeach
+        </div>
         <div class="d-flex align-items-center gap-2">
             <span class="brand-logo"><img src="{{ asset('images/nub-logo.png') }}" alt="Northern University Bangladesh logo"></span>
             <span class="lh-sm">
@@ -25,11 +31,16 @@
         <div>
             <div class="hero-logo mb-4"><img src="{{ asset('images/nub-logo.png') }}" alt=""></div>
             <h1 class="hero-title">Every classroom, every slot, at a glance.</h1>
-            <p class="hero-text">Department routines, free-room search, booking approvals and utilisation analytics for the TB, MB and Basement buildings.</p>
+            <p class="hero-text">Academic Program routines, free-room search, booking approvals and utilisation analytics for the TB, MB and Basement buildings.</p>
+            <div class="hero-thumbs">
+                @foreach(['front' => 'Campus', 'campus' => 'Classroom building', 'lab' => 'Computer lab'] as $ph => $cap)
+                    <figure><img src="{{ asset('images/campus/'.$ph.'-sm.jpg') }}" alt="NUB {{ strtolower($cap) }}" loading="lazy"><figcaption>{{ $cap }}</figcaption></figure>
+                @endforeach
+            </div>
             <ul class="hero-points">
-                <li><i class="bi bi-grid-3x3-gap"></i> Live room timetable with department colour codes</li>
+                <li><i class="bi bi-grid-3x3-gap"></i> Live room timetable with program colour codes</li>
                 <li><i class="bi bi-bookmark-check"></i> First-come-first-served booking with ACAD approval</li>
-                <li><i class="bi bi-graph-up-arrow"></i> Slot frequency and department performance analytics</li>
+                <li><i class="bi bi-graph-up-arrow"></i> Slot frequency and program performance analytics</li>
             </ul>
         </div>
         <div class="hero-foot">© {{ date('Y') }} Northern University Bangladesh</div>
@@ -39,10 +50,15 @@
         <div class="login-card">
             <div class="text-center mb-4">
                 <img src="{{ asset('images/nub-logo.png') }}" alt="Northern University Bangladesh logo" class="login-card-logo">
-                <div class="small text-muted mt-2 d-lg-none">Northern University Bangladesh · {{ config('app.name') }}</div>
+                <div class="small text-muted mt-2 d-lg-none">{{ config('app.name') }}</div>
+            </div>
+            <div class="login-photos d-lg-none" aria-hidden="true">
+                @foreach(['front', 'lab', 'campus'] as $ph)
+                    <img src="{{ asset('images/campus/'.$ph.'-sm.jpg') }}" alt="">
+                @endforeach
             </div>
             <h2 class="fw-bold mb-1">Sign in</h2>
-            <p class="text-muted mb-4">For Super Admin, ACAD, VC and Department Heads / Coordinators.</p>
+            <p class="text-muted mb-4">For Super Admin, Honorable VC, Dean of the Faculties, Heads / Coordinators and ACAD.</p>
 
             @if($errors->any())
                 <div class="alert alert-danger py-2 small"><i class="bi bi-exclamation-circle me-1"></i>{{ $errors->first() }}</div>

@@ -15,7 +15,7 @@
     <div>
         <div class="eyebrow mb-1">{{ $semester?->name ?? 'No semester' }} · from the routine</div>
         <h3 class="page-title"><i class="bi bi-hourglass-split text-primary"></i> Teaching hours</h3>
-        <div class="page-sub">How many hours each department teaches: theory and lab, per week and for the semester, by course, day, time and room.</div>
+        <div class="page-sub">How many hours each program teaches: theory and lab, per week and for the semester, by course, day, time and room.</div>
     </div>
     <div class="d-flex gap-2 d-print-none">
         <a href="{{ route('reports.hours.export', request()->query()) }}" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Export Excel</a>
@@ -27,15 +27,15 @@
     <div class="row g-2 align-items-end">
         <div class="col-12 col-md-4 col-xl-3"><label class="form-label small mb-0">Search</label>
             <input type="search" name="q" value="{{ $f['q'] ?? '' }}" class="form-control form-control-sm" placeholder="Course, section, teacher…"></div>
-        <div class="col-6 col-md-4 col-xl-2"><label class="form-label small mb-0">Department</label>
+        <div class="col-6 col-md-4 col-xl-2"><label class="form-label small mb-0">Academic Program</label>
             <select name="department_id" class="form-select form-select-sm">
-                @if($departments->count() > 1)<option value="">All departments</option>@endif
+                @if($departments->count() > 1)<option value="">All programs</option>@endif
                 @foreach($departments as $d)<option value="{{ $d->id }}" @selected(($f['department_id'] ?? null) == $d->id)>{{ $d->code }}</option>@endforeach
             </select></div>
-        <div class="col-6 col-md-4 col-xl-2"><label class="form-label small mb-0">Programme</label>
+        <div class="col-6 col-md-4 col-xl-2"><label class="form-label small mb-0">Shift</label>
             <select name="shift" class="form-select form-select-sm"><option value="">Day & evening</option>
-                <option value="day" @selected(($f['shift'] ?? null) === 'day')>Day programmes</option>
-                <option value="evening" @selected(($f['shift'] ?? null) === 'evening')>Evening programmes</option></select></div>
+                <option value="day" @selected(($f['shift'] ?? null) === 'day')>Day shift</option>
+                <option value="evening" @selected(($f['shift'] ?? null) === 'evening')>Evening shift</option></select></div>
         <div class="col-6 col-md-3 col-xl-2"><label class="form-label small mb-0">Class type</label>
             <select name="class_type" class="form-select form-select-sm"><option value="">Theory & lab</option>
                 <option value="theory" @selected(($f['class_type'] ?? null) === 'theory')>Theory only</option>
@@ -124,14 +124,14 @@
 </div>
 @endif
 
-{{-- ---------------------------------------------------------------- departments --}}
+{{-- ---------------------------------------------------------------- programs --}}
 <div class="card mb-4">
-    <div class="card-header d-flex flex-wrap justify-content-between gap-2"><span><i class="bi bi-building me-1 text-primary"></i> Department-wise teaching hours</span>
+    <div class="card-header d-flex flex-wrap justify-content-between gap-2"><span><i class="bi bi-building me-1 text-primary"></i> Program-wise teaching hours</span>
         <span class="small text-muted fw-normal d-flex gap-3 align-items-center"><span><i class="hrs-key theory"></i>Theory</span><span><i class="hrs-key lab"></i>Lab</span><span># = rank by hours</span></span></div>
     <div class="table-responsive">
         <table class="table table-sm table-hover align-middle mb-0 hrs-table">
             <thead class="table-light"><tr>
-                <th>#</th><th>Department</th><th class="text-end">Classes /wk</th><th style="min-width:200px">Hours / week</th>
+                <th>#</th><th>Academic Program</th><th class="text-end">Classes /wk</th><th style="min-width:200px">Hours / week</th>
                 <th class="text-end">Theory</th><th class="text-end">Lab</th><th class="text-end">Lab %</th><th class="text-end">Semester</th>
                 <th class="text-end" title="Theory courses / lab courses">Courses</th><th class="text-end">Sections</th><th class="text-end" title="Hours a week per course">Per course</th>
                 <th class="text-end" title="How long one class is (the most common length in the routine)">Per class</th><th>Busiest day</th><th class="text-end" title="Hours a week starting after 5:20 PM">Evening</th><th class="text-end">Rooms</th>
@@ -179,7 +179,7 @@
         <span class="small text-muted fw-normal">From the start and end times in the routine. "× n" = classes a week of that length</span></div>
     <div class="table-responsive">
         <table class="table table-sm table-hover align-middle mb-0">
-            <thead class="table-light"><tr><th>Department</th>
+            <thead class="table-light"><tr><th>Academic Program</th>
                 <th class="text-end">Per theory class</th><th>All theory lengths</th><th class="text-end">Theory /wk</th>
                 <th class="text-end">Per lab</th><th>All lab lengths</th><th class="text-end">Lab /wk</th></tr></thead>
             <tbody>
@@ -205,10 +205,10 @@
     <div class="col-xl-7">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between"><span><i class="bi bi-calendar-week me-1 text-primary"></i> Hours by day</span>
-                <span class="small text-muted fw-normal">darker = more hours in that department's week</span></div>
+                <span class="small text-muted fw-normal">darker = more hours in that program's week</span></div>
             <div class="table-responsive">
                 <table class="table table-sm table-bordered align-middle mb-0 text-center">
-                    <thead class="table-light"><tr><th class="text-start">Department</th>@foreach(Days::codes() as $d)<th>{{ Days::short($d) }}</th>@endforeach<th>Total</th></tr></thead>
+                    <thead class="table-light"><tr><th class="text-start">Academic Program</th>@foreach(Days::codes() as $d)<th>{{ Days::short($d) }}</th>@endforeach<th>Total</th></tr></thead>
                     <tbody>
                     @foreach($data['byDay'] as $code => $days)
                         @php $max = max(0.01, max($days)); @endphp
@@ -297,7 +297,7 @@
     </div>
     <div class="table-responsive hrs-courses">
         <table class="table table-sm table-hover align-middle mb-0">
-            <thead class="table-light"><tr><th>Dept</th><th>Course</th><th>Kind</th><th class="text-end">Sections</th><th class="text-end">Classes /wk</th>
+            <thead class="table-light"><tr><th>Program</th><th>Course</th><th>Kind</th><th class="text-end">Sections</th><th class="text-end">Classes /wk</th>
                 <th class="text-end">Theory</th><th class="text-end">Lab</th><th class="text-end">Total /wk</th><th class="text-end">Per section</th><th class="text-end">Semester</th><th style="min-width:260px">Per class (time in the routine)</th><th>Days</th></tr></thead>
             <tbody>
             @foreach($data['courses'] as $c)

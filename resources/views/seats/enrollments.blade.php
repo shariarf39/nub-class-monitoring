@@ -38,7 +38,7 @@
                 <form method="POST" action="{{ $form ? route('seats.enrollments.update', $form) : route('seats.enrollments.store') }}" id="enr-form" data-suggest="{{ route('seats.suggest') }}">
                     @csrf
                     @if($form) @method('PUT') @endif
-                    <div class="mb-2"><label class="form-label small mb-0">Department</label>
+                    <div class="mb-2"><label class="form-label small mb-0">Academic Program</label>
                         <select name="department_id" id="enr-dept" class="form-select form-select-sm" required>
                             @foreach($departments as $d)<option value="{{ $d->id }}" @selected(old('department_id', $form?->department_id ?? $dept) == $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach
                         </select></div>
@@ -84,7 +84,7 @@
             </div>
             <div class="table-responsive" style="max-height: 70vh">
                 <table class="table table-sm table-hover align-middle mb-0">
-                    <thead class="table-light" style="position:sticky;top:0;z-index:1"><tr><th>Dept</th><th>Course</th><th>Section</th><th>Title</th><th class="text-end">Students</th><th>Teacher</th><th></th></tr></thead>
+                    <thead class="table-light" style="position:sticky;top:0;z-index:1"><tr><th>Program</th><th>Course</th><th>Section</th><th>Title</th><th class="text-end">Students</th><th>Teacher</th><th></th></tr></thead>
                     <tbody>
                     @forelse($rows as $e)
                         <tr @class(['table-primary' => $form?->id === $e->id])>
@@ -116,7 +116,7 @@
 (() => {
     const form = document.getElementById('enr-form');
     if (!form) return;
-    const dept = document.getElementById('enr-dept'), course = document.getElementById('enr-course'), section = document.getElementById('enr-section');
+    const program = document.getElementById('enr-dept'), course = document.getElementById('enr-course'), section = document.getElementById('enr-section');
     const title = document.getElementById('enr-title'), hint = document.getElementById('enr-hint');
     const courseList = document.getElementById('enr-courses'), sectionList = document.getElementById('enr-sections');
     let courses = [];
@@ -126,7 +126,7 @@
     const opt = (value, label) => { const o = document.createElement('option'); o.value = value; if (label) o.label = label; return o; };
 
     function load() {
-        fetch(form.dataset.suggest + '?department_id=' + dept.value, {headers: {Accept: 'application/json'}})
+        fetch(form.dataset.suggest + '?department_id=' + program.value, {headers: {Accept: 'application/json'}})
             .then(r => r.ok ? r.json() : [])
             .then(list => { courses = list; courseList.replaceChildren(...list.map(c => opt(c.code, c.title || ''))); show(); });
     }
@@ -138,7 +138,7 @@
         let html;
         if (!c) {
             const near = courses.filter(x => x.code.replace(' ', '').includes(code.replace(' ', ''))).slice(0, 4).map(x => x.code);
-            html = '<span class="text-warning-emphasis"><i class="bi bi-exclamation-triangle me-1"></i>' + esc(code) + ' is not in this department\'s routine or list.</span>'
+            html = '<span class="text-warning-emphasis"><i class="bi bi-exclamation-triangle me-1"></i>' + esc(code) + ' is not in this program\'s routine or list.</span>'
                 + (near.length ? ' Did you mean ' + near.map(n => '<a href="#" data-code="' + esc(n) + '">' + esc(n) + '</a>').join(', ') + '?' : ' Check the code.');
         } else {
             html = '<i class="bi bi-check-circle text-success me-1"></i><strong>' + esc(c.code) + '</strong>' + (c.title ? ' · ' + esc(c.title) : '')
@@ -161,7 +161,7 @@
     course.addEventListener('input', show);
     course.addEventListener('change', () => { course.value = norm(course.value); show(); });
     section.addEventListener('input', () => { section.value = section.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); show(); });
-    dept.addEventListener('change', load);
+    program.addEventListener('change', load);
     load();
 })();
 </script>

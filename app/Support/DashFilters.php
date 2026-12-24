@@ -26,7 +26,7 @@ class DashFilters
         $own = self::ownDepartments($user);
         $dept = $forceDepartment ?? ($request->integer('department_id') ?: null);
         if ($own !== null && $forceDepartment === null) {
-            abort_if(! $own, 403, 'No department is assigned to you.');
+            abort_if(! $own, 403, 'No program is assigned to you.');
             $dept = in_array($dept, $own, true) ? $dept : $own[0];
         }
 

@@ -48,23 +48,24 @@
                 $editor ? ['imports.index', 'clock-history', 'Upload history', ['imports.index', 'imports.show']] : null,
                 $editor ? ['cancellations.index', 'calendar-x', 'Cancelled classes', 'cancellations.*'] : null,
             ])],
-            ['key' => 'exams', 'label' => config('features.teacher_load') ? 'Exams & teachers' : 'Exams', 'icon' => 'journal-check', 'items' => array_filter([
-                ['exams.index', 'journal-text', 'Exam routine', ['exams.index']],
-                $editor ? ['exams.create', 'journal-plus', 'Add exams', ['exams.create']] : null,
-                config('features.teacher_load') ? ['reports.faculty-load', 'person-workspace', 'Teacher load', 'reports.faculty-load*'] : null,
+            ['key' => 'rooms', 'label' => 'Rooms', 'icon' => 'door-open', 'items' => array_filter([
+                ['find-room', 'search', 'Find free room', null],
+                ['timetable', 'grid-3x3-gap', 'Room timetable', ['timetable', 'rooms.show']],
+                ['reports.free', 'file-earmark-text', 'Free-slot report', ['reports.free', 'reports.department']],
+                ['reports.allocation', 'diagram-3', 'Room allocation', null],
+                $editor ? ['my-rooms', 'door-open', $u->hasGlobalAccess() ? 'Assign rooms to programs' : 'My program rooms', null] : null,
             ])],
+            ['key' => 'hours', 'single' => ['reports.hours', 'hourglass-split', 'Teaching hours', 'reports.hours*']],
             ['key' => 'seats', 'label' => 'Seat check', 'icon' => 'people', 'items' => array_filter([
                 ['seats.index', 'clipboard2-pulse', 'Room fit analysis', null],
                 ['seats.report', 'bar-chart-line', 'Detailed analysis', null],
                 $editor ? ['seats.enrollments', 'person-lines-fill', 'Registered students', 'seats.enrollments*'] : null,
                 $editor ? ['seats.import', 'cloud-arrow-up', 'Bulk upload students', ['seats.import', 'seats.template']] : null,
             ])],
-            ['key' => 'rooms', 'label' => 'Rooms', 'icon' => 'door-open', 'items' => array_filter([
-                ['find-room', 'search', 'Find free room', null],
-                ['timetable', 'grid-3x3-gap', 'Room timetable', ['timetable', 'rooms.show']],
-                ['reports.free', 'file-earmark-text', 'Free-slot report', ['reports.free', 'reports.department']],
-                ['reports.allocation', 'diagram-3', 'Room allocation', null],
-                $editor ? ['my-rooms', 'door-open', $u->hasGlobalAccess() ? 'Assign rooms to depts' : 'My department rooms', null] : null,
+            ['key' => 'exams', 'label' => config('features.teacher_load') ? 'Exams & teachers' : 'Exams', 'icon' => 'journal-check', 'items' => array_filter([
+                ['exams.index', 'journal-text', 'Exam routine', ['exams.index']],
+                $editor ? ['exams.create', 'journal-plus', 'Add exams', ['exams.create']] : null,
+                config('features.teacher_load') ? ['reports.faculty-load', 'person-workspace', 'Teacher load', 'reports.faculty-load*'] : null,
             ])],
         ];
         if ($editor) {
@@ -79,7 +80,7 @@
                 ['admin.semesters.index', 'calendar3', 'Semesters', 'admin.semesters.*'],
                 ['admin.rooms.index', 'door-closed', 'Rooms & labs', 'admin.rooms.*'],
                 ['admin.allocations', 'sliders', 'Allocate rooms', 'admin.allocations*'],
-                $u->isSuperAdmin() ? ['admin.departments.index', 'palette', 'Departments', 'admin.departments.*'] : null,
+                $u->isSuperAdmin() ? ['admin.departments.index', 'palette', 'Academic Programs', 'admin.departments.*'] : null,
                 $u->isSuperAdmin() ? ['admin.users.index', 'people', 'Users', 'admin.users.*'] : null,
                 $u->isSuperAdmin() ? ['admin.time-slots.index', 'clock', 'Time slots', 'admin.time-slots.*'] : null,
                 $u->isSuperAdmin() ? ['admin.settings', 'hourglass-bottom', 'Counting hours', 'admin.settings*'] : null,
@@ -91,9 +92,12 @@
         {!! $nav('dashboard', 'speedometer2', 'Dashboard') !!}
         {!! $nav('now', 'broadcast', 'Live now') !!}
         {!! $nav('analytics', 'graph-up-arrow', 'Analytics') !!}
-        {!! $nav('reports.hours', 'hourglass-split', 'Teaching hours', 'reports.hours*') !!}
 
         @foreach($groups as $g)
+            @if(! empty($g['single']))
+                {!! $nav(...$g['single']) !!}
+                @continue
+            @endif
             @php
                 $open = collect($g['items'])->contains(fn ($i) => request()->routeIs($i[3] ?? $i[0]));
             @endphp

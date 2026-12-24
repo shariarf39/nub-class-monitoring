@@ -17,7 +17,7 @@
 
 @if($row)
 <div class="row g-3 mb-3">
-    <div class="col-6 col-md-2"><div class="kpi accent"><div class="label">Rank</div><div class="value">{{ $row['rank'] ? '#'.$row['rank'] : '—' }}</div><div class="hint">of {{ $rankOf }} departments</div></div></div>
+    <div class="col-6 col-md-2"><div class="kpi accent"><div class="label">Rank</div><div class="value">{{ $row['rank'] ? '#'.$row['rank'] : '—' }}</div><div class="hint">of {{ $rankOf }} programs</div></div></div>
     <div class="col-6 col-md-2"><div class="kpi"><div class="label">Score</div><div class="value">{{ $row['score'] ?? '—' }}</div><div class="hint">room-efficiency score</div></div></div>
     <div class="col-6 col-md-2"><div class="kpi"><div class="label">Classes / week</div><div class="value">{{ $row['classes'] }}</div><div class="hint">{{ $row['hours'] }} contact hours</div></div></div>
     <div class="col-6 col-md-2"><div class="kpi"><div class="label">Allocated rooms</div><div class="value">{{ $row['allocated_rooms'] }}</div><div class="hint">uses {{ $row['rooms_used'] }} rooms</div></div></div>

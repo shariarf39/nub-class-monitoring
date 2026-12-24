@@ -35,7 +35,7 @@
                     </select>
                 </div>
                 <div class="col-sm-6 col-lg-4">
-                    <label class="form-label">Department</label>
+                    <label class="form-label">Academic Program</label>
                     <select name="department_id" id="department" class="form-select">
                         @foreach($departments as $d)
                             <option value="{{ $d->id }}" @selected(old('department_id', $departmentId) == $d->id)>{{ $d->code }} — {{ $d->name }}</option>
@@ -191,7 +191,7 @@ Sun	Slot 2		B002	CSE 2203	3B	TAS	lab	odd"></textarea>
         const sel = tr.querySelector('[data-f="room_id"]');
         const keep = sel.value;
         sel.innerHTML = '<option value="">Choose room…</option>';
-        const groups = { own: 'Department rooms', other: 'Other rooms' };
+        const groups = { own: 'Academic Program rooms', other: 'Other rooms' };
         for (const g of ['own', 'other']) {
             const og = document.createElement('optgroup');
             og.label = groups[g];

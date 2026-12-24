@@ -40,7 +40,7 @@ class SeatCheckController extends Controller
             'q' => ['nullable', 'string', 'max:60'],
         ]);
         if ($allowed !== null && ! empty($f['department_id']) && ! in_array((int) $f['department_id'], $allowed, true)) {
-            abort(403, 'You can see only your own department.');
+            abort(403, 'You can see only your own program.');
         }
         $f['departments'] = $allowed;
         return $f;
@@ -252,7 +252,7 @@ class SeatCheckController extends Controller
             if (! $deptId) {
                 $deptId = $codes[strtoupper(trim((string) ($r['department'] ?? '')))] ?? null;
                 if (! $deptId) {
-                    $errors[] = "Row {$line}: unknown department \"".($r['department'] ?? '')."\".";
+                    $errors[] = "Row {$line}: unknown program \"".($r['department'] ?? '')."\".";
                     continue;
                 }
             }

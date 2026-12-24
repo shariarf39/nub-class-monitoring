@@ -53,7 +53,7 @@
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-                    <thead><tr><th>Room</th><th>Class</th><th>Teacher</th><th>Department</th><th>Time</th><th style="width:18%">Progress</th></tr></thead>
+                    <thead><tr><th>Room</th><th>Class</th><th>Teacher</th><th>Academic Program</th><th>Time</th><th style="width:18%">Progress</th></tr></thead>
                     <tbody>
                     @forelse($running as $c)
                         @php $p = max(0, min(100, round((($at->hour * 60 + $at->minute) - $c->startMinutes()) / max(1, $c->durationMinutes()) * 100))); @endphp
@@ -173,8 +173,8 @@
 @endif
 <div class="card mt-3"><div class="card-body py-2">
     @include('partials.legend', ['items' => [
-        [['html' => '<span class="badge" style="background:#64748b;color:#fff">CODE</span>'], 'department running the class'],
-        [['html' => '<span class="next-pill" style="--c:#2563eb">left edge</span>'], 'starting next: edge colour = department'],
+        [['html' => '<span class="badge" style="background:#64748b;color:#fff">CODE</span>'], 'program running the class'],
+        [['html' => '<span class="next-pill" style="--c:#2563eb">left edge</span>'], 'starting next: edge colour = program'],
         [['class' => 'cap-used'], 'progress bar: share of the class already over'],
         [['html' => '<span class="exam-badge px-1 rounded">Exam</span>'], 'exam'],
         [['style' => 'background:#f8f9fa'], 'grey row = room booking'],

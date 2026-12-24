@@ -40,9 +40,9 @@
                 </select>
             </div>
             <div class="col-sm-6 col-lg-3">
-                <label class="form-label">Department</label>
+                <label class="form-label">Academic Program</label>
                 <select name="department_id" class="form-select form-select-sm">
-                    <option value="">All departments</option>
+                    <option value="">All programs</option>
                     @foreach($departments as $d)<option value="{{ $d->id }}" @selected(request('department_id') == $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach
                 </select>
             </div>
@@ -91,7 +91,7 @@
         </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>Time</th><th>Course</th><th>Section</th><th>Department</th><th>Room</th><th class="text-end">Students</th><th>Invigilators</th><th>Type</th><th class="d-print-none"></th></tr></thead>
+                <thead><tr><th>Time</th><th>Course</th><th>Section</th><th>Academic Program</th><th>Room</th><th class="text-end">Students</th><th>Invigilators</th><th>Type</th><th class="d-print-none"></th></tr></thead>
                 <tbody>
                 @foreach($list as $x)
                     <tr>

@@ -40,7 +40,7 @@
     <div class="card-footer bg-white">
         @include('partials.legend', ['items' => array_values(array_filter([
             [['class' => 'cap-used'], $dtDept ? 'used by '.$dtDept->code : 'used'],
-            $dtDept ? [['class' => 'cap-other'], 'used by another department'] : null,
+            $dtDept ? [['class' => 'cap-other'], 'used by another program'] : null,
             [['class' => 'cap-idle'], 'idle'],
             [['style' => 'background:#fff;border:1px solid #cbd5e1'], 'grey row = date outside the semester (no routine classes)'],
         ]))])
