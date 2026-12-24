@@ -84,7 +84,7 @@ class ApplicationTest extends TestCase
 
     public function test_every_role_can_open_its_pages(): void
     {
-        $common = ['/seat-check', '/seat-check?status=over&type=lab', '/seat-check?status=under&shift=evening&slot=2&q=tex&building=TB', '/seat-check/report', '/seat-check/report?day=FRI&type=classroom', '/dashboard', '/allocation', '/analytics?focus=1', '/find-room', '/analytics', '/analytics/export/rooms', '/analytics/export/departments', '/analytics/export/slots'];
+        $common = ['/seat-check', '/seat-check?status=over&type=lab', '/seat-check?status=under&shift=evening&slot=2&q=tex&building=TB', '/seat-check/report', '/seat-check/report?day=FRI&type=classroom', '/teaching-hours', '/teaching-hours?class_type=lab&shift=evening&weeks=14&q=cse', '/teaching-hours/export', '/dashboard', '/allocation', '/analytics?focus=1', '/find-room', '/analytics', '/analytics/export/rooms', '/analytics/export/departments', '/analytics/export/slots'];
         $editor = ['/my-rooms', '/my-rooms?shift=evening&building=TB', '/cancellations', '/cancellations/create', '/schedules', '/schedules/create', '/imports', '/imports/create', '/imports/template', '/bookings', '/bookings/create', '/bookings/approvals', '/imports/1', '/seat-check/students', '/seat-check/upload', '/seat-check/template'];
         $acad = ['/admin/semesters', '/admin/semesters/create', '/admin/rooms', '/admin/rooms/create', '/admin/allocations', '/admin/allocations?building=TB'];
         $super = ['/admin/departments', '/admin/departments/create', '/admin/users', '/admin/users/create', '/admin/time-slots', '/admin/activity', '/admin/activity/export', '/admin/settings'];
@@ -93,7 +93,7 @@ class ApplicationTest extends TestCase
             'admin@nub.ac.bd' => [array_merge($common, $editor, $acad, $super), []],
             'acad@nub.ac.bd' => [array_merge($common, $editor, $acad), $super],
             'cse@nub.ac.bd' => [array_merge($common, $editor), array_merge($acad, $super)],
-            'vc@nub.ac.bd' => [['/analytics', '/analytics/export/rooms', '/seat-check'], array_merge(['/schedules', '/imports/create', '/seat-check/students', '/seat-check/upload'], $acad, $super)],
+            'vc@nub.ac.bd' => [['/analytics', '/analytics/export/rooms', '/seat-check', '/teaching-hours'], array_merge(['/schedules', '/imports/create', '/seat-check/students', '/seat-check/upload'], $acad, $super)],
         ];
 
         foreach ($matrix as $email => [$allowed, $denied]) {
@@ -972,5 +972,44 @@ class ApplicationTest extends TestCase
         $this->assertSame(53, $c['listed']['B']);
         $this->assertSame('Microprocessor and Assembly Language Programming', $c['title']);
         $this->actingAs($this->user('cse@nub.ac.bd'))->getJson('/seat-check/suggest?department_id='.$code('BTX'))->assertForbidden();
+    }
+
+    public function test_teaching_hours_report_counts_theory_and_lab_hours_per_department(): void
+    {
+        $sem = Semester::where('is_active', true)->first();
+        $svc = app(\App\Services\TeachingHoursService::class);
+        $cse = Department::where('code', 'CSE')->first();
+        $d = $svc->build($sem, [], 14);
+        $t = $d['total'];
+
+        // every class: its length in hours; a lab every other week counts half
+        $expected = ClassSchedule::where('semester_id', $sem->id)->get()
+            ->sum(fn ($c) => $c->durationMinutes() / 60 * ($c->week_pattern === 'all' ? 1 : 0.5));
+        $this->assertEqualsWithDelta($expected, $t['hours'], 0.01);
+        $this->assertEqualsWithDelta($t['hours'], $t['theory'] + $t['lab'], 0.01);
+        $this->assertEqualsWithDelta($t['hours'] * 14, $t['semester'], 0.01);
+        $this->assertEqualsWithDelta($t['hours'], $d['departments']->sum('hours'), 0.01);
+        $this->assertLessThanOrEqual($t['hours'], $t['room_hours']);
+        $this->assertEqualsWithDelta($t['hours'], array_sum($d['byDay']['ALL']), 0.01);
+
+        $row = $d['departments']->firstWhere('department.code', 'CSE');
+        $labs = ClassSchedule::where('department_id', $cse->id)->where('class_type', 'lab')->get()
+            ->sum(fn ($c) => $c->durationMinutes() / 60 * ($c->week_pattern === 'all' ? 1 : 0.5));
+        $this->assertEqualsWithDelta($labs, $row['lab'], 0.01);
+        $this->assertSame(1, $row['rank']); // CSE teaches the most hours
+        $this->assertSame($d['departments']->pluck('department.code')->sort()->values()->all(), $d['departments']->pluck('department.code')->all());
+
+        // courses add up to the department; filters narrow
+        $only = $svc->build($sem, ['department_id' => $cse->id, 'class_type' => 'lab'], 14);
+        $this->assertEqualsWithDelta($labs, $only['total']['hours'], 0.01);
+        $this->assertEqualsWithDelta($labs, $only['courses']->sum('hours'), 0.01);
+        $this->assertSame(0.0, (float) $only['total']['theory']);
+        $this->assertSame('2h 30m', \App\Services\TeachingHoursService::hm(2.5));
+
+        $this->actingAs($this->user('vc@nub.ac.bd'))->get('/teaching-hours')->assertOk()
+            ->assertSee('Department-wise teaching hours')->assertSee('Course-wise hours')->assertSee('Hours by time of day');
+        $this->actingAs($this->user('bba@nub.ac.bd'))->get('/teaching-hours')->assertOk()->assertDontSee('Computer Science');
+        $this->actingAs($this->user('bba@nub.ac.bd'))->get('/teaching-hours?department_id='.$cse->id)->assertForbidden();
+        $this->actingAs($this->user('admin@nub.ac.bd'))->get('/teaching-hours/export')->assertOk()->assertDownload('teaching-hours-fall-2026.xlsx');
     }
 }

@@ -91,6 +91,7 @@
         {!! $nav('dashboard', 'speedometer2', 'Dashboard') !!}
         {!! $nav('now', 'broadcast', 'Live now') !!}
         {!! $nav('analytics', 'graph-up-arrow', 'Analytics') !!}
+        {!! $nav('reports.hours', 'hourglass-split', 'Teaching hours', 'reports.hours*') !!}
 
         @foreach($groups as $g)
             @php

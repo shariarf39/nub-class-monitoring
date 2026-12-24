@@ -52,6 +52,8 @@ Route::middleware(['auth', 'role'])->group(function () {
     Route::get('/exams', [ExamController::class, 'index'])->name('exams.index');
     Route::get('/exams/export', [ExamController::class, 'export'])->name('exams.export');
 
+    Route::get('/teaching-hours', [\App\Http\Controllers\TeachingHoursController::class, 'index'])->name('reports.hours');
+    Route::get('/teaching-hours/export', [\App\Http\Controllers\TeachingHoursController::class, 'export'])->name('reports.hours.export');
     Route::get('/seat-check', [SeatCheckController::class, 'index'])->name('seats.index');
     Route::get('/seat-check/report', [SeatCheckController::class, 'report'])->name('seats.report');
 

@@ -107,6 +107,40 @@ The remaining room clashes reported in Analytics come from the routines themselv
 * room 302 (TB) on Sunday at 11:00 and 1:00: BBA (MKT 4102-A, BUS 2123-B, *Only Sunday*) and BTX (ME 3107, ME 2101) both list it;
 * EEE room 303 (MB) on Sunday 2:30 and an ELL pair in B008 on Sunday 1:00.
 
+### Teaching hours
+
+**Teaching hours** (`/teaching-hours`, sidebar under Analytics; department heads see their own departments) reports from the routine how much each department teaches.
+
+**How hours are counted**
+* Hours are per week. A lab held only in odd or even weeks counts half its length.
+* Every section's class counts. *Room hours* count a room once when sections sit together.
+* Semester hours = weekly hours × teaching weeks. The weeks come from the semester dates (15 for Fall 2026); a filter can change them.
+
+**What the page shows**
+* The week's total, theory and lab hours, semester hours, and courses and sections.
+* Highlights: most teaching, highest lab share, longest theory class, most evening hours.
+* A department table, alphabetical with a rank by hours. For each department it gives:
+  * classes a week;
+  * total, theory and lab hours, and the lab share;
+  * semester hours;
+  * theory and lab courses, and sections;
+  * hours per course;
+  * average theory and lab class length;
+  * busiest day, evening hours and rooms.
+* Hours by department and day.
+* Hours by time slot, theory and lab.
+* How long classes are.
+* Hours by building and room type.
+* Course-wise hours: kind, sections, theory, lab, total, per section, semester, length and days.
+
+**Filters:** search, department, day or evening programme, class type (theory or lab), day, building, room type and teaching weeks.
+
+**Export Excel** writes four sheets: departments, courses, hours by day and hours by time slot.
+
+**Fall 2026 numbers**
+* The routine has 3,180 class hours a week: 2,698 theory (85%) and 482 lab (15%). Over 15 weeks that is 47,701 hours.
+* CSE teaches the most, 554h 40m a week (17%). EBTX has the highest lab share (37%).
+
 ### Seat check (registered students vs. seats)
 
 The **Seat check** menu compares the number of students registered in each section with the seats of the room the class is held in.
@@ -311,7 +345,7 @@ A department can enter its routine in the Excel template, or upload an Excel fil
 php artisan test   # uses the MySQL database "class_monitoring_test"
 ```
 
-The 44 feature tests cover:
+The 45 feature tests cover:
 
 * the login-only access rules, and every role's pages;
 * importing the real routines and rolling an upload back;
@@ -323,6 +357,7 @@ The 44 feature tests cover:
 * the teacher load report;
 * the analytics department filter (percentages out of the department's allocated rooms);
 * departments setting their own rooms, and department heads seeing only their own analytics;
+* the teaching hours report (hours, half-weight alternate-week labs, filters, export);
 * the seat check: section matching, overloaded rooms, move plans that never give one room twice, department ranking, filters, course suggestions, adding and bulk-uploading registered students.
 
 ## Project layout
@@ -333,6 +368,7 @@ The 44 feature tests cover:
 | `app/Services/AnalyticsService.php` | All analytics numbers (utilisation, frequency, rankings, cancellations) |
 | `app/Services/BookingService.php` | Booking rules: FCFS, approvals, conflict checks |
 | `app/Services/RoutineImporter.php` | Excel/CSV routine import (grid, period and flat layouts) |
+| `app/Services/TeachingHoursService.php` | Teaching hours per department, course, day and time slot, theory and lab |
 | `app/Services/SeatCheckService.php` | Seat check: registered students vs. room seats, and the move plan for overloaded classes |
 | `app/Services/ConflictChecker.php` | Room, teacher and section clash checks for class entry |
 | `app/Http/Controllers/` | One controller per area: routine, schedules, exams, faculty load, cancellations, bookings, reports, analytics, admin |
