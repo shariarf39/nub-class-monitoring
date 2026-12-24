@@ -468,3 +468,38 @@ h3 .owner-tag { font-size: .8rem; padding: .25rem .5rem; }
 /* busy-level key chips: red = high density, blue = moderate, green = comfortable */
 .heat-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .75rem; font-weight: 600; }
 .legend-bar { background: linear-gradient(90deg, #dcfce7, #4ade80 44%, #bfdbfe 45%, #2563eb 79%, #f87171 80%, #b91c1c); }
+
+/* ---------------------------------------------------------------- seat check (room fit) */
+.fit-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; align-items: center; }
+.fit-badge { display: inline-flex; align-items: center; gap: .3rem; padding: .12rem .55rem; border-radius: 999px; font-size: .74rem; font-weight: 600; white-space: nowrap; }
+.fit-badge.fit-over { background: #fee2e2; color: #b91c1c; }
+.fit-badge.fit-near { background: #fef3c7; color: #92400e; }
+.fit-badge.fit-ok { background: #dcfce7; color: #166534; }
+.fit-badge.fit-nodata, .fit-badge.fit-nocap { background: #f1f5f9; color: #64748b; }
+.fit-bar { display: inline-block; width: 70px; height: 8px; border-radius: 4px; background: #eef2f7; overflow: hidden; vertical-align: middle; margin-right: .4rem; }
+.fit-bar > span { display: block; height: 100%; border-radius: 4px; }
+.fit-bar > .fit-over, .fit-stack > .fit-over { background: #dc2626; }
+.fit-bar > .fit-near, .fit-stack > .fit-near { background: #f59e0b; }
+.fit-bar > .fit-ok, .fit-stack > .fit-ok { background: #16a34a; }
+.fit-bar > .fit-nodata, .fit-bar > .fit-nocap { background: #94a3b8; }
+.fit-stack { display: flex; gap: 2px; height: 8px; border-radius: 4px; background: #eef2f7; overflow: hidden; }
+.fit-stack > span { display: block; height: 100%; }
+.fit-row-over > td:first-child { box-shadow: inset 4px 0 0 #dc2626; }
+.fit-row-near > td:first-child { box-shadow: inset 4px 0 0 #f59e0b; }
+.fit-row-ok > td:first-child { box-shadow: inset 4px 0 0 #16a34a; }
+.fit-class { line-height: 1.35; font-size: .86rem; }
+.fit-class + .fit-class { margin-top: .2rem; }
+.fit-n { display: inline-block; min-width: 1.6rem; padding: 0 .35rem; border-radius: 6px; background: #eef2ff; color: #3730a3; font-size: .74rem; font-weight: 700; text-align: center; }
+.fit-n.muted { background: #f1f5f9; color: #94a3b8; }
+.fit-note { font-size: .72rem; color: #64748b; }
+.fit-over-n { color: #b91c1c; font-weight: 700; }
+.fit-move { font-size: .88rem; }
+.fit-kpi { transition: box-shadow .15s, border-color .15s; }
+.fit-kpi:hover, .fit-kpi.active { border-color: #93b4f5; box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); }
+.fit-kpi-over .value { color: #b91c1c; }
+.fit-kpi-near .value { color: #b45309; }
+.fit-kpi-ok .value { color: #15803d; }
+.fit-room-scroll { max-height: 460px; overflow-y: auto; }
+.fit-room-scroll thead th { position: sticky; top: 0; z-index: 1; }
+.dept-dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; margin-right: .35rem; vertical-align: middle; }
+.fit-times { margin: .1rem 0 .1rem; padding-left: 1.1rem; font-size: .82rem; }

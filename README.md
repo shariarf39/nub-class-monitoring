@@ -107,6 +107,53 @@ The remaining room clashes reported in Analytics come from the routines themselv
 * room 302 (TB) on Sunday at 11:00 and 1:00: BBA (MKT 4102-A, BUS 2123-B, *Only Sunday*) and BTX (ME 3107, ME 2101) both list it;
 * EEE room 303 (MB) on Sunday 2:30 and an ELL pair in B008 on Sunday 1:00.
 
+### Seat check (registered students vs. seats)
+
+The **Seat check** menu compares the number of students registered in each section with the seats of the room the class is held in.
+
+* **Room fit analysis** (`/seat-check`, every role; department heads see their own departments) marks every class in the routine:
+  * red *Overloaded*: more students than seats;
+  * amber *Full*: 90–100% of the seats taken;
+  * green *Fits*;
+  * grey *No data*: no count uploaded, or the room has no seat number.
+
+  Classes held together in one room at one time (combined sections, two lab groups) add up. The page has filters for department, day, building, room type and status, plus a department table, a room table (most crowded first) and the full class list.
+* **Overloaded classes and where to move them** gives each overloaded class one plan, tried in this order:
+  1. **A free room at the same time.** It must be the same kind (lab or classroom) and have enough seats. The department's own rooms come first, then the same building, then the smallest room that fits. Rooms are handed out largest overload first, so no room is offered twice. When the room is free only because the plan moves another class out of it, the row says so.
+  2. **A swap** with a class in a bigger room whose students fit in this room.
+  3. **Another time.** A standard slot when a big-enough room is free and the batch and the teacher have no other class. The same day comes first. Evening programmes stay on Friday; day programmes stay on Saturday–Thursday until 5:20 PM.
+  4. **Splitting the section**, when nothing else works. The row gives the biggest room free at that time.
+* **Matching a routine section to the registration list** (same department and course):
+  * `2A (A,B)` and `1(O)` mean the groups in brackets;
+  * `7A` means section A;
+  * `8AB` means its last letter;
+  * `1` and `10ATEX` mean the whole course.
+
+  A course with one registered section always matches that section. A section missing from the list shows as *No data*, with the reason.
+* **Registered students** (`/seat-check/students`, Super Admin, ACAD and department heads for their own departments) adds, changes and removes one section at a time.
+* **Bulk upload students** takes an Excel or CSV file. It reads either the template's columns (`department, course_code, section, course_title, students, teacher`) or the registration sheet's own headers ("Course Code", "Section", "No. Of Student", "Teacher"). It can replace a department's whole list. Bad rows are skipped and listed.
+
+Every change starts the analysis afresh; results are cached in files until classes, students, rooms or allocations change.
+
+The seeder loads the Fall 2026 lists of four programmes: CSE, ECSE, BTX and EBTX, with 1,016 sections and 30,460 students. They come from the "Course-wise Number of Registered Students" sheets; each course total was checked against the sheet. With these lists the check finds, across 1,037 room-times:
+
+| Result | Room-times |
+|---|---|
+| Overloaded | 233 |
+| Full | 232 |
+| Fits | 572 |
+
+1,568 students have no seat in the overloaded rooms. For example, BANG 1101 section 6B has 64 students in 702 (MB), which has 35 seats.
+
+The move plans for the 233 overloaded room-times:
+
+| Plan | Room-times |
+|---|---|
+| A free room at the same time | 92 |
+| A swap | 36 |
+| Another time | 37 |
+| No room big enough at any time (split the section) | 68 |
+
 ## Accounts created by the seeder (password: `password`, change it after the first login)
 
 | Role | Email | Can do |
@@ -250,7 +297,7 @@ A department can enter its routine in the Excel template, or upload an Excel fil
 php artisan test   # uses the MySQL database "class_monitoring_test"
 ```
 
-The 31 feature tests cover:
+The 43 feature tests cover:
 
 * the login-only access rules, and every role's pages;
 * importing the real routines and rolling an upload back;
@@ -261,7 +308,8 @@ The 31 feature tests cover:
 * the exam routine (room blocking, auto-cancelling classes, permissions);
 * the teacher load report;
 * the analytics department filter (percentages out of the department's allocated rooms);
-* departments setting their own rooms, and department heads seeing only their own analytics.
+* departments setting their own rooms, and department heads seeing only their own analytics;
+* the seat check: section matching, overloaded rooms, move plans that never give one room twice, adding and bulk-uploading registered students.
 
 ## Project layout
 
@@ -271,11 +319,12 @@ The 31 feature tests cover:
 | `app/Services/AnalyticsService.php` | All analytics numbers (utilisation, frequency, rankings, cancellations) |
 | `app/Services/BookingService.php` | Booking rules: FCFS, approvals, conflict checks |
 | `app/Services/RoutineImporter.php` | Excel/CSV routine import (grid, period and flat layouts) |
+| `app/Services/SeatCheckService.php` | Seat check: registered students vs. room seats, and the move plan for overloaded classes |
 | `app/Services/ConflictChecker.php` | Room, teacher and section clash checks for class entry |
 | `app/Http/Controllers/` | One controller per area: routine, schedules, exams, faculty load, cancellations, bookings, reports, analytics, admin |
 | `resources/views/` | Blade views; `layouts/app.blade.php` holds the sidebar layout |
 | `public/css/app.css` | The theme (no build step) |
-| `database/seeders/data/` | The Fall 2026 rooms and routines that the seeder loads |
+| `database/seeders/data/` | The Fall 2026 rooms, routines and registered-student counts that the seeder loads |
 
 ## Security notes
 

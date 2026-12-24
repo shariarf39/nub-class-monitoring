@@ -36,7 +36,7 @@ class ActivityLog extends Model
         'ClassSchedule' => 'Class', 'Booking' => 'Booking', 'ClassCancellation' => 'Class cancellation',
         'ExamSchedule' => 'Exam', 'Room' => 'Room', 'RoomAllocation' => 'Room allocation',
         'Department' => 'Department', 'User' => 'User', 'Semester' => 'Semester', 'TimeSlot' => 'Time slot',
-        'ImportBatch' => 'Routine upload', 'Setting' => 'Setting',
+        'ImportBatch' => 'Routine upload', 'Setting' => 'Setting', 'SectionEnrollment' => 'Registered students',
     ];
 
     public function user(): BelongsTo

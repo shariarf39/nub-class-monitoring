@@ -1,0 +1,1017 @@
+department,course_code,section,course_title,students,teacher
+BTX,ATEX 4101,A,Apparel Manufacturing Technology - III,38,MMI
+BTX,ATEX 4102,A,Apparel Manufacturing Technology - III Lab,19,MMI
+BTX,ATEX 4102,B,Apparel Manufacturing Technology - III Lab,19,MMI
+BTX,ATEX 4103,A,Apparel Manufacturing Technology - IV,38,SAH
+BTX,ATEX 4104,A,Apparel Manufacturing Technology - IV Lab,20,SAH
+BTX,ATEX 4104,B,Apparel Manufacturing Technology - IV Lab,18,SAH
+BTX,ATEX 4105,A,Special Apparel Manufacturing Technology,38,MS
+BTX,ATEX 4108,A,Maintenance of Apparel Manufacturing Machinery Lab,19,RRF
+BTX,ATEX 4108,B,Maintenance of Apparel Manufacturing Machinery Lab,20,RRF
+BTX,ATEX 4109,A,Project Work,38,MS
+BTX,BUS 1113,A,Business Communication,33,MHM
+BTX,BUS 1113,B,Business Communication,25,MHM
+BTX,BUS 2303,A,Business Communication,6,GMFA
+BTX,CHE 1107,O,Inorganic and Physical Chemistry,1,SR
+BTX,CHE 1109,A,Inorganic and Physical Chemistry,34,SR
+BTX,CHE 1110,A,Inorganic and Physical Chemistry Lab,19,SR
+BTX,CHE 1110,B,Inorganic and Physical Chemistry Lab,16,SR
+BTX,CHE 1205,A,Organic Chemistry,35,FAT
+BTX,CHE 1205,B,Organic Chemistry,27,MIHOQ
+BTX,CHE 1206,A,Organic Chemistry lab,17,FAT
+BTX,CHE 1206,B,Organic Chemistry lab,19,FAT
+BTX,CHE 1206,C,Organic Chemistry lab,27,MIHOQ
+BTX,CSE 2103,A,Microprocessor and Control Engineering,30,MRM
+BTX,CSE 2108,A,Introduction to Computer System and IT Lab,45,MSM
+BTX,CSE 3201,A,Introduction to Computer System and IT,31,MSM
+BTX,CSE 3202,A,Introduction to Computer System and IT Lab,27,MSM
+BTX,CSE 4201,A,Microprocessor and Control Engineering,32,MRM
+BTX,EEE 3105,A,Basic Electrical and Electronic Engineering,26,AAT
+BTX,EEE 3106,A,Basic Electrical and Electronic Engineering Lab,25,AAT
+BTX,ENG 1101,A,Sentence and their Elements,38,SA
+BTX,ENG 1105,A,Reading and Writing,33,HSK
+BTX,ENG 1201,A,Listening and speaking,37,HSK
+BTX,ENG 1201,B,Listening and speaking,27,SA
+BTX,FTEX 4101,A,Knitting Technology - II,3,MMH
+BTX,FTEX 4102,A,Knitting Technology - II Lab,2,MMH
+BTX,FTEX 4103,A,Weaving Technology - II,3,SMTH
+BTX,FTEX 4104,A,Weaving Technology - II Lab,3,SMTH
+BTX,FTEX 4105,A,Special Fabric Manufacturing Technology,3,SMTH
+BTX,FTEX 4108,A,Maintenance of Fabric Manufacturing Machinery Lab,2,MSM
+BTX,FTEX 4109,A,Project Work,2,MS
+BTX,GED 1211,A,Emergence of Bangladesh,36,TM
+BTX,HUM 4203,A,Engineering Economics,25,DAU
+BTX,MAT 1107,A,Mathematics - I,38,MSZ
+BTX,MAT 1203,A,Mathematics - II,38,MAH
+BTX,MAT 1203,B,Mathematics - II,29,MAH
+BTX,MAT 1303,O,Mathematics II,4,MAI
+BTX,MAT 2305,O,Statistics,1,MIU
+BTX,ME 2101,A,Engineering Materials and Practices,42,MS
+BTX,ME 2102,A,Engineering Materials and Practices Lab,21,AAF
+BTX,ME 2102,B,Engineering Materials and Practices Lab,21,AAF
+BTX,ME 2207,A,Basic Mechanical Engineering,35,TM
+BTX,ME 2208,A,Basic Mechanical Engineering Lab,35,IHN
+BTX,ME 2212,A,Engineering Drawing Lab,3,AMRA
+BTX,ME 3107,A,Engineering Graphics,26,BCM
+BTX,ME 3301,A,Engineering Materials and Practices,7,MS
+BTX,ME 3302,A,Engineering Materials and Practices Lab,2,MAI
+BTX,ME 3303,A,Elements of Mechanical Engg. & Machine Design,8,BCM
+BTX,MGT 2201,A,Industrial Management,30,MAI
+BTX,MGT 3307,A,Industrial Management,19,JF
+BTX,MGT 3309,A,"Production, Planning and Control",6,TAN
+BTX,MGT 4107,A,"Production, Planning and Control",7,NJ
+BTX,MGT 4207,A,Financial Accounting and Cost Management,26,IHN
+BTX,MGT 4209,A,International Marketing of Textiles & Apparels,35,GM
+BTX,PHY 1109,O,Physics l,2,IJJ
+BTX,PHY 1111,A,Physics – I,32,IJJ
+BTX,PHY 1112,A,Physics - I Lab,17,IJJ
+BTX,PHY 1112,B,Physics - I Lab,16,IJJ
+BTX,PHY 1207,A,Physics - II,32,IJJ
+BTX,PHY 1208,A,Physics - II Lab,17,IJJ
+BTX,PHY 1208,B,Physics - II Lab,16,IJJ
+BTX,PHY 1305,O,Physics II,3,MHM
+BTX,TE 1115,A,Textile Raw Materials,33,MRH
+BTX,TE 1209,A,Yarn Manufacturing Technology - I,29,TM
+BTX,TE 1210,A,Yarn Manufacturing Technology - I Lab,14,TM
+BTX,TE 1210,B,Yarn Manufacturing Technology - I Lab,14,TM
+BTX,TE 1213,A,Polymer Science and Engineering,29,TAT
+BTX,TE 2105,A,Textile Testing & Quality Control - I,55,MRM
+BTX,TE 2106,A,Textile Testing & Quality Control - I Lab,30,MRM
+BTX,TE 2106,B,Textile Testing & Quality Control - I Lab,24,MRM
+BTX,TE 2109,A,Knitting Technology -I,27,TAN
+BTX,TE 2110,A,Knitting Technology - I Lab,26,TAN
+BTX,TE 2110,B,Knitting Technology - I Lab,1,
+BTX,TE 2111,A,Wet Processing Technology - I,24,BCM
+BTX,TE 2112,A,Wet Processing Technology -I Lab,12,BCM
+BTX,TE 2112,B,Wet Processing Technology -I Lab,12,BCM
+BTX,TE 2205,A,Apparel Manufacturing Technology - I,55,NAU
+BTX,TE 2206,A,Apparel Manufacturing Technology - I Lab,30,NAU
+BTX,TE 2206,B,Apparel Manufacturing Technology - I Lab,25,NAU
+BTX,TE 2209,A,Yarn Manufacturing Technology - II,32,KHA
+BTX,TE 2210,A,Yarn Manufacturing Technology - II Lab,16,KHA
+BTX,TE 2210,B,Yarn Manufacturing Technology - II Lab,16,KHA
+BTX,TE 3105,A,Apparel Manufacturing Technology - II,8,RRF
+BTX,TE 3106,A,Apparel Manufacturing Technology -II Lab,8,IHN
+BTX,TE 3107,A,Weaving Technology - I,3,MMH
+BTX,TE 3108,A,Weaving Technology - I Lab,3,MMH
+BTX,TE 3109,A,Wet processing Technology - II,8,TAT
+BTX,TE 3110,A,Wet processing Technology - II Lab,8,TAT
+BTX,TE 3111,A,Textile Physics,8,NAU
+BTX,TE 3203,A,Technical Textiles,8,SMTH
+BTX,TEX 1205,O,Polymer Science & Engineering,4,FAT
+BTX,TEX 1207,O,Textile Raw Materials - I,2,BCM
+BTX,TEX 1307,O,Textile Raw Materials - II,1,MNR
+BTX,TEX 2101,O,Yarn Manufacturing Technology - I,7,GMFA
+BTX,TEX 2103,O,Wet Processing Technology - I,1,JF
+BTX,TEX 2105,O,Knitting Technology - I,8,MNI
+BTX,TEX 2107,O,Apparel Manufacturing Technology -I,5,MMH
+BTX,TEX 2108,O,Apparel Manufacturing Technology -I Lab,3,MMI
+BTX,TEX 2201,O,Yarn Manufacturing Technology - II,17,GMFA
+BTX,TEX 2202,O,Yarn Manufacturing Technology - II Lab,13,KHA
+BTX,TEX 2203,O,Weaving Technology -I,15,MNI
+BTX,TEX 2204,O,Weaving Technology -I Lab,10,SMTH
+BTX,TEX 2205,O,Textile Physics -I,13,MRH
+BTX,TEX 2207,O,Textile Testing & Quality Control -I,11,MRH
+BTX,TEX 2208,O,Textile Testing & Quality Control -I Lab,3,TAN
+BTX,TEX 2301,O,Textile Testing & Quality Control - II,8,GM
+BTX,TEX 2302,O,Textile Testing & Quality Control -II Lab,2,AAF
+BTX,TEX 2307,O,Textile Physics -II,1,NAU
+BTX,TEX 3101,A,Wet processing Technology -II,26,MNR
+BTX,TEX 3102,A,Wet processing Technology -II Lab,25,FAT
+BTX,TEX 3103,A,Apparel Manufacturing Technology - II,36,GM
+BTX,TEX 3104,A,Apparel Manufacturing Technology - II Lab,27,GM
+BTX,TEX 3203,A,Fabric Structures and Design,32,MNI
+BTX,TEX 3204,A,Fabric Structures and Design Lab,29,TAN
+BTX,TEX 3205,A,Technical Textiles,35,SMTH
+BTX,TEX 3207,A,Textile Quality Management,32,NJ
+BTX,TEX 3305,A,Application of Computer in Textiles,25,MMI
+BTX,TEX 3306,A,Application of Computer in Textiles Lab,8,MMI
+BTX,TEX 4107,A,Machine Technology and Maintenance of Textile Machinery,40,GMFA
+BTX,TEX 4107,B,Machine Technology and Maintenance of Textile Machinery,33,GMFA
+BTX,TEX 4205,A,Environmental Pollution and Its Control,32,MMH
+BTX,TEX 4301,A,Industrial Attachment and Comprehensive Viva,35,MS
+BTX,WTEX 4101,A,Wet Processing Technology - III,22,AAF
+BTX,WTEX 4102,A,Wet Processing Technology - III Lab,22,AAF
+BTX,WTEX 4103,A,Wet Processing Technology - IV,22,MNR
+BTX,WTEX 4104,A,Wet Processing Technology - IV Lab,22,MNR
+BTX,WTEX 4105,A,Special Wet Processing Technology,22,JF
+BTX,WTEX 4108,A,Maintenance of Wet Processing Machinery Lab,22,EHE
+BTX,WTEX 4109,A,Project Work,22,MS
+BTX,YTEX 4101,A,Yarn Manufacturing Technology￾III,2,MRM
+BTX,YTEX 4102,A,Yarn Manufacturing Technology - III Lab,2,MRM
+BTX,YTEX 4103,A,Yarn Manufacturing Technology - IV,2,TM
+BTX,YTEX 4104,A,Yarn Manufacturing Technology - IV Lab,2,TM
+BTX,YTEX 4105,A,Special Yarn Manufacturing Technology,2,MRM
+BTX,YTEX 4108,A,Maintenance of Yarn Manufacturing Machinery Lab,2,SMMB
+BTX,YTEX 4109,A,Project Work,2,MS
+EBTX,ATEX 4101,A,Apparel Manufacturing Technology - III,50,MMI
+EBTX,ATEX 4101,B,Apparel Manufacturing Technology - III,41,MS
+EBTX,ATEX 4102,A,Apparel Manufacturing Technology - III Lab,26,IHN
+EBTX,ATEX 4102,B,Apparel Manufacturing Technology - III Lab,24,IHN
+EBTX,ATEX 4102,C,Apparel Manufacturing Technology - III Lab,21,IHN
+EBTX,ATEX 4102,D,Apparel Manufacturing Technology - III Lab,18,IHN
+EBTX,ATEX 4103,A,Apparel Manufacturing Technology - IV,50,SAH
+EBTX,ATEX 4103,B,Apparel Manufacturing Technology - IV,43,MS
+EBTX,ATEX 4104,A,Apparel Manufacturing Technology - IV Lab,24,SAH
+EBTX,ATEX 4104,B,Apparel Manufacturing Technology - IV Lab,24,SAH
+EBTX,ATEX 4104,C,Apparel Manufacturing Technology - IV Lab,22,MS
+EBTX,ATEX 4104,D,Apparel Manufacturing Technology - IV Lab,16,RRF
+EBTX,ATEX 4105,A,Special Apparel Manufacturing Technology,54,IHN
+EBTX,ATEX 4105,B,Special Apparel Manufacturing Technology,40,MS
+EBTX,ATEX 4108,A,Maintenance of Apparel Manufacturing Machinery Lab,24,AAM
+EBTX,ATEX 4108,B,Maintenance of Apparel Manufacturing Machinery Lab,25,AAM
+EBTX,ATEX 4108,C,Maintenance of Apparel Manufacturing Machinery Lab,22,AAM
+EBTX,ATEX 4108,D,Maintenance of Apparel Manufacturing Machinery Lab,15,AAM
+EBTX,ATEX 4109,A,Project Work,86,MS
+EBTX,BUS 1113,A,Business Communication,31,IHN
+EBTX,BUS 1113,B,Business Communication,29,GM
+EBTX,BUS 1113,C,Business Communication,37,IHN
+EBTX,BUS 2301,A,Business Communication,32,TAN
+EBTX,BUS 2301,B,Business Communication,41,GM
+EBTX,BUS 2301,C,Business Communication,40,SAH
+EBTX,BUS 2301,D,Business Communication,28,NJ
+EBTX,BUS 2303,A,Business Communication,10,GMFA
+EBTX,CHE 1107,O,Inorganic and Physical Chemistry,19,SR
+EBTX,CHE 1108,O,Inorganic and Physical Chemistry Lab,14,MIHOQ
+EBTX,CHE 1109,A,Inorganic and Physical Chemistry,32,MIHOQ
+EBTX,CHE 1109,B,Inorganic and Physical Chemistry,29,FAT
+EBTX,CHE 1109,C,Inorganic and Physical Chemistry,37,SR
+EBTX,CHE 1110,A,Inorganic and Physical Chemistry Lab,12,MIHOQ
+EBTX,CHE 1110,B,Inorganic and Physical Chemistry Lab,19,MIHOQ
+EBTX,CHE 1110,C,Inorganic and Physical Chemistry Lab,18,FAT
+EBTX,CHE 1110,D,Inorganic and Physical Chemistry Lab,13,FAT
+EBTX,CHE 1110,E,Inorganic and Physical Chemistry Lab,17,FAT
+EBTX,CHE 1110,F,Inorganic and Physical Chemistry Lab,20,FAT
+EBTX,CHE 1203,O,Organic Chemistry,17,MIHOQ
+EBTX,CHE 1204,O,Organic Chemistry Lab,17,SR
+EBTX,CHE 1205,A,Organic Chemistry,38,MNR
+EBTX,CHE 1205,B,Organic Chemistry,39,MUA
+EBTX,CHE 1205,C,Organic Chemistry,38,FAT
+EBTX,CHE 1205,D,Organic Chemistry,39,MNR
+EBTX,CHE 1205,E,Organic Chemistry,42,MUA
+EBTX,CHE 1206,A,Organic Chemistry lab,22,MUA
+EBTX,CHE 1206,B,Organic Chemistry lab,16,MUA
+EBTX,CHE 1206,C,Organic Chemistry lab,21,MUA
+EBTX,CHE 1206,D,Organic Chemistry lab,18,SR
+EBTX,CHE 1206,E,Organic Chemistry lab,21,SR
+EBTX,CHE 1206,F,Organic Chemistry lab,18,SR
+EBTX,CHE 1206,G,Organic Chemistry lab,20,MNR
+EBTX,CHE 1206,H,Organic Chemistry lab,20,MNR
+EBTX,CHE 1206,I,Organic Chemistry lab,20,MIHOQ
+EBTX,CHE 1206,J,Organic Chemistry lab,20,MIHOQ
+EBTX,CSE 2108,A,Introduction to Computer System and IT Lab,21,MSM
+EBTX,CSE 2108,B,Introduction to Computer System and IT Lab,15,MSM
+EBTX,CSE 2108,C,Introduction to Computer System and IT Lab,21,TM
+EBTX,CSE 2108,D,Introduction to Computer System and IT Lab,12,TM
+EBTX,CSE 2108,E,Introduction to Computer System and IT Lab,20,MRM
+EBTX,CSE 2108,F,Introduction to Computer System and IT Lab,17,MRM
+EBTX,CSE 3201,O,Introduction to Computer System and IT,2,MAI
+EBTX,CSE 3202,O,Introduction to Computer system and IT Lab,18,BCM
+EBTX,CSE 4201,A,Microprocessor and Control Engineering,10,IHN
+EBTX,EEE 3105,A,Basic Electrical and Electronics Engineering,4,TM
+EBTX,EEE 3106,A,Basic Electric and Electronics Engineering Lab,3,TM
+EBTX,ENG 1103,O,Reading and Writing,4,SA
+EBTX,ENG 1105,A,Reading and Writing,31,HSK
+EBTX,ENG 1105,B,Reading and Writing,29,SA
+EBTX,ENG 1105,C,Reading and Writing,37,HSK
+EBTX,ENG 1201,A,Listening and speaking,38,SA
+EBTX,ENG 1201,B,Listening and speaking,39,HSK
+EBTX,ENG 1201,C,Listening and speaking,38,SA
+EBTX,ENG 1201,D,Listening and speaking,39,SA
+EBTX,ENG 1201,E,Listening and speaking,42,HSK
+EBTX,ENG 1301,O,Listening and Speaking,3,HSK
+EBTX,FTEX 4101,A,Knitting Technology - II,4,MMH
+EBTX,FTEX 4102,A,Knitting Technology - II Lab,4,TAN
+EBTX,FTEX 4103,A,Weaving Technology - II,4,AMRA
+EBTX,FTEX 4104,A,Weaving Technology - II Lab,4,TAN
+EBTX,FTEX 4105,A,Special Fabric Manufacturing Technology,4,SMTH
+EBTX,FTEX 4108,A,Maintenance of Fabric Manufacturing Machinery Lab,4,MSM
+EBTX,FTEX 4109,A,Project Work,5,MS
+EBTX,GED 1211,A,Emergence of Bangladesh,34,DAAM
+EBTX,GED 1211,B,Emergence of Bangladesh,35,DAAM
+EBTX,GED 1211,C,Emergence of Bangladesh,37,RZJ
+EBTX,GED 2212,O,Bangladesh Studies,3,MOF
+EBTX,HUM 4203,A,Engineering Economics,3,MOF
+EBTX,MAT 1105,O,Mathematics - I,29,SAH
+EBTX,MAT 1107,A,Mathematics - I,38,MAI
+EBTX,MAT 1107,B,Mathematics - I,40,AAF
+EBTX,MAT 1107,C,Mathematics - I,39,MAI
+EBTX,MAT 1107,D,Mathematics - I,39,BCM
+EBTX,MAT 1107,E,Mathematics - I,42,BCM
+EBTX,MAT 1203,A,Mathematics - II,34,MAH
+EBTX,MAT 1203,B,Mathematics - II,35,MAH
+EBTX,MAT 1203,C,Mathematics - II,39,MAH
+EBTX,MAT 1303,O,Mathematics II,39,MAI
+EBTX,MAT 2305,O,Statistics,21,MIU
+EBTX,ME 2207,A,Basic Mechanical Engineering,32,DAK
+EBTX,ME 2207,B,Basic Mechanical Engineering,36,DAK
+EBTX,ME 2207,C,Basic Mechanical Engineering,39,TM
+EBTX,ME 2208,A,Basic Mechanical Engineering Lab,19,MS
+EBTX,ME 2208,B,Basic Mechanical Engineering Lab,12,MS
+EBTX,ME 2208,C,Basic Mechanical Engineering Lab,13,SAH
+EBTX,ME 2208,D,Basic Mechanical Engineering Lab,23,SAH
+EBTX,ME 2208,E,Basic Mechanical Engineering Lab,20,MAI
+EBTX,ME 2208,F,Basic Mechanical Engineering Lab,19,MAI
+EBTX,ME 2212,A,Engineering Drawing Lab,21,AMRA
+EBTX,ME 2212,B,Engineering Drawing Lab,10,AMRA
+EBTX,ME 2212,C,Engineering Drawing Lab,13,SMTH
+EBTX,ME 2212,D,Engineering Drawing Lab,23,SMTH
+EBTX,ME 2212,E,Engineering Drawing Lab,20,MRM
+EBTX,ME 2212,F,Engineering Drawing Lab,19,MRM
+EBTX,ME 3107,O,Engineering Graphics,4,MS
+EBTX,ME 3301,A,Engineering Materials and Practices,4,MS
+EBTX,ME 3302,A,Engineering Materials and Practices Lab,4,AMRA
+EBTX,ME 3303,O,Elements of Mechanical Engg. & Machine Design,31,BCM
+EBTX,MGT 3307,A,Industrial Management,33,MHC
+EBTX,MGT 3307,B,Industrial Management,45,LRS
+EBTX,MGT 3307,C,Industrial Management,41,MHC
+EBTX,MGT 3307,D,Industrial Management,28,LRS
+EBTX,MGT 3309,A,"Production, Planning and Control",63,TAN
+EBTX,MGT 3309,B,"Production, Planning and Control",64,SAH
+EBTX,MGT 4107,A,"Production, Planning and Control",40,ASJ
+EBTX,MGT 4107,B,"Production, Planning and Control",52,ASJ
+EBTX,MGT 4207,A,Financial Accounting and Cost Management,37,AMRA
+EBTX,MGT 4207,B,Financial Accounting and Cost Management,47,JF
+EBTX,MGT 4207,C,Financial Accounting and Cost Management,40,NJ
+EBTX,MGT 4207,D,Financial Accounting and Cost Management,32,AMRA
+EBTX,MGT 4209,A,International Marketing of Textiles & Apparels,33,RIM
+EBTX,MGT 4209,B,International Marketing of Textiles & Apparels,44,RIM
+EBTX,MGT 4209,C,International Marketing of Textiles & Apparels,51,PH
+EBTX,MGT 4209,D,International Marketing of Textiles & Apparels,29,PH
+EBTX,PHY 1109,O,Physics l,3,IJJ
+EBTX,PHY 1110,O,Physics I Lab,2,IJJ
+EBTX,PHY 1111,A,Physics – I,14,IJJ
+EBTX,PHY 1112,A,Physics - I Lab,14,IJJ
+EBTX,PHY 1207,A,Physics - II,38,AAF
+EBTX,PHY 1207,B,Physics - II,39,IJJ
+EBTX,PHY 1207,C,Physics - II,38,AAF
+EBTX,PHY 1207,D,Physics - II,39,EHE
+EBTX,PHY 1207,E,Physics - II,42,EHE
+EBTX,PHY 1208,A,Physics - II Lab,21,AAF
+EBTX,PHY 1208,B,Physics - II Lab,18,AAF
+EBTX,PHY 1208,C,Physics - II Lab,24,IJJ
+EBTX,PHY 1208,D,Physics - II Lab,16,IJJ
+EBTX,PHY 1208,E,Physics - II Lab,20,IJJ
+EBTX,PHY 1208,F,Physics - II Lab,18,IJJ
+EBTX,PHY 1208,G,Physics - II Lab,20,EHE
+EBTX,PHY 1208,H,Physics - II Lab,20,EHE
+EBTX,PHY 1208,I,Physics - II Lab,20,EHE
+EBTX,PHY 1208,J,Physics - II Lab,21,EHE
+EBTX,PHY 1305,O,Physics II,17,MHM
+EBTX,PHY 1306,O,Physics II Lab,8,IJJ
+EBTX,TE 1115,A,Textile Raw Materials,38,IHN
+EBTX,TE 1115,B,Textile Raw Materials,39,AAF
+EBTX,TE 1115,C,Textile Raw Materials,38,MNI
+EBTX,TE 1115,D,Textile Raw Materials,39,MNI
+EBTX,TE 1115,E,Textile Raw Materials,42,MNR
+EBTX,TE 1209,A,Yarn Manufacturing Technology - I,34,MNU
+EBTX,TE 1209,B,Yarn Manufacturing Technology - I,35,MAS
+EBTX,TE 1209,C,Yarn Manufacturing Technology - I,39,MRH
+EBTX,TE 1210,A,Yarn Manufacturing Technology - I Lab,17,MNU
+EBTX,TE 1210,B,Yarn Manufacturing Technology - I Lab,19,MNU
+EBTX,TE 1210,C,Yarn Manufacturing Technology - I Lab,21,MAS
+EBTX,TE 1210,D,Yarn Manufacturing Technology - I Lab,14,MAS
+EBTX,TE 1210,E,Yarn Manufacturing Technology - I Lab,21,MRH
+EBTX,TE 1210,F,Yarn Manufacturing Technology - I Lab,16,MRH
+EBTX,TE 1213,A,Polymer Science and Engineering,31,JF
+EBTX,TE 1213,B,Polymer Science and Engineering,29,TAT
+EBTX,TE 1213,C,Polymer Science and Engineering,38,TAT
+EBTX,TE 2105,A,Textile Testing & Quality Control - I,43,MRH
+EBTX,TE 2105,B,Textile Testing & Quality Control - I,51,AMRA
+EBTX,TE 2106,A,Textile Testing & Quality Control - I Lab,25,MRH
+EBTX,TE 2106,B,Textile Testing & Quality Control - I Lab,17,MRH
+EBTX,TE 2106,C,Textile Testing & Quality Control - I Lab,27,RRF
+EBTX,TE 2106,D,Textile Testing & Quality Control - I Lab,25,RRF
+EBTX,TE 2109,A,Knitting Technology -I,34,MSM
+EBTX,TE 2109,B,Knitting Technology -I,35,SMTH
+EBTX,TE 2109,C,Knitting Technology -I,40,AMRA
+EBTX,TE 2110,A,Knitting Technology - I Lab,20,MSM
+EBTX,TE 2110,B,Knitting Technology - I Lab,16,MSM
+EBTX,TE 2110,C,Knitting Technology - I Lab,21,SMTH
+EBTX,TE 2110,D,Knitting Technology - I Lab,12,SMTH
+EBTX,TE 2110,E,Knitting Technology - I Lab,21,AMRA
+EBTX,TE 2110,F,Knitting Technology - I Lab,16,AMRA
+EBTX,TE 2111,A,Wet Processing Technology - I,43,MHM
+EBTX,TE 2111,B,Wet Processing Technology - I,51,JF
+EBTX,TE 2112,A,Wet Processing Technology -I Lab,25,MHM
+EBTX,TE 2112,B,Wet Processing Technology -I Lab,17,MHM
+EBTX,TE 2112,C,Wet Processing Technology -I Lab,27,NJ
+EBTX,TE 2112,D,Wet Processing Technology -I Lab,25,NJ
+EBTX,TE 2205,A,Apparel Manufacturing Technology - I,43,MAI
+EBTX,TE 2205,B,Apparel Manufacturing Technology - I,51,NAU
+EBTX,TE 2206,A,Apparel Manufacturing Technology - I Lab,25,MAI
+EBTX,TE 2206,B,Apparel Manufacturing Technology - I Lab,17,MAI
+EBTX,TE 2206,C,Apparel Manufacturing Technology - I Lab,27,NAU
+EBTX,TE 2206,D,Apparel Manufacturing Technology - I Lab,25,NAU
+EBTX,TE 2209,A,Yarn Manufacturing Technology - II,32,KHA
+EBTX,TE 2209,B,Yarn Manufacturing Technology - II,40,KHA
+EBTX,TE 2209,C,Yarn Manufacturing Technology - II,45,MRM
+EBTX,TE 2210,A,Yarn Manufacturing Technology - II Lab,19,KHA
+EBTX,TE 2210,B,Yarn Manufacturing Technology - II Lab,12,KHA
+EBTX,TE 2210,C,Yarn Manufacturing Technology - II Lab,13,KHA
+EBTX,TE 2210,D,Yarn Manufacturing Technology - II Lab,23,KHA
+EBTX,TE 2210,E,Yarn Manufacturing Technology - II Lab,20,MRM
+EBTX,TE 2210,F,Yarn Manufacturing Technology - II Lab,23,MRM
+EBTX,TE 3105,A,Apparel Manufacturing Technology - II,51,RRF
+EBTX,TE 3105,B,Apparel Manufacturing Technology - II,48,GM
+EBTX,TE 3106,A,Apparel Manufacturing Technology -II Lab,26,RRF
+EBTX,TE 3106,B,Apparel Manufacturing Technology -II Lab,25,RRF
+EBTX,TE 3106,C,Apparel Manufacturing Technology -II Lab,25,GM
+EBTX,TE 3106,D,Apparel Manufacturing Technology -II Lab,23,GM
+EBTX,TE 3107,A,Weaving Technology - I,31,MMH
+EBTX,TE 3107,B,Weaving Technology - I,36,MMH
+EBTX,TE 3107,C,Weaving Technology - I,39,TAN
+EBTX,TE 3108,A,Weaving Technology - I Lab,16,MMH
+EBTX,TE 3108,B,Weaving Technology - I Lab,15,MMH
+EBTX,TE 3108,C,Weaving Technology - I Lab,17,MMH
+EBTX,TE 3108,D,Weaving Technology - I Lab,19,MMH
+EBTX,TE 3108,E,Weaving Technology - I Lab,20,MSM
+EBTX,TE 3108,F,Weaving Technology - I Lab,19,AS
+EBTX,TE 3109,A,Wet processing Technology - II,51,TAT
+EBTX,TE 3109,B,Wet processing Technology - II,48,TAT
+EBTX,TE 3110,A,Wet processing Technology - II Lab,26,NJ
+EBTX,TE 3110,B,Wet processing Technology - II Lab,25,NJ
+EBTX,TE 3110,C,Wet processing Technology - II Lab,25,TAT
+EBTX,TE 3110,D,Wet processing Technology - II Lab,23,TAT
+EBTX,TE 3111,A,Textile Physics,51,MMA
+EBTX,TE 3111,B,Textile Physics,48,MMA
+EBTX,TE 3203,A,Technical Textiles,51,MHK
+EBTX,TE 3203,B,Technical Textiles,48,MHK
+EBTX,TEX 1205,O,Polymer Science & Engineering,18,TAT
+EBTX,TEX 1207,O,Textile Raw Materials -I,6,BCM
+EBTX,TEX 1307,O,Textile Raw Materials -II,10,MNR
+EBTX,TEX 2101,O,Yarn Manufacturing Technology - I,30,GMFA
+EBTX,TEX 2102,O,Yarn Manufacturing Technology - I Lab,15,MRM
+EBTX,TEX 2103,O,Wet Processing Technology -I,17,JF
+EBTX,TEX 2104,O,Wet Processing Technology -I Lab,8,NJ
+EBTX,TEX 2105,O,Knitting Technology -I,18,MNI
+EBTX,TEX 2106,O,Knitting Technology -I Lab,7,AMRA
+EBTX,TEX 2107,O,Apparel Manufacturing Technology -I,17,MMH
+EBTX,TEX 2108,O,Apparel Manufacturing Technology -I Lab,7,MMI
+EBTX,TEX 2201,O,Yarn Manufacturing Technology - II,56,GMFA
+EBTX,TEX 2202,O,Yarn Manufacturing Technology - II Lab,22,KHA
+EBTX,TEX 2203,O,Weaving Technology -I,28,MNI
+EBTX,TEX 2204,O,Weaving Technology -I Lab,15,SMTH
+EBTX,TEX 2205,O,Textile Physics -I,26,MRH
+EBTX,TEX 2207,O,Textile Testing & Quality Control -I,37,MRH
+EBTX,TEX 2208,O,Textile Testing & Quality Control -I Lab,19,TAN
+EBTX,TEX 2301,O,Textile Testing & Quality Control -II,37,GM
+EBTX,TEX 2302,O,Textile Testing & Quality Control -II Lab,20,AAF
+EBTX,TEX 2307,O,Textile Physics -II,28,NAU
+EBTX,TEX 3101,O,Wet Processing Technology -II,53,BCM
+EBTX,TEX 3102,O,Wet Processing Technology -II Lab,20,BCM
+EBTX,TEX 3103,O,Apparel Manufacturing Technology -II,32,RRF
+EBTX,TEX 3104,O,Apparel Manufacturing Technology -II Lab,22,IHN
+EBTX,TEX 3203,A,Fabric Structures and Design,43,MNI
+EBTX,TEX 3203,B,Fabric Structures and Design,47,TAN
+EBTX,TEX 3203,C,Fabric Structures and Design,44,MNI
+EBTX,TEX 3204,A,Fabric Structures and Design Lab,25,AS
+EBTX,TEX 3204,B,Fabric Structures and Design Lab,27,AS
+EBTX,TEX 3204,C,Fabric Structures and Design Lab,25,AS
+EBTX,TEX 3204,D,Fabric Structures and Design Lab,29,AS
+EBTX,TEX 3205,O,Technical Textiles,30,SMTH
+EBTX,TEX 3207,A,Textile Quality Management,42,SMTH
+EBTX,TEX 3207,B,Textile Quality Management,51,JF
+EBTX,TEX 3207,C,Textile Quality Management,33,MNR
+EBTX,TEX 3305,A,Application of Computer in Textiles,4,MMI
+EBTX,TEX 3306,A,Application of Computer in Textiles Lab,26,MMI
+EBTX,TEX 3306,B,Application of Computer in Textiles Lab,29,MMI
+EBTX,TEX 3306,C,Application of Computer in Textiles Lab,23,MS
+EBTX,TEX 3306,D,Application of Computer in Textiles Lab,28,MMI
+EBTX,TEX 4107,A,Machine Technology and Maintenance of Textile Machinery,66,TM
+EBTX,TEX 4107,B,Machine Technology and Maintenance of Textile Machinery,45,TM
+EBTX,TEX 4107,C,Machine Technology and Maintenance of Textile Machinery,57,MS
+EBTX,TEX 4109,A,Project Work,3,MS
+EBTX,TEX 4205,A,Environmental Pollution and Its Control,58,MTH
+EBTX,TEX 4205,B,Environmental Pollution and Its Control,57,MTH
+EBTX,TEX 4301,A,Industrial Attachment and Comprehensive Viva,146,MS
+EBTX,WTEX 4101,A,Wet Processing Technology - III,26,DMZU
+EBTX,WTEX 4102,A,Wet Processing Technology - III Lab,26,JF
+EBTX,WTEX 4103,A,Wet Processing Technology - IV,28,EHE
+EBTX,WTEX 4104,A,Wet Processing Technology - IV Lab,26,EHE
+EBTX,WTEX 4105,A,Special Wet Processing Technology,26,DMZU
+EBTX,WTEX 4108,A,Maintenance of Wet Processing Machinery Lab,26,NJ
+EBTX,WTEX 4109,A,Project Work,26,MS
+EBTX,YTEX 4101,A,Yarn Manufacturing Technology - III,2,MRM
+EBTX,YTEX 4102,A,Yarn Manufacturing Technology - III Lab,2,MRM
+EBTX,YTEX 4103,A,Yarn Manufacturing Technology - IV,2,TM
+EBTX,YTEX 4104,A,Yarn Manufacturing Technology - IV Lab,2,TM
+EBTX,YTEX 4105,A,Special Yarn Manufacturing Technology,2,MRM
+EBTX,YTEX 4108,A,Maintenance of Yarn Manufacturing Machinery Lab,2,TM
+EBTX,YTEX 4109,A,Project Work,2,MS
+ECSE,CSE 1101,A,Introduction to Computers,1,RSZ
+ECSE,CSE 1101,B,Introduction to Computers,1,ITA
+ECSE,CSE 1101,C,Introduction to Computers,1,SHK
+ECSE,CSE 1101,E,Introduction to Computers,21,NN
+ECSE,CSE 1102,A,Structured Programming Language,3,AJM
+ECSE,CSE 1102,B,Structured Programming Language,4,SAD
+ECSE,CSE 1102,C,Structured Programming Language,2,ARD
+ECSE,CSE 1102,D,Structured Programming Language,4,JRZ
+ECSE,CSE 1102,E,Structured Programming Language,4,NHQ
+ECSE,CSE 1111,A,Introduction to Computers,41,RSZ
+ECSE,CSE 1111,B,Introduction to Computers,42,ITA
+ECSE,CSE 1111,C,Introduction to Computers,50,SHK
+ECSE,CSE 1112,A,Structured Programming Language,37,AJM
+ECSE,CSE 1112,B,Structured Programming Language,34,SAD
+ECSE,CSE 1112,C,Structured Programming Language,35,ARD
+ECSE,CSE 1112,D,Structured Programming Language,33,JRZ
+ECSE,CSE 1112,E,Structured Programming Language,21,NHQ
+ECSE,CSE 1121,A,Structured Programming Language Lab Works,37,AJM
+ECSE,CSE 1121,B,Structured Programming Language Lab Works,35,SAD
+ECSE,CSE 1121,C,Structured Programming Language Lab Works,35,ARD
+ECSE,CSE 1121,D,Structured Programming Language Lab Works,32,JRZ
+ECSE,CSE 1121,E,Structured Programming Language Lab Works,21,NHQ
+ECSE,CSE 1157,A,Structured Programming Language Lab Work,2,AJM
+ECSE,CSE 1157,B,Structured Programming Language Lab Work,3,SAD
+ECSE,CSE 1157,E,Structured Programming Language Lab Work,1,NHQ
+ECSE,CSE 1205,A,Electrical Engineering and Circuit Analysis,2,AAT
+ECSE,CSE 1205,B,Electrical Engineering and Circuit Analysis,5,RIR
+ECSE,CSE 1205,C,Electrical Engineering and Circuit Analysis,2,RIR
+ECSE,CSE 1205,D,Electrical Engineering and Circuit Analysis,1,AIM
+ECSE,CSE 1205,E,Electrical Engineering and Circuit Analysis,1,DNMS
+ECSE,CSE 1211,A,Discrete Mathematics,41,MAK
+ECSE,CSE 1211,B,Discrete Mathematics,41,ARD
+ECSE,CSE 1211,C,Discrete Mathematics,49,GAT
+ECSE,CSE 1212,A,Data Structure,41,SMH
+ECSE,CSE 1212,B,Data Structure,34,SMH
+ECSE,CSE 1212,C,Data Structure,37,SI
+ECSE,CSE 1221,A,Data Structure Lab Works,41,SMH
+ECSE,CSE 1221,B,Data Structure Lab Works,34,SMH
+ECSE,CSE 1221,C,Data Structure Lab Works,38,SI
+ECSE,CSE 1258,A,Discrete Mathematics,3,MAK
+ECSE,CSE 1258,B,Discrete Mathematics,2,ARD
+ECSE,CSE 1258,C,Discrete Mathematics,1,GAT
+ECSE,CSE 1258,E,Discrete Mathematics,35,RAK
+ECSE,CSE 1259,B,Electrical Engineering and Circuit Analysis Lab Work,1,RIR
+ECSE,CSE 1290,B,Software Development I (C Programming),1,ZTR
+ECSE,CSE 1307,A,Object-Oriented Programming-I (C++),44,MNC
+ECSE,CSE 1307,B,Object-Oriented Programming-I (C++),38,GAT
+ECSE,CSE 1307,C,Object-Oriented Programming-I (C++),41,NBT
+ECSE,CSE 1360,A,Object-Oriented Programming-I Lab Work,43,MNC
+ECSE,CSE 1360,B,Object-Oriented Programming-I Lab Work,38,GAT
+ECSE,CSE 1360,C,Object-Oriented Programming-I Lab Work,40,NBT
+ECSE,CSE 2109,A,Electronic Engineering,43,MTM
+ECSE,CSE 2109,B,Electronic Engineering,32,AAT
+ECSE,CSE 2109,C,Electronic Engineering,33,MTM
+ECSE,CSE 2109,D,Electronic Engineering,28,AAT
+ECSE,CSE 2109,E,Electronic Engineering,30,MTM
+ECSE,CSE 2111,A,Data Structure,8,SMH
+ECSE,CSE 2111,B,Data Structure,4,SMH
+ECSE,CSE 2111,C,Data Structure,6,SI
+ECSE,CSE 2161,A,Electronic Engineering Lab Work,40,ASHA
+ECSE,CSE 2161,B,Electronic Engineering Lab Work,32,AAT
+ECSE,CSE 2161,C,Electronic Engineering Lab Work,31,SMN
+ECSE,CSE 2161,D,Electronic Engineering Lab Work,25,ASHA
+ECSE,CSE 2161,E,Electronic Engineering Lab Work,29,DNMS
+ECSE,CSE 2162,A,Data Structure Lab Work,1,SMH
+ECSE,CSE 2162,B,Data Structure Lab Work,1,SMH
+ECSE,CSE 2162,C,Data Structure Lab Work,2,SI
+ECSE,CSE 2215,A,Digital Logic Design,2,SMH
+ECSE,CSE 2263,A,Algorithms Design & Analysis,2,RAK
+ECSE,CSE 2264,A,Algorithms Lab Work,1,MRF
+ECSE,CSE 2265,A,Digital Logic Design Lab Work,1,JRZ
+ECSE,CSE 2291,A,Software Development II (Database Programming),41,AJM
+ECSE,CSE 2291,B,Software Development II (Database Programming),33,JBB
+ECSE,CSE 2291,C,Software Development II (Database Programming),32,SI
+ECSE,CSE 2291,D,Software Development II (Database Programming),26,SFSJ
+ECSE,CSE 2291,E,Software Development II (Database Programming),28,KWRT
+ECSE,CSE 2317,A,Digital Electronics & Pulse Technique,39,NN
+ECSE,CSE 2317,B,Digital Electronics & Pulse Technique,43,NN
+ECSE,CSE 2317,C,Digital Electronics & Pulse Technique,37,RAK
+ECSE,CSE 2317,D,Digital Electronics & Pulse Technique,28,RAK
+ECSE,CSE 2317,E,Digital Electronics & Pulse Technique,36,MRM
+ECSE,CSE 2317,F,Digital Electronics & Pulse Technique,34,MDS
+ECSE,CSE 2317,G,Digital Electronics & Pulse Technique,39,MDS
+ECSE,CSE 2319,A,Database Management System,1,RAP
+ECSE,CSE 2366,A,Digital Electronics & Pulse Technique Lab Works,39,NN
+ECSE,CSE 2366,B,Digital Electronics & Pulse Technique Lab Works,36,NN
+ECSE,CSE 2366,C,Digital Electronics & Pulse Technique Lab Works,37,RAK
+ECSE,CSE 2366,D,Digital Electronics & Pulse Technique Lab Works,27,RAK
+ECSE,CSE 2366,E,Digital Electronics & Pulse Technique Lab Works,38,MRM
+ECSE,CSE 2366,F,Digital Electronics & Pulse Technique Lab Works,35,MDS
+ECSE,CSE 2366,G,Digital Electronics & Pulse Technique Lab Works,39,MDS
+ECSE,CSE 2367,A,Database Management Systems Lab Work,1,RAP
+ECSE,CSE 3124,A,Microprocessor and Assembly Language Programming,41,GP
+ECSE,CSE 3124,B,Microprocessor and Assembly Language Programming,37,ST
+ECSE,CSE 3124,C,Microprocessor and Assembly Language Programming,32,ST
+ECSE,CSE 3124,D,Microprocessor and Assembly Language Programming,33,GP
+ECSE,CSE 3124,E,Microprocessor and Assembly Language Programming,28,DTM
+ECSE,CSE 3168,A,Numerical Methods,40,TAZ
+ECSE,CSE 3168,B,Numerical Methods,34,ZTR
+ECSE,CSE 3168,C,Numerical Methods,36,ZTR
+ECSE,CSE 3168,D,Numerical Methods,34,TAZ
+ECSE,CSE 3168,E,Numerical Methods,30,ALA
+ECSE,CSE 3169,A,Theory of Computation,38,ASA
+ECSE,CSE 3169,B,Theory of Computation,42,ASA
+ECSE,CSE 3169,C,Theory of Computation,38,SYR
+ECSE,CSE 3169,D,Theory of Computation,28,SYR
+ECSE,CSE 3169,E,Theory of Computation,36,SHK
+ECSE,CSE 3169,F,Theory of Computation,31,SQH
+ECSE,CSE 3169,G,Theory of Computation,39,SHK
+ECSE,CSE 3170,A,Computer Architecture,38,RAP
+ECSE,CSE 3170,B,Computer Architecture,40,RAP
+ECSE,CSE 3170,C,Computer Architecture,37,RAP
+ECSE,CSE 3170,D,Computer Architecture,26,DTM
+ECSE,CSE 3170,E,Computer Architecture,37,RKP
+ECSE,CSE 3170,F,Computer Architecture,39,RKP
+ECSE,CSE 3170,G,Computer Architecture,41,RKP
+ECSE,CSE 3171,A,Microprocessor and Assembly Language Programming Lab Work,39,GP
+ECSE,CSE 3171,B,Microprocessor and Assembly Language Programming Lab Work,35,ST
+ECSE,CSE 3171,C,Microprocessor and Assembly Language Programming Lab Work,31,ST
+ECSE,CSE 3171,D,Microprocessor and Assembly Language Programming Lab Work,34,GP
+ECSE,CSE 3171,E,Microprocessor and Assembly Language Programming Lab Work,28,DTM
+ECSE,CSE 3186,A,Numerical Methods Lab Work,41,TAZ
+ECSE,CSE 3186,B,Numerical Methods Lab Work,31,ZTR
+ECSE,CSE 3186,C,Numerical Methods Lab Work,33,ZTR
+ECSE,CSE 3186,D,Numerical Methods Lab Work,26,TAZ
+ECSE,CSE 3186,E,Numerical Methods Lab Work,31,AMF
+ECSE,CSE 3187,E,Computer Architecture Lab Work,25,RAP
+ECSE,CSE 3226,A,Mathematical Analysis for Computer Science,35,RHN
+ECSE,CSE 3226,B,Mathematical Analysis for Computer Science,44,RHN
+ECSE,CSE 3226,C,Mathematical Analysis for Computer Science,36,NDN
+ECSE,CSE 3226,D,Mathematical Analysis for Computer Science,44,NDN
+ECSE,CSE 3226,E,Mathematical Analysis for Computer Science,31,RHN
+ECSE,CSE 3227,A,Data Communication,42,JRN
+ECSE,CSE 3227,B,Data Communication,47,JRN
+ECSE,CSE 3227,C,Data Communication,44,DMH
+ECSE,CSE 3227,D,Data Communication,30,AVD
+ECSE,CSE 3227,E,Data Communication,37,SYE
+ECSE,CSE 3227,F,Data Communication,36,AVD
+ECSE,CSE 3227,G,Data Communication,38,ADD
+ECSE,CSE 3228,A,Compiler Design,31,SRK
+ECSE,CSE 3228,B,Compiler Design,41,AD
+ECSE,CSE 3228,C,Compiler Design,37,AD
+ECSE,CSE 3228,D,Compiler Design,44,SRK
+ECSE,CSE 3228,E,Compiler Design,30,MNC
+ECSE,CSE 3230,A,Software Engineering,41,KWRT
+ECSE,CSE 3230,B,Software Engineering,40,SYR
+ECSE,CSE 3230,C,Software Engineering,43,SYR
+ECSE,CSE 3230,D,Software Engineering,39,NHQ
+ECSE,CSE 3272,A,Compiler Design Lab Work,28,SRK
+ECSE,CSE 3272,B,Compiler Design Lab Work,41,AD
+ECSE,CSE 3272,C,Compiler Design Lab Work,36,AD
+ECSE,CSE 3272,D,Compiler Design Lab Work,40,SRK
+ECSE,CSE 3272,E,Compiler Design Lab Work,28,MNC
+ECSE,CSE 3292,A,Software Development III (Web Programming),38,MTR
+ECSE,CSE 3292,B,Software Development III (Web Programming),42,MTR
+ECSE,CSE 3292,C,Software Development III (Web Programming),38,MTR
+ECSE,CSE 3292,D,Software Development III (Web Programming),41,MMH
+ECSE,CSE 3292,E,Software Development III (Web Programming),29,MMH
+ECSE,CSE 3331,A,Operating System,34,MUN
+ECSE,CSE 3331,B,Operating System,43,RSZ
+ECSE,CSE 3331,C,Operating System,35,RSZ
+ECSE,CSE 3331,D,Operating System,43,MUN
+ECSE,CSE 3331,E,Operating System,29,NBT
+ECSE,CSE 3333,A,Object-Oriented Programming II (Java),35,JRZ
+ECSE,CSE 3333,B,Object-Oriented Programming II (Java),41,MRM
+ECSE,CSE 3333,C,Object-Oriented Programming II (Java),35,SAD
+ECSE,CSE 3333,D,Object-Oriented Programming II (Java),42,ITA
+ECSE,CSE 3333,E,Object-Oriented Programming II (Java),27,SYE
+ECSE,CSE 3373,A,Operating System Lab Work,33,MUN
+ECSE,CSE 3373,B,Operating System Lab Work,42,RSZ
+ECSE,CSE 3373,C,Operating System Lab Work,36,RSZ
+ECSE,CSE 3373,D,Operating System Lab Work,45,MUN
+ECSE,CSE 3373,E,Operating System Lab Work,29,NBT
+ECSE,CSE 3374,A,Object-Oriented Programming II Lab Work,33,JRZ
+ECSE,CSE 3374,B,Object-Oriented Programming II Lab Work,41,RHN
+ECSE,CSE 3374,C,Object-Oriented Programming II Lab Work,36,SAD
+ECSE,CSE 3374,D,Object-Oriented Programming II Lab Work,41,ITA
+ECSE,CSE 3374,E,Object-Oriented Programming II Lab Work,28,SYE
+ECSE,CSE 3375,A,Communication Engineering,37,SQH
+ECSE,CSE 3375,B,Communication Engineering,42,SQH
+ECSE,CSE 3375,C,Communication Engineering,38,NDN
+ECSE,CSE 3375,D,Communication Engineering,43,MAK
+ECSE,CSE 3375,E,Communication Engineering,28,MAK
+ECSE,CSE 4000,A,Project & Thesis,195,RUM
+ECSE,CSE 4136,A,Computer Networks,45,MMH
+ECSE,CSE 4136,B,Computer Networks,48,MMH
+ECSE,CSE 4136,C,Computer Networks,46,AKA
+ECSE,CSE 4136,D,Computer Networks,39,JBB
+ECSE,CSE 4138,A,Computer Peripherals and Interfacing,42,ADD
+ECSE,CSE 4138,B,Computer Peripherals and Interfacing,39,MRF
+ECSE,CSE 4138,C,Computer Peripherals and Interfacing,45,ADD
+ECSE,CSE 4138,D,Computer Peripherals and Interfacing,37,MRF
+ECSE,CSE 4176,A,Computer Networks Lab Work,46,SAD
+ECSE,CSE 4176,B,Computer Networks Lab Work,44,SYE
+ECSE,CSE 4176,C,Computer Networks Lab Work,48,AKA
+ECSE,CSE 4176,D,Computer Networks Lab Work,42,JBB
+ECSE,CSE 4177,A,Computer Peripherals and Interfacing Lab Work,42,MRF
+ECSE,CSE 4177,B,Computer Peripherals and Interfacing Lab Work,40,MRF
+ECSE,CSE 4177,C,Computer Peripherals and Interfacing Lab Work,42,MRF
+ECSE,CSE 4177,D,Computer Peripherals and Interfacing Lab Work,40,MRF
+ECSE,CSE 4241,A,VLSI Design,38,TMD
+ECSE,CSE 4241,B,VLSI Design,40,TMD
+ECSE,CSE 4241,C,VLSI Design,38,SSB
+ECSE,CSE 4241,D,VLSI Design,45,SSB
+ECSE,CSE 4241,E,VLSI Design,30,PRB
+ECSE,CSE 4278,A,Computer Graphics and Multimedia System Design,37,SAK
+ECSE,CSE 4278,B,Computer Graphics and Multimedia System Design,43,SAK
+ECSE,CSE 4278,C,Computer Graphics and Multimedia System Design,38,SAK
+ECSE,CSE 4278,D,Computer Graphics and Multimedia System Design,43,MNN
+ECSE,CSE 4278,E,Computer Graphics and Multimedia System Design,29,MNN
+ECSE,CSE 4279,A,VLSI Design Lab Work,38,TMD
+ECSE,CSE 4279,B,VLSI Design Lab Work,40,TMD
+ECSE,CSE 4279,C,VLSI Design Lab Work,39,SSB
+ECSE,CSE 4279,D,VLSI Design Lab Work,44,SSB
+ECSE,CSE 4279,E,VLSI Design Lab Work,31,PRB
+ECSE,CSE 4288,A,Computer Graphics Lab Work,36,SAK
+ECSE,CSE 4288,B,Computer Graphics Lab Work,40,SAK
+ECSE,CSE 4288,C,Computer Graphics Lab Work,39,SAK
+ECSE,CSE 4288,D,Computer Graphics Lab Work,43,MNN
+ECSE,CSE 4288,E,Computer Graphics Lab Work,29,MNN
+ECSE,CSE 4349,A,Management Information System,40,MTR
+ECSE,CSE 4349,B,Management Information System,40,MTR
+ECSE,CSE 4349,C,Management Information System,46,SDA
+ECSE,CSE 4349,D,Management Information System,37,SDA
+ECSE,CSE 4351,A,Image Processing and Computer Vision,38,DMH
+ECSE,CSE 4351,B,Image Processing and Computer Vision,31,FZA
+ECSE,CSE 4351,C,Image Processing and Computer Vision,42,FZA
+ECSE,CSE 4351,D,Image Processing and Computer Vision,44,MRM
+ECSE,CSE 4351,E,Image Processing and Computer Vision,26,DMH
+ECSE,CSE 4355,A,Artificial Intelligence and Expert Systems,39,RUM
+ECSE,CSE 4355,B,Artificial Intelligence and Expert Systems,31,NSD
+ECSE,CSE 4355,C,Artificial Intelligence and Expert Systems,44,NSD
+ECSE,CSE 4355,D,Artificial Intelligence and Expert Systems,43,SFSJ
+ECSE,CSE 4355,E,Artificial Intelligence and Expert Systems,30,SFSJ
+ECSE,CSE 4383,A,Image Processing and Computer Vision Lab Work,37,DMH
+ECSE,CSE 4383,B,Image Processing and Computer Vision Lab Work,27,FZA
+ECSE,CSE 4383,C,Image Processing and Computer Vision Lab Work,42,FZA
+ECSE,CSE 4383,D,Image Processing and Computer Vision Lab Work,43,MRM
+ECSE,CSE 4383,E,Image Processing and Computer Vision Lab Work,26,DMH
+ECSE,CSE 4385,A,Artificial Intelligence and Expert Systems Lab Work,37,SHK
+ECSE,CSE 4385,B,Artificial Intelligence and Expert Systems Lab Work,30,NSD
+ECSE,CSE 4385,C,Artificial Intelligence and Expert Systems Lab Work,43,NSD
+ECSE,CSE 4385,D,Artificial Intelligence and Expert Systems Lab Work,44,SFSJ
+ECSE,CSE 4385,E,Artificial Intelligence and Expert Systems Lab Work,26,SFSJ
+ECSE,CSE 4389,A,Field Work (Industrial Training),152,RUM
+ECSE,EEE 1111,A,Electrical Engineering and Circuit Analysis,37,AAT
+ECSE,EEE 1111,B,Electrical Engineering and Circuit Analysis,35,RIR
+ECSE,EEE 1111,C,Electrical Engineering and Circuit Analysis,35,RIR
+ECSE,EEE 1111,D,Electrical Engineering and Circuit Analysis,32,AIM
+ECSE,EEE 1111,E,Electrical Engineering and Circuit Analysis,21,DNMS
+ECSE,EEE 1121,A,Electrical Engineering and Circuit Analysis Lab Work,37,MTM
+ECSE,EEE 1121,B,Electrical Engineering and Circuit Analysis Lab Work,35,RIR
+ECSE,EEE 1121,C,Electrical Engineering and Circuit Analysis Lab Work,35,DNMS
+ECSE,EEE 1121,D,Electrical Engineering and Circuit Analysis Lab Work,31,AIM
+ECSE,EEE 1121,E,Electrical Engineering and Circuit Analysis Lab Work,22,MTM
+ECSE,ENG 1101,A,English I,43,FTJ
+ECSE,ENG 1101,B,English I,42,MZS
+ECSE,ENG 1101,C,English I,52,FTJ
+ECSE,ENG 1201,A,English II,42,MZS
+ECSE,ENG 1201,B,English II,34,TI
+ECSE,ENG 1201,C,English II,37,TI
+ECSE,ENG 1204,A,English II (Advanced),2,MZS
+ECSE,GED 2107,A,World History and Civilizations,1,DMA
+ECSE,IPE 4101,A,Industrial Management,37,PRB
+ECSE,IPE 4101,B,Industrial Management,43,PRB
+ECSE,IPE 4101,C,Industrial Management,38,MBM
+ECSE,IPE 4101,D,Industrial Management,45,MBM
+ECSE,IPE 4101,E,Industrial Management,30,MBM
+ECSE,MATH 1101,A,Mathematics I (Differential Calculus & Integral Calculus),38,ALA
+ECSE,MATH 1101,B,Mathematics I (Differential Calculus & Integral Calculus),36,PCP
+ECSE,MATH 1101,C,Mathematics I (Differential Calculus & Integral Calculus),37,FK
+ECSE,MATH 1101,D,Mathematics I (Differential Calculus & Integral Calculus),38,AMF
+ECSE,MATH 1101,E,Mathematics I (Differential Calculus & Integral Calculus),28,MRS
+ECSE,MATH 1202,A,Mathematics II (Differential Equation & Fourier Analysis),42,ALA
+ECSE,MATH 1202,B,Mathematics II (Differential Equation & Fourier Analysis),35,ALA
+ECSE,MATH 1202,C,Mathematics II (Differential Equation & Fourier Analysis),36,PCP
+ECSE,MATH 1302,A,Mathematics II (Differential Equations & Fourier Analysis),2,ALA
+ECSE,MATH 1302,B,Mathematics II (Differential Equations & Fourier Analysis),6,ALA
+ECSE,MATH 1302,C,Mathematics II (Differential Equations & Fourier Analysis),6,PCP
+ECSE,MATH 2103,A,"Mathematics III (Matrices, Vectors & Coordinate Geometry)",1,AMF
+ECSE,MATH 2204,A,Mathematics IV (Complex Variables & Laplace Transformation),40,AMF
+ECSE,MATH 2204,B,Mathematics IV (Complex Variables & Laplace Transformation),32,PCP
+ECSE,MATH 2204,C,Mathematics IV (Complex Variables & Laplace Transformation),31,AMF
+ECSE,MATH 2204,D,Mathematics IV (Complex Variables & Laplace Transformation),25,FK
+ECSE,MATH 2204,E,Mathematics IV (Complex Variables & Laplace Transformation),34,AMF
+ECSE,MATH 2305,A,Mathematics V (Statistics and Probability),38,MIU
+ECSE,MATH 2305,B,Mathematics V (Statistics and Probability),42,FK
+ECSE,MATH 2305,C,Mathematics V (Statistics and Probability),37,MIU
+ECSE,MATH 2305,D,Mathematics V (Statistics and Probability),26,MRS
+ECSE,MATH 2305,E,Mathematics V (Statistics and Probability),36,MIU
+ECSE,MATH 2305,F,Mathematics V (Statistics and Probability),34,FK
+ECSE,MATH 2305,G,Mathematics V (Statistics and Probability),39,MRS
+ECSE,PHY 1201,A,"Physics-I (Heat and Thermodynamics,Properties of Matter,Wave and Oscillations)",43,SMN
+ECSE,PHY 1201,B,"Physics-I (Heat and Thermodynamics,Properties of Matter,Wave and Oscillations)",41,AAA
+ECSE,PHY 1201,C,"Physics-I (Heat and Thermodynamics,Properties of Matter,Wave and Oscillations)",54,SMN
+ECSE,PHY 1302,A,"Physics II (Electromagnetism, Optics and Modern Physics)",4,AAA
+ECSE,PHY 1302,B,"Physics II (Electromagnetism, Optics and Modern Physics)",1,SMN
+ECSE,PHY 1302,E,"Physics II (Electromagnetism, Optics and Modern Physics)",3,SAM
+ECSE,PHY 1303,A,Physics Lab,1,SMN
+CSE,BANG 1101,A,Bangla Language & Literature,46,SSS
+CSE,BANG 1101,B,Bangla Language & Literature,64,SSS
+CSE,CHE 2103,A,Chemistry,50,TAS
+CSE,CHE 2103,B,Chemistry,50,TAS
+CSE,CHE 2103,C,Chemistry,43,TAS
+CSE,CHE 2103,D,Chemistry,61,TAS
+CSE,CHE 2103,F,Chemistry,39,TAS
+CSE,CHE 2103,G,Chemistry,37,TAS
+CSE,CSE 1101,A,Introduction to Computers,38,SDA
+CSE,CSE 1101,B,Introduction to Computers,30,SDA
+CSE,CSE 1101,C,Introduction to Computers,35,SDA
+CSE,CSE 1101,D,Introduction to Computers,36,NBT
+CSE,CSE 1102,A,Structured Programming Language,33,RUM
+CSE,CSE 1102,B,Structured Programming Language,44,SAK
+CSE,CSE 1102,C,Structured Programming Language,40,MRF
+CSE,CSE 1102,D,Structured Programming Language,47,MRF
+CSE,CSE 1102,E,Structured Programming Language,42,NHQ
+CSE,CSE 1102,F,Structured Programming Language,41,RAK
+CSE,CSE 1102,G,Structured Programming Language,30,RSZ
+CSE,CSE 1157,A,Structured Programming Language Lab Work,32,RSZ
+CSE,CSE 1157,B,Structured Programming Language Lab Work,39,SAK
+CSE,CSE 1157,C,Structured Programming Language Lab Work,39,MRF
+CSE,CSE 1157,D,Structured Programming Language Lab Work,45,MRF
+CSE,CSE 1157,E,Structured Programming Language Lab Work,34,NHQ
+CSE,CSE 1157,F,Structured Programming Language Lab Work,40,RAK
+CSE,CSE 1157,G,Structured Programming Language Lab Work,33,RSZ
+CSE,CSE 1205,A,Electrical Engineering and Circuit Analysis,35,AIM
+CSE,CSE 1205,B,Electrical Engineering and Circuit Analysis,43,DNMS
+CSE,CSE 1205,C,Electrical Engineering and Circuit Analysis,36,AIM
+CSE,CSE 1205,D,Electrical Engineering and Circuit Analysis,32,DNMS
+CSE,CSE 1258,A,Discrete Mathematics,33,JRN
+CSE,CSE 1258,B,Discrete Mathematics,40,JRN
+CSE,CSE 1258,C,Discrete Mathematics,40,AVD
+CSE,CSE 1258,D,Discrete Mathematics,50,AVD
+CSE,CSE 1258,E,Discrete Mathematics,30,MAK
+CSE,CSE 1258,F,Discrete Mathematics,30,SFSJ
+CSE,CSE 1258,G,Discrete Mathematics,32,SFSJ
+CSE,CSE 1259,A,Electrical Engineering and Circuit Analysis Lab Work,31,AIM
+CSE,CSE 1259,B,Electrical Engineering and Circuit Analysis Lab Work,41,DNMS
+CSE,CSE 1259,C,Electrical Engineering and Circuit Analysis Lab Work,30,ASHA
+CSE,CSE 1259,D,Electrical Engineering and Circuit Analysis Lab Work,29,AIM
+CSE,CSE 1290,A,Software Development I (C Programming),24,TAZ
+CSE,CSE 1290,B,Software Development I (C Programming),31,ZTR
+CSE,CSE 1290,C,Software Development I (C Programming),36,ASA
+CSE,CSE 1290,D,Software Development I (C Programming),32,AD
+CSE,CSE 1307,A,Object-Oriented Programming-I (C++),40,MNC
+CSE,CSE 1307,B,Object-Oriented Programming-I (C++),29,MNC
+CSE,CSE 1307,C,Object-Oriented Programming-I (C++),25,GAT
+CSE,CSE 1360,A,Object-Oriented Programming-I Lab Work,39,MNC
+CSE,CSE 1360,B,Object-Oriented Programming-I Lab Work,27,ITA
+CSE,CSE 1360,C,Object-Oriented Programming-I Lab Work,21,GAT
+CSE,CSE 2109,A,Electronic Engineering,24,DNMS
+CSE,CSE 2109,B,Electronic Engineering,40,MTM
+CSE,CSE 2109,C,Electronic Engineering,24,ASHA
+CSE,CSE 2109,D,Electronic Engineering,38,MTM
+CSE,CSE 2111,A,Data Structure,33,SMH
+CSE,CSE 2111,B,Data Structure,43,RAK
+CSE,CSE 2111,C,Data Structure,36,RHN
+CSE,CSE 2111,D,Data Structure,40,SHK
+CSE,CSE 2161,A,Electronic Engineering Lab Work,23,AAT
+CSE,CSE 2161,B,Electronic Engineering Lab Work,37,AAT
+CSE,CSE 2161,C,Electronic Engineering Lab Work,24,ASHA
+CSE,CSE 2161,D,Electronic Engineering Lab Work,35,ASHA
+CSE,CSE 2162,A,Data Structure Lab Work,34,SMH
+CSE,CSE 2162,B,Data Structure Lab Work,48,RAK
+CSE,CSE 2162,C,Data Structure Lab Work,36,RHN
+CSE,CSE 2162,D,Data Structure Lab Work,29,SHK
+CSE,CSE 2215,A,Digital Logic Design,30,SMH
+CSE,CSE 2215,B,Digital Logic Design,25,ADD
+CSE,CSE 2215,C,Digital Logic Design,19,GP
+CSE,CSE 2215,D,Digital Logic Design,25,MUN
+CSE,CSE 2215,E,Digital Logic Design,35,NHQ
+CSE,CSE 2215,F,Digital Logic Design,33,JRZ
+CSE,CSE 2215,G,Digital Logic Design,38,SRY
+CSE,CSE 2263,A,Algorithms Design & Analysis,1,RAK
+CSE,CSE 2264,A,Algorithms Lab Work,1,MRF
+CSE,CSE 2265,A,Digital Logic Design Lab Work,30,JRZ
+CSE,CSE 2265,B,Digital Logic Design Lab Work,19,ADD
+CSE,CSE 2265,C,Digital Logic Design Lab Work,23,GP
+CSE,CSE 2265,D,Digital Logic Design Lab Work,23,MUN
+CSE,CSE 2265,E,Digital Logic Design Lab Work,28,NHQ
+CSE,CSE 2265,F,Digital Logic Design Lab Work,37,JRZ
+CSE,CSE 2265,G,Digital Logic Design Lab Work,35,GAT
+CSE,CSE 2291,A,Software Development II (Database Programming),48,SAD
+CSE,CSE 2291,B,Software Development II (Database Programming),47,MDS
+CSE,CSE 2291,C,Software Development II (Database Programming),39,SAD
+CSE,CSE 2291,D,Software Development II (Database Programming),50,NBT
+CSE,CSE 2317,A,Digital Electronics & Pulse Technique,41,NN
+CSE,CSE 2317,B,Digital Electronics & Pulse Technique,43,NN
+CSE,CSE 2317,C,Digital Electronics & Pulse Technique,29,SKF
+CSE,CSE 2319,A,Database Management System,33,RAP
+CSE,CSE 2319,B,Database Management System,29,RAP
+CSE,CSE 2319,C,Database Management System,32,SQH
+CSE,CSE 2366,A,Digital Electronics & Pulse Technique Lab Work,39,NN
+CSE,CSE 2366,B,Digital Electronics & Pulse Technique Lab Work,28,NN
+CSE,CSE 2366,C,Digital Electronics & Pulse Technique Lab Work,28,MDS
+CSE,CSE 2367,A,Database Management Systems Lab Work,34,RAP
+CSE,CSE 2367,B,Database Management Systems Lab Work,24,RAP
+CSE,CSE 2367,C,Database Management Systems Lab Work,30,SQH
+CSE,CSE 3124,A,Microprocessor and Assembly Language Programming,47,GP
+CSE,CSE 3124,B,Microprocessor and Assembly Language Programming,53,SRK
+CSE,CSE 3124,C,Microprocessor and Assembly Language Programming,49,ST
+CSE,CSE 3168,A,Numerical Methods,4,TAZ
+CSE,CSE 3169,A,Theory of Computation,5,SYR
+CSE,CSE 3170,A,Computer Architecture,53,ST
+CSE,CSE 3170,B,Computer Architecture,42,DTM
+CSE,CSE 3170,C,Computer Architecture,41,JRZ
+CSE,CSE 3171,A,Microprocessor and Assembly Language Programming Lab Work,43,GP
+CSE,CSE 3171,B,Microprocessor and Assembly Language Programming Lab Work,53,SRK
+CSE,CSE 3171,C,Microprocessor and Assembly Language Programming Lab Work,49,ST
+CSE,CSE 3186,A,Numerical Methods Lab Work,6,ZTR
+CSE,CSE 3187,A,Computer Architecture Lab Work,3,RAP
+CSE,CSE 3226,A,Mathematical Analysis for Computer Science,34,NDN
+CSE,CSE 3226,B,Mathematical Analysis for Computer Science,34,NDN
+CSE,CSE 3226,C,Mathematical Analysis for Computer Science,41,SQH
+CSE,CSE 3227,A,Data Communication,49,SRY
+CSE,CSE 3227,B,Data Communication,47,ADD
+CSE,CSE 3227,C,Data Communication,45,SRY
+CSE,CSE 3228,A,Compiler Design,33,ITA
+CSE,CSE 3228,B,Compiler Design,41,SRK
+CSE,CSE 3228,C,Compiler Design,41,RKP
+CSE,CSE 3228,D,Compiler Design,48,AVD
+CSE,CSE 3230,A,Software Engineering,40,ZTR
+CSE,CSE 3230,B,Software Engineering,46,ZTR
+CSE,CSE 3230,C,Software Engineering,36,SYR
+CSE,CSE 3272,A,Compiler Design Lab Work,30,ITA
+CSE,CSE 3272,B,Compiler Design Lab Work,36,SRK
+CSE,CSE 3272,C,Compiler Design Lab Work,45,SAD
+CSE,CSE 3272,D,Compiler Design Lab Work,45,MDS
+CSE,CSE 3292,A,Software Development III (Web Programming),52,MMH
+CSE,CSE 3292,B,Software Development III (Web Programming),46,MMH
+CSE,CSE 3292,C,Software Development III (Web Programming),28,MMH
+CSE,CSE 3331,A,Operating System,8,NBT
+CSE,CSE 3333,A,Object-Oriented Programming-II (Java),35,RHN
+CSE,CSE 3333,B,Object-Oriented Programming-II (Java),40,ITA
+CSE,CSE 3333,C,Object-Oriented Programming-II (Java),48,SHK
+CSE,CSE 3333,D,Object-Oriented Programming-II (Java),45,SYE
+CSE,CSE 3373,A,Operating System Lab Work,8,NBT
+CSE,CSE 3374,A,Object- Oriented Programming-II Lab Work,35,RHN
+CSE,CSE 3374,B,Object- Oriented Programming-II Lab Work,40,ITA
+CSE,CSE 3374,C,Object- Oriented Programming-II Lab Work,49,SHK
+CSE,CSE 3374,D,Object- Oriented Programming-II Lab Work,47,SYE
+CSE,CSE 3375,A,Communication Engineering,5,
+CSE,CSE 4000,A,Project and Thesis,176,RUM
+CSE,CSE 4000,C,Project and Thesis,2,
+CSE,CSE 4136,A,Computer Networks,44,MUN
+CSE,CSE 4136,B,Computer Networks,46,MMH
+CSE,CSE 4136,C,Computer Networks,34,MMH
+CSE,CSE 4138,A,Computer Peripherals and Interfacing,32,MRF
+CSE,CSE 4176,A,Computer Networks Lab Work,40,MUN
+CSE,CSE 4176,B,Computer Networks Lab Work,47,MUN
+CSE,CSE 4176,C,Computer Networks Lab Work,44,MUN
+CSE,CSE 4177,A,Computer Peripherals and Interfacing Lab Work,9,MRF
+CSE,CSE 4211,A,Computer Graphics and Multimedia System Design,12,MNN
+CSE,CSE 4241,A,VLSI Design,28,TMD
+CSE,CSE 4241,B,VLSI Design,45,TMD
+CSE,CSE 4241,C,VLSI Design,33,MNN
+CSE,CSE 4241,D,VLSI Design,32,MNN
+CSE,CSE 4241,E,VLSI Design,41,SSB
+CSE,CSE 4241,F,VLSI Design,35,PRB
+CSE,CSE 4241,G,VLSI Design,47,PRB
+CSE,CSE 4241,H,VLSI Design,35,SSB
+CSE,CSE 4241,I,VLSI Design,34,MDS
+CSE,CSE 4241,J,VLSI Design,38,TMD
+CSE,CSE 4241,K,VLSI Design,28,NBT
+CSE,CSE 4278,A,Computer Graphics and Multimedia System Design,3,
+CSE,CSE 4279,A,VLSI Design Lab Work,28,PRB
+CSE,CSE 4279,B,VLSI Design Lab Work,44,TMD
+CSE,CSE 4279,C,VLSI Design Lab Work,25,MNN
+CSE,CSE 4279,D,VLSI Design Lab Work,30,MNN
+CSE,CSE 4279,E,VLSI Design Lab Work,40,SSB
+CSE,CSE 4279,F,VLSI Design Lab Work,35,PRB
+CSE,CSE 4279,G,VLSI Design Lab Work,44,PRB
+CSE,CSE 4279,H,VLSI Design Lab Work,31,SSB
+CSE,CSE 4279,I,VLSI Design Lab Work,35,MDS
+CSE,CSE 4279,J,VLSI Design Lab Work,38,MDS
+CSE,CSE 4279,K,VLSI Design Lab Work,28,NBT
+CSE,CSE 4288,A,Computer Graphics Lab work,9,MNN
+CSE,CSE 4349,A,Management Information System,33,AD
+CSE,CSE 4349,B,Management Information System,45,MBM
+CSE,CSE 4349,C,Management Information System,42,MTR
+CSE,CSE 4349,D,Management Information System,33,MTR
+CSE,CSE 4349,E,Management Information System,40,AD
+CSE,CSE 4349,F,Management Information System,32,MTR
+CSE,CSE 4349,G,Management Information System,41,MBM
+CSE,CSE 4349,H,Management Information System,30,GAT
+CSE,CSE 4349,I,Management Information System,37,SYE
+CSE,CSE 4349,J,Management Information System,39,JRN
+CSE,CSE 4349,K,Management Information System,21,SAD
+CSE,CSE 4351,A,Image Processing and Computer Vision,37,ATI
+CSE,CSE 4351,B,Image Processing and Computer Vision,40,FZA
+CSE,CSE 4351,C,Image Processing and Computer Vision,43,FZA
+CSE,CSE 4351,D,Image Processing and Computer Vision,28,MBM
+CSE,CSE 4355,A,Artificial Intelligence and Expert System,31,NSD
+CSE,CSE 4355,B,Artificial Intelligence and Expert System,43,ASA
+CSE,CSE 4355,C,Artificial Intelligence and Expert System,33,ASA
+CSE,CSE 4355,D,Artificial Intelligence and Expert System,35,DTM
+CSE,CSE 4355,E,Artificial Intelligence and Expert System,40,SKF
+CSE,CSE 4355,F,Artificial Intelligence and Expert System,35,DMH
+CSE,CSE 4355,G,Artificial Intelligence and Expert System,46,ARD
+CSE,CSE 4355,H,Artificial Intelligence and Expert System,33,NSD
+CSE,CSE 4355,I,Artificial Intelligence and Expert System,29,RUM
+CSE,CSE 4355,J,Artificial Intelligence and Expert System,31,RUM
+CSE,CSE 4355,K,Artificial Intelligence and Expert System,37,ARD
+CSE,CSE 4383,A,Image Processing and Computer Vision Lab Work,37,ATI
+CSE,CSE 4383,B,Image Processing and Computer Vision Lab Work,39,FZA
+CSE,CSE 4383,C,Image Processing and Computer Vision Lab Work,44,FZA
+CSE,CSE 4383,D,Image Processing and Computer Vision Lab Work,27,MBM
+CSE,CSE 4385,A,Artificial Intelligence and Expert System Lab Work,32,NSD
+CSE,CSE 4385,B,Artificial Intelligence and Expert System Lab Work,44,ASA
+CSE,CSE 4385,C,Artificial Intelligence and Expert System Lab Work,34,ASA
+CSE,CSE 4385,D,Artificial Intelligence and Expert System Lab Work,35,DTM
+CSE,CSE 4385,E,Artificial Intelligence and Expert System Lab Work,39,SAD
+CSE,CSE 4385,F,Artificial Intelligence and Expert System Lab Work,34,DMH
+CSE,CSE 4385,G,Artificial Intelligence and Expert System Lab Work,50,ARD
+CSE,CSE 4385,H,Artificial Intelligence and Expert System Lab Work,33,NSD
+CSE,CSE 4385,I,Artificial Intelligence and Expert System Lab Work,37,DTM
+CSE,CSE 4385,J,Artificial Intelligence and Expert System Lab Work,33,DMH
+CSE,CSE 4385,K,Artificial Intelligence and Expert System Lab Work,29,ARD
+CSE,CSE 4389,A,Field work (Industrial Training),151,RUM
+CSE,CSE 4389,D,Field work (Industrial Training),1,
+CSE,ENG 1100,A,English Language-I : Sentence and their Elements,38,MZS
+CSE,ENG 1100,B,English Language-I : Sentence and their Elements,29,MZS
+CSE,ENG 1100,C,English Language-I : Sentence and their Elements,33,FTJ
+CSE,ENG 1100,D,English Language-I : Sentence and their Elements,35,SST
+CSE,ENG 1102,A,English Language-II : Listening and Speaking,31,MZS
+CSE,ENG 1102,B,English Language-II : Listening and Speaking,40,FTJ
+CSE,ENG 1102,C,English Language-II : Listening and Speaking,38,MLK
+CSE,ENG 1102,D,English Language-II : Listening and Speaking,39,FTJ
+CSE,ENG 1102,E,English Language-II : Listening and Speaking,33,FTJ
+CSE,ENG 1102,F,English Language-II : Listening and Speaking,34,MLK
+CSE,ENG 1102,G,English Language-II : Listening and Speaking,28,MZS
+CSE,ENG 1203,A,English Language-III : Reading and Writing,27,MLK
+CSE,ENG 1203,B,English Language-III : Reading and Writing,37,MLK
+CSE,ENG 1203,C,English Language-III : Reading and Writing,44,MLK
+CSE,ENG 1203,D,English Language-III : Reading and Writing,1,MLK
+CSE,GED 1202,A,Emergence of Bangladesh,37,DAAM
+CSE,GED 1202,B,Emergence of Bangladesh,29,DMA
+CSE,GED 1202,C,Emergence of Bangladesh,32,DAAM
+CSE,GED 1202,D,Emergence of Bangladesh,37,MOF
+CSE,GED 2107,A,World History and Civilizations,1,DMA
+CSE,HUM 1301,A,Economics,51,MOF
+CSE,HUM 1301,B,Economics,53,MOF
+CSE,HUM 3302,A,Financial and Managerial Accounting,47,MDH
+CSE,HUM 3302,B,Financial and Managerial Accounting,52,MDH
+CSE,HUM 3302,C,Financial and Managerial Accounting,49,MDH
+CSE,MATH 1101,A,Mathematics-I (Differential Calculus and Integral Calculus),41,FK
+CSE,MATH 1101,B,Mathematics-I (Differential Calculus and Integral Calculus),37,MRS
+CSE,MATH 1101,C,Mathematics-I (Differential Calculus and Integral Calculus),42,MRS
+CSE,MATH 1101,D,Mathematics-I (Differential Calculus and Integral Calculus),40,ALA
+CSE,MATH 1302,A,Mathematics-II (Differential Equations & Fourier Analysis),35,PCP
+CSE,MATH 1302,B,Mathematics-II (Differential Equations & Fourier Analysis),42,ALA
+CSE,MATH 1302,C,Mathematics-II (Differential Equations & Fourier Analysis),37,MYA
+CSE,MATH 1302,D,Mathematics-II (Differential Equations & Fourier Analysis),44,PCP
+CSE,MATH 1302,E,Mathematics-II (Differential Equations & Fourier Analysis),32,PCP
+CSE,MATH 1302,F,Mathematics-II (Differential Equations & Fourier Analysis),34,MYA
+CSE,MATH 1302,G,Mathematics-II (Differential Equations & Fourier Analysis),33,MYA
+CSE,MATH 2103,A,"Mathematics-III (Matrices, Vectors & Coordinate Geometry)",24,FK
+CSE,MATH 2103,B,"Mathematics-III (Matrices, Vectors & Coordinate Geometry)",33,AMF
+CSE,MATH 2103,C,"Mathematics-III (Matrices, Vectors & Coordinate Geometry)",33,ALA
+CSE,MATH 2103,D,"Mathematics-III (Matrices, Vectors & Coordinate Geometry)",38,AMF
+CSE,MATH 2204,A,Mathematics-IV (Complex Variables & Laplace Transformation),2,
+CSE,MATH 2305,A,Mathematics-V (Statistics and Probability),37,PCP
+CSE,MATH 2305,B,Mathematics-V (Statistics and Probability),31,MRS
+CSE,MATH 2305,C,Mathematics-V (Statistics and Probability),30,MYA
+CSE,ME 4102,A,Industrial Management,10,MBM
+CSE,PHY 1201,A,"Physics-I (Heat and Thermodynamics, Structure of Matters, Waves and Oscillations)",37,AAA
+CSE,PHY 1201,B,"Physics-I (Heat and Thermodynamics, Structure of Matters, Waves and Oscillations)",49,SMN
+CSE,PHY 1201,C,"Physics-I (Heat and Thermodynamics, Structure of Matters, Waves and Oscillations)",37,AAA
+CSE,PHY 1201,D,"Physics-I (Heat and Thermodynamics, Structure of Matters, Waves and Oscillations)",30,RIR
+CSE,PHY 1302,A,Physics-II (Electromagnetism and Optics),23,AAA
+CSE,PHY 1302,B,Physics-II (Electromagnetism and Optics),25,AAA
+CSE,PHY 1302,C,Physics-II (Electromagnetism and Optics),36,SMN
+CSE,PHY 1303,A,Physics Lab Work,28,SMN
+CSE,PHY 1303,B,Physics Lab Work,33,SMN
+CSE,PHY 1303,C,Physics Lab Work,41,SMN
+CSE,PHY 1303,D,Physics Lab Work,41,SMN

@@ -20,6 +20,12 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrapFive();
 
+        // the seat check is cached; any change to what it reads starts it afresh
+        foreach ([\App\Models\ClassSchedule::class, \App\Models\SectionEnrollment::class, \App\Models\Room::class, \App\Models\RoomAllocation::class, \App\Models\Department::class] as $model) {
+            $model::saved(fn () => \App\Services\SeatCheckService::touch());
+            $model::deleted(fn () => \App\Services\SeatCheckService::touch());
+        }
+
         View::composer('layouts.app', function ($view) {
             $user = Auth::user();
             $pending = 0;

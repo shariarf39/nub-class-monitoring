@@ -20,6 +20,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ScheduleController;
+use App\Http\Controllers\SeatCheckController;
 use App\Http\Controllers\TimetableController;
 use Illuminate\Support\Facades\Route;
 
@@ -51,6 +52,8 @@ Route::middleware(['auth', 'role'])->group(function () {
     Route::get('/exams', [ExamController::class, 'index'])->name('exams.index');
     Route::get('/exams/export', [ExamController::class, 'export'])->name('exams.export');
 
+    Route::get('/seat-check', [SeatCheckController::class, 'index'])->name('seats.index');
+
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics');
     Route::get('/analytics/export/{type}', [AnalyticsController::class, 'export'])
         ->whereIn('type', ['rooms', 'departments', 'slots'])->name('analytics.export');
@@ -69,6 +72,14 @@ Route::middleware(['auth', 'role'])->group(function () {
         Route::get('imports/template', [ImportController::class, 'template'])->name('imports.template');
         Route::get('imports/{import}', [ImportController::class, 'show'])->name('imports.show');
         Route::delete('imports/{import}', [ImportController::class, 'destroy'])->name('imports.destroy');
+
+        Route::get('seat-check/students', [SeatCheckController::class, 'enrollments'])->name('seats.enrollments');
+        Route::post('seat-check/students', [SeatCheckController::class, 'store'])->name('seats.enrollments.store');
+        Route::put('seat-check/students/{enrollment}', [SeatCheckController::class, 'update'])->name('seats.enrollments.update');
+        Route::delete('seat-check/students/{enrollment}', [SeatCheckController::class, 'destroy'])->name('seats.enrollments.destroy');
+        Route::get('seat-check/upload', [SeatCheckController::class, 'importForm'])->name('seats.import');
+        Route::post('seat-check/upload', [SeatCheckController::class, 'import'])->name('seats.import.store');
+        Route::get('seat-check/template', [SeatCheckController::class, 'template'])->name('seats.template');
 
         Route::get('my-rooms', [MyRoomsController::class, 'index'])->name('my-rooms');
         Route::post('my-rooms', [MyRoomsController::class, 'store'])->name('my-rooms.store');

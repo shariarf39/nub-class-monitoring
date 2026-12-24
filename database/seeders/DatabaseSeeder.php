@@ -103,6 +103,33 @@ class DatabaseSeeder extends Seeder
         $this->seedUsers($depts);
         $this->seedRoutines($semester, $depts);
         $this->fixAllocations($semester, $depts);
+        $this->seedEnrollments($semester, $depts);
+    }
+
+    /** Registered students per section (Course-wise Number of Registered Students, Fall 2026). */
+    public function seedEnrollments(Semester $semester, array $depts): void
+    {
+        $path = database_path('seeders/data/enrollments_fall2026.csv');
+        if (! is_file($path)) {
+            return;
+        }
+        $fh = fopen($path, 'r');
+        $head = fgetcsv($fh);
+        $n = 0;
+        while (($row = fgetcsv($fh)) !== false) {
+            $r = array_combine($head, $row);
+            $dept = $depts[$r['department']] ?? null;
+            if (! $dept) {
+                continue;
+            }
+            \App\Models\SectionEnrollment::updateOrCreate(
+                ['semester_id' => $semester->id, 'department_id' => $dept->id, 'course_code' => $r['course_code'], 'section' => $r['section']],
+                ['course_title' => $r['course_title'], 'students' => (int) $r['students'], 'teacher' => $r['teacher'] ?: null]
+            );
+            $n++;
+        }
+        fclose($fh);
+        $this->command?->info("Registered students: {$n} sections.");
     }
 
     private function fixAllocations(Semester $semester, array $depts): void

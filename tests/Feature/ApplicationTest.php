@@ -84,8 +84,8 @@ class ApplicationTest extends TestCase
 
     public function test_every_role_can_open_its_pages(): void
     {
-        $common = ['/dashboard', '/allocation', '/analytics?focus=1', '/find-room', '/analytics', '/analytics/export/rooms', '/analytics/export/departments', '/analytics/export/slots'];
-        $editor = ['/my-rooms', '/my-rooms?shift=evening&building=TB', '/cancellations', '/cancellations/create', '/schedules', '/schedules/create', '/imports', '/imports/create', '/imports/template', '/bookings', '/bookings/create', '/bookings/approvals', '/imports/1'];
+        $common = ['/seat-check', '/seat-check?status=over&type=lab', '/dashboard', '/allocation', '/analytics?focus=1', '/find-room', '/analytics', '/analytics/export/rooms', '/analytics/export/departments', '/analytics/export/slots'];
+        $editor = ['/my-rooms', '/my-rooms?shift=evening&building=TB', '/cancellations', '/cancellations/create', '/schedules', '/schedules/create', '/imports', '/imports/create', '/imports/template', '/bookings', '/bookings/create', '/bookings/approvals', '/imports/1', '/seat-check/students', '/seat-check/upload', '/seat-check/template'];
         $acad = ['/admin/semesters', '/admin/semesters/create', '/admin/rooms', '/admin/rooms/create', '/admin/allocations', '/admin/allocations?building=TB'];
         $super = ['/admin/departments', '/admin/departments/create', '/admin/users', '/admin/users/create', '/admin/time-slots', '/admin/activity', '/admin/activity/export', '/admin/settings'];
 
@@ -93,7 +93,7 @@ class ApplicationTest extends TestCase
             'admin@nub.ac.bd' => [array_merge($common, $editor, $acad, $super), []],
             'acad@nub.ac.bd' => [array_merge($common, $editor, $acad), $super],
             'cse@nub.ac.bd' => [array_merge($common, $editor), array_merge($acad, $super)],
-            'vc@nub.ac.bd' => [['/analytics', '/analytics/export/rooms'], array_merge(['/schedules', '/imports/create'], $acad, $super)],
+            'vc@nub.ac.bd' => [['/analytics', '/analytics/export/rooms', '/seat-check'], array_merge(['/schedules', '/imports/create', '/seat-check/students', '/seat-check/upload'], $acad, $super)],
         ];
 
         foreach ($matrix as $email => [$allowed, $denied]) {
@@ -809,5 +809,122 @@ class ApplicationTest extends TestCase
         $this->actingAs($cseHead)->get('/reports/faculty-load?department_id='.$eee->id)->assertOk()->assertDontSee('>EEE<', false);
         // ACAD still sees the whole university
         $this->actingAs($acad)->get('/analytics')->assertOk()->assertSee('All departments (whole university)');
+    }
+
+    public function test_seat_check_matches_registered_students_to_rooms_and_plans_moves(): void
+    {
+        $sem = Semester::where('is_active', true)->first();
+        $this->assertSame(1016, \App\Models\SectionEnrollment::count());
+        $this->assertSame(30460, (int) \App\Models\SectionEnrollment::sum('students'));
+
+        // routine sections are matched to the registration letters
+        $svc = app(\App\Services\SeatCheckService::class);
+        $reg = [];
+        foreach (\App\Models\SectionEnrollment::all() as $e) {
+            $reg[$e->department_id][$e->course_code][$e->section] = $e->students;
+        }
+        $d = fn ($code) => Department::where('code', $code)->value('id');
+        $m = fn ($dept, $course, $section) => $svc->match($reg, new ClassSchedule(['department_id' => $d($dept), 'course_code' => $course, 'section' => $section]));
+        $this->assertSame([52, 'exact'], array_values(array_slice($m('EBTX', 'TE 2106', '4B (C,D)'), 0, 2)));  // lab groups C + D
+        $this->assertSame([64, 'exact'], array_values(array_slice($m('CSE', 'BANG 1101', '6B'), 0, 2)));        // batch 6, section B
+        $this->assertSame([41, 'exact'], array_values(array_slice($m('EBTX', 'ATEX 4101', '8AB'), 0, 2)));     // last letter
+        $this->assertSame([38, 'whole'], array_values(array_slice($m('BTX', 'ATEX 4101', '10ATEX'), 0, 2)));   // the whole course
+        $this->assertSame([32, 'single'], array_values(array_slice($m('CSE', 'CSE 4138', '11E'), 0, 2)));      // one section only
+        $this->assertSame([null, 'nosection'], array_values(array_slice($m('EBTX', 'BUS 1113', '1D'), 0, 2)));
+        $this->assertSame([null, 'nodept'], array_values(array_slice($m('BBA', 'BBA 1101', 'A'), 0, 2)));
+
+        $data = $svc->build($sem);
+        $this->assertGreaterThan(0, $data['counts']['over']);
+        $this->assertSame($data['sittings'], array_sum($data['counts']));
+
+        // BANG 1101 6B: 64 students in a 35-seat room on Monday
+        $s = $data['rows']->first(fn ($s) => $s['day'] === 'MON' && $s['room']->label() === '702 (MB)' && $s['start'] === '14:30:00');
+        $this->assertSame(['over', 64, 35, 29], [$s['status'], $s['students'], $s['seats'], $s['excess']]);
+
+        // a planned room has enough seats, is the same kind, is free then and is given to one class only
+        $given = [];
+        foreach ($data['overloaded']->whereNotNull('plan') as $s) {
+            $r = $s['plan']['room'];
+            $this->assertGreaterThanOrEqual($s['students'], $r->capacity);
+            $this->assertSame($s['room']->type, $r->type);
+            $busy = ClassSchedule::where('semester_id', $sem->id)->where('room_id', $r->id)->where('day', $s['day'])
+                ->where('start_time', '<', $s['end'])->where('end_time', '>', $s['start'])
+                ->whereIn('week_pattern', $s['week'] === 'all' ? ['all', 'odd', 'even'] : ['all', $s['week']])->exists();
+            // free, or left by a class the plan moves out first
+            $this->assertTrue(! $busy || $s['plan']['after'] !== null, "{$r->label()} is busy on {$s['day']} {$s['start']}");
+            $slot = $r->id.'|'.$s['day'].'|'.$s['start'].'|'.$s['week'];
+            $this->assertArrayNotHasKey($slot, $given);
+            $given[$slot] = true;
+        }
+        $this->assertNotEmpty($given);
+
+        // the page: everyone sees it; a department admin only their own departments
+        $this->actingAs($this->user('admin@nub.ac.bd'))->get('/seat-check')->assertOk()
+            ->assertSee('Room fit analysis')->assertSee('Overloaded classes and where to move them')->assertSee('BANG 1101');
+        $this->actingAs($this->user('vc@nub.ac.bd'))->get('/seat-check?status=over')->assertOk()->assertSee('702 (MB)');
+        $this->actingAs($this->user('bba@nub.ac.bd'))->get('/seat-check?department_id='.$d('CSE'))->assertForbidden();
+        $this->actingAs($this->user('bba@nub.ac.bd'))->get('/seat-check')->assertOk()->assertSee('No registered-student counts');
+    }
+
+    public function test_admins_add_and_bulk_upload_registered_students_and_the_check_follows(): void
+    {
+        $sem = Semester::where('is_active', true)->first();
+        $bba = Department::where('code', 'BBA')->first();
+        $class = ClassSchedule::with('room')->where('department_id', $bba->id)->whereNotNull('room_id')
+            ->whereHas('room', fn ($q) => $q->whereNotNull('capacity'))->orderBy('id')->first();
+        $letter = substr(preg_replace('/[^A-Z]/', '', strtoupper($class->section)) ?: 'A', -1);
+        $status = function () use ($sem, $class) {
+            $s = app(\App\Services\SeatCheckService::class)->build($sem)['rows']->first(fn ($s) => collect($s['classes'])->contains(fn ($m) => $m['class']->id === $class->id));
+            return [$s['status'], $s['students']];
+        };
+        $this->assertSame(['nodata', null], $status());
+
+        // one section by hand: too many students for the room
+        $bbaAdmin = $this->user('bba@nub.ac.bd');
+        $too = $class->room->capacity + 7;
+        $this->actingAs($bbaAdmin)->post('/seat-check/students', [
+            'department_id' => $bba->id, 'course_code' => strtolower(str_replace(' ', '', $class->course_code)), 'section' => strtolower($letter), 'students' => $too,
+        ])->assertRedirect()->assertSessionHas('success');
+        $this->assertSame(['over', $too], $status());
+        $this->assertDatabaseHas('activity_logs', ['action' => 'created', 'subject_type' => 'SectionEnrollment']);
+
+        // changing the number turns it green
+        $e = \App\Models\SectionEnrollment::where('department_id', $bba->id)->firstOrFail();
+        $this->assertSame($class->course_code, $e->course_code);
+        $this->actingAs($bbaAdmin)->put('/seat-check/students/'.$e->id, [
+            'department_id' => $bba->id, 'course_code' => $e->course_code, 'section' => $e->section, 'students' => 10,
+        ])->assertRedirect();
+        $this->assertSame(['ok', 10], $status());
+
+        // a department admin cannot touch another department's list
+        $cse = Department::where('code', 'CSE')->first();
+        $this->actingAs($bbaAdmin)->post('/seat-check/students', ['department_id' => $cse->id, 'course_code' => 'CSE 1101', 'section' => 'A', 'students' => 5])->assertForbidden();
+        $cseRow = \App\Models\SectionEnrollment::where('department_id', $cse->id)->first();
+        $this->actingAs($bbaAdmin)->delete('/seat-check/students/'.$cseRow->id)->assertForbidden();
+        $this->actingAs($this->user('vc@nub.ac.bd'))->post('/seat-check/students', ['department_id' => $bba->id, 'course_code' => 'BBA 1101', 'section' => 'A', 'students' => 5])->assertForbidden();
+
+        // bulk upload with the registration sheet's own headers; bad rows are skipped and reported
+        $csv = "Course Code,Section,Course Title,No. Of Student,Teacher\n"
+            ."{$class->course_code},{$letter},Some course,".($class->room->capacity).",XYZ\n"
+            ."BBA 9999,A,Extra,20,\n"
+            ."not a code,A,Bad,20,\n"
+            ."BBA 1102,B,Bad number,many,\n";
+        $this->actingAs($bbaAdmin)->post('/seat-check/upload', [
+            'semester_id' => $sem->id, 'department_id' => $bba->id, 'replace' => 1,
+            'file' => UploadedFile::fake()->createWithContent('bba.csv', $csv),
+        ])->assertRedirect()->assertSessionHas('import_errors', fn ($errs) => count($errs) === 2);
+        $this->assertSame(2, \App\Models\SectionEnrollment::where('department_id', $bba->id)->count());
+        $this->assertSame(['near', $class->room->capacity], $status());
+        $this->assertDatabaseHas('activity_logs', ['action' => 'imported', 'description' => 'Uploaded registered students for BBA: 2 sections added, 0 updated, old list replaced (1 removed), 2 rows skipped']);
+
+        // a file with a department column, for several departments, needs rights for each
+        $csv2 = "department,course_code,section,students\nBBA,BBA 9999,A,25\nCSE,CSE 1101,A,1\n";
+        $this->actingAs($bbaAdmin)->post('/seat-check/upload', ['semester_id' => $sem->id, 'file' => UploadedFile::fake()->createWithContent('two.csv', $csv2)])
+            ->assertSessionHas('import_errors', fn ($errs) => count($errs) === 1);
+        $this->assertSame(25, \App\Models\SectionEnrollment::where('department_id', $bba->id)->where('course_code', 'BBA 9999')->value('students'));
+        $this->assertNotSame(1, $cseRow->fresh()->students);
+
+        $this->actingAs($bbaAdmin)->get('/seat-check/students')->assertOk()->assertSee('BBA 9999')->assertDontSee('Microprocessor and Assembly Language Programming');
+        $this->actingAs($bbaAdmin)->get('/seat-check/template')->assertOk()->assertDownload('registered-students-template.xlsx');
     }
 }
