@@ -13,7 +13,7 @@ No Node/npm build step is needed. The UI uses Bootstrap 5, Bootstrap Icons, the 
 * Bookings
 * Administration
 
-On phones the sidebar becomes a slide-in menu. The sign-in page shows photos of the NUB campus, the classroom building and a computer lab (`public/images/campus/`).
+On phones the sidebar becomes a slide-in menu. The sign-in page shows photos of the NUB campus, the classroom building and a computer lab (`public/images/campus/`); on phones the campus photo fills the screen behind a frosted-glass sign-in card.
 
 > **Wording.** On every page a department is called an **Academic Program** ("program" in running text), and the day/evening filter is called **Shift**. Program lists are A–Z. Code, database tables and URLs keep the name `department`.
 

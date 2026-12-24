@@ -46,16 +46,11 @@
         <div class="hero-foot">© {{ date('Y') }} Northern University Bangladesh</div>
     </section>
 
-    <section class="login-panel">
+    <section class="login-panel" style="--login-bg:url('{{ asset('images/campus/front.jpg') }}')">
         <div class="login-card">
             <div class="text-center mb-4">
                 <img src="{{ asset('images/nub-logo.png') }}" alt="Northern University Bangladesh logo" class="login-card-logo">
                 <div class="small text-muted mt-2 d-lg-none">{{ config('app.name') }}</div>
-            </div>
-            <div class="login-photos d-lg-none" aria-hidden="true">
-                @foreach(['front', 'lab', 'campus'] as $ph)
-                    <img src="{{ asset('images/campus/'.$ph.'-sm.jpg') }}" alt="">
-                @endforeach
             </div>
             <h2 class="fw-bold mb-1">Sign in</h2>
             <p class="text-muted mb-4">For Super Admin, Honorable VC, Dean of the Faculties, Heads / Coordinators and ACAD.</p>
