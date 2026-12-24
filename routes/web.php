@@ -53,6 +53,7 @@ Route::middleware(['auth', 'role'])->group(function () {
     Route::get('/exams/export', [ExamController::class, 'export'])->name('exams.export');
 
     Route::get('/seat-check', [SeatCheckController::class, 'index'])->name('seats.index');
+    Route::get('/seat-check/report', [SeatCheckController::class, 'report'])->name('seats.report');
 
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics');
     Route::get('/analytics/export/{type}', [AnalyticsController::class, 'export'])
@@ -74,6 +75,7 @@ Route::middleware(['auth', 'role'])->group(function () {
         Route::delete('imports/{import}', [ImportController::class, 'destroy'])->name('imports.destroy');
 
         Route::get('seat-check/students', [SeatCheckController::class, 'enrollments'])->name('seats.enrollments');
+        Route::get('seat-check/suggest', [SeatCheckController::class, 'suggest'])->name('seats.suggest');
         Route::post('seat-check/students', [SeatCheckController::class, 'store'])->name('seats.enrollments.store');
         Route::put('seat-check/students/{enrollment}', [SeatCheckController::class, 'update'])->name('seats.enrollments.update');
         Route::delete('seat-check/students/{enrollment}', [SeatCheckController::class, 'destroy'])->name('seats.enrollments.destroy');

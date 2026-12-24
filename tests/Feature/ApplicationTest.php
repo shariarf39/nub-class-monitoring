@@ -84,7 +84,7 @@ class ApplicationTest extends TestCase
 
     public function test_every_role_can_open_its_pages(): void
     {
-        $common = ['/seat-check', '/seat-check?status=over&type=lab', '/dashboard', '/allocation', '/analytics?focus=1', '/find-room', '/analytics', '/analytics/export/rooms', '/analytics/export/departments', '/analytics/export/slots'];
+        $common = ['/seat-check', '/seat-check?status=over&type=lab', '/seat-check?status=under&shift=evening&slot=2&q=tex&building=TB', '/seat-check/report', '/seat-check/report?day=FRI&type=classroom', '/dashboard', '/allocation', '/analytics?focus=1', '/find-room', '/analytics', '/analytics/export/rooms', '/analytics/export/departments', '/analytics/export/slots'];
         $editor = ['/my-rooms', '/my-rooms?shift=evening&building=TB', '/cancellations', '/cancellations/create', '/schedules', '/schedules/create', '/imports', '/imports/create', '/imports/template', '/bookings', '/bookings/create', '/bookings/approvals', '/imports/1', '/seat-check/students', '/seat-check/upload', '/seat-check/template'];
         $acad = ['/admin/semesters', '/admin/semesters/create', '/admin/rooms', '/admin/rooms/create', '/admin/allocations', '/admin/allocations?building=TB'];
         $super = ['/admin/departments', '/admin/departments/create', '/admin/users', '/admin/users/create', '/admin/time-slots', '/admin/activity', '/admin/activity/export', '/admin/settings'];
@@ -926,5 +926,51 @@ class ApplicationTest extends TestCase
 
         $this->actingAs($bbaAdmin)->get('/seat-check/students')->assertOk()->assertSee('BBA 9999')->assertDontSee('Microprocessor and Assembly Language Programming');
         $this->actingAs($bbaAdmin)->get('/seat-check/template')->assertOk()->assertDownload('registered-students-template.xlsx');
+    }
+
+    public function test_seat_check_ranks_departments_filters_and_suggests_courses(): void
+    {
+        $sem = Semester::where('is_active', true)->first();
+        $svc = app(\App\Services\SeatCheckService::class);
+        $code = fn ($c) => Department::where('code', $c)->value('id');
+
+        // ranking: only departments with a list; 1..n by seat-fit score
+        $r = $svc->report($sem);
+        $ranked = $r['departments']->filter(fn ($x) => $x['rank'] !== null);
+        $this->assertSame(['BTX', 'CSE', 'EBTX', 'ECSE'], $ranked->map(fn ($x) => $x['department']->code)->values()->all()); // alphabetical rows
+        $this->assertSame([1, 2, 3, 4], $ranked->pluck('rank')->sort()->values()->all());
+        $this->assertSame('BTX', $r['best']['department']->code);
+        $this->assertSame('EBTX', $r['worst']['department']->code);
+        $this->assertSame($ranked->sortBy('rank')->pluck('score')->all(), $ranked->sortBy('rank')->pluck('score')->sortDesc()->values()->all());
+        $this->assertNull($r['departments']->firstWhere('department.code', 'BBA')['rank'] ?? null);
+        $this->assertSame(['A', 'Excellent', 'success'], \App\Services\SeatCheckService::grade(95));
+        $this->assertSame('D', \App\Services\SeatCheckService::grade(10)[0]);
+        $this->assertSame($r['checked'], $r['dist']['ALL'] ? array_sum($r['dist']['ALL']) : 0);
+
+        // filters narrow the classes
+        $fri = $svc->build($sem, ['day' => 'FRI', 'shift' => 'evening']);
+        $this->assertTrue($fri['rows']->every(fn ($s) => $s['day'] === 'FRI'));
+        $slot = \App\Models\TimeSlot::where('label', 'Slot 2')->first();
+        $this->assertTrue($svc->build($sem, ['slot' => $slot->id])['rows']->every(fn ($s) => $s['s'] < $slot->endMinutes() && $s['e'] > $slot->startMinutes()));
+        $q = $svc->build($sem, ['q' => 'bang 1101', 'department_id' => $code('CSE')]);
+        $this->assertSame(4, $q['rows']->count());
+        $room = Room::where('number', '702')->where('building', 'MB')->first();
+        $this->assertTrue($svc->build($sem, ['room_id' => $room->id])['rows']->every(fn ($s) => $s['room']->id === $room->id));
+        $under = $svc->build($sem, ['status' => 'under'])['rows'];
+        $this->assertNotEmpty($under);
+        $this->assertTrue($under->every(fn ($s) => $s['status'] === 'ok' && $s['fill'] < 50));
+
+        $this->actingAs($this->user('admin@nub.ac.bd'))->get('/seat-check/report')->assertOk()
+            ->assertSee('Department scorecard')->assertSee('When rooms are overloaded')->assertSee('Courses that do not fit')->assertSee('Big rooms with small classes');
+        $this->actingAs($this->user('cse@nub.ac.bd'))->get('/seat-check/report?department_id='.$code('BTX'))->assertForbidden();
+
+        // suggestions for the add form: routine + list, own departments only
+        $json = $this->actingAs($this->user('cse@nub.ac.bd'))->getJson('/seat-check/suggest?department_id='.$code('CSE'))->assertOk()->json();
+        $c = collect($json)->firstWhere('code', 'CSE 3124');
+        $this->assertSame(['A', 'B', 'C'], $c['sections']);
+        $this->assertSame(['7A', '7B', '7C'], $c['routine']);
+        $this->assertSame(53, $c['listed']['B']);
+        $this->assertSame('Microprocessor and Assembly Language Programming', $c['title']);
+        $this->actingAs($this->user('cse@nub.ac.bd'))->getJson('/seat-check/suggest?department_id='.$code('BTX'))->assertForbidden();
     }
 }

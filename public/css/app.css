@@ -503,3 +503,24 @@ h3 .owner-tag { font-size: .8rem; padding: .25rem .5rem; }
 .fit-room-scroll thead th { position: sticky; top: 0; z-index: 1; }
 .dept-dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; margin-right: .35rem; vertical-align: middle; }
 .fit-times { margin: .1rem 0 .1rem; padding-left: 1.1rem; font-size: .82rem; }
+.fit-callout { display: flex; gap: .6rem; align-items: center; padding: .5rem .8rem; border-radius: 10px; font-size: .88rem; }
+.fit-callout > i { font-size: 1.3rem; }
+.fit-callout.good { background: #f0fdf4; } .fit-callout.good > i { color: #16a34a; }
+.fit-callout.bad { background: #fef2f2; } .fit-callout.bad > i { color: #dc2626; }
+.fit-rank { display: flex; gap: .7rem; align-items: flex-start; padding: .45rem .5rem; border-radius: 10px; }
+.fit-rank + .fit-rank { margin-top: .2rem; }
+.fit-rank.best { background: #f0fdf4; }
+.fit-rank.worst { background: #fef2f2; }
+.fit-rank-no { flex: 0 0 1.8rem; height: 1.8rem; border-radius: 50%; background: #eef2f7; color: #334155; font-weight: 700; display: grid; place-items: center; font-size: .85rem; }
+.fit-rank.best .fit-rank-no { background: #16a34a; color: #fff; }
+.fit-rank.worst .fit-rank-no { background: #dc2626; color: #fff; }
+.fit-grid td { min-width: 70px; font-size: .9rem; }
+.fit-grid td a:hover { text-decoration: underline !important; }
+.fit-band-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .8rem; color: #475569; }
+.fit-band-legend i { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; margin-right: .3rem; vertical-align: -1px; }
+.fit-band-row { display: flex; align-items: center; gap: .8rem; margin-bottom: .45rem; }
+.fit-band-row.all { padding-bottom: .5rem; margin-bottom: .7rem; border-bottom: 1px dashed #dbe3ee; }
+.fit-band-name { flex: 0 0 90px; font-weight: 600; font-size: .88rem; }
+.fit-band-bar { flex: 1; display: flex; gap: 2px; height: 22px; border-radius: 6px; overflow: hidden; background: #f1f5f9; }
+.fit-band-bar > span { display: flex; align-items: center; justify-content: center; font-size: .7rem; font-weight: 600; color: #0f172a; }
+.fit-hint { font-size: .78rem; line-height: 1.45; padding: .45rem .6rem; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; }

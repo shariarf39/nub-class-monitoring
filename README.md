@@ -117,7 +117,21 @@ The **Seat check** menu compares the number of students registered in each secti
   * green *Fits*;
   * grey *No data*: no count uploaded, or the room has no seat number.
 
-  Classes held together in one room at one time (combined sections, two lab groups) add up. The page has filters for department, day, building, room type and status, plus a department table, a room table (most crowded first) and the full class list.
+  Classes held together in one room at one time (combined sections, two lab groups) add up. Filters, the same on both analysis pages:
+  * search (course, section, teacher, room);
+  * department, and day or evening programmes;
+  * day and time slot;
+  * building, room type and one room;
+  * status, including *Underused* (fits, under 50% of the seats used).
+
+  Above the lists a strip shows the **seat-fit score** (the % of checked room-times with a seat for everyone, graded A ≥ 90, B 75–89, C 60–74, D under 60), the average fill, the underused count, and the best and the weakest department. The department table gives each department's score and rank; the room table lists the most crowded rooms first.
+* **Detailed analysis** (`/seat-check/report`, same filters):
+  * a department scorecard (alphabetical, with rank) and a ranking list. Only departments with their own list are ranked; ties go to fewer students without a seat;
+  * a day × time-slot grid of overloaded / checked room-times. A cell opens those classes;
+  * how full the rooms are, as % bands per department, with a table view;
+  * buildings and room types;
+  * the courses that do not fit, with each section's students;
+  * big rooms (40+ seats) less than half filled, and which overloaded class at the same time would fit there.
 * **Overloaded classes and where to move them** gives each overloaded class one plan, tried in this order:
   1. **A free room at the same time.** It must be the same kind (lab or classroom) and have enough seats. The department's own rooms come first, then the same building, then the smallest room that fits. Rooms are handed out largest overload first, so no room is offered twice. When the room is free only because the plan moves another class out of it, the row says so.
   2. **A swap** with a class in a bigger room whose students fit in this room.
@@ -130,12 +144,12 @@ The **Seat check** menu compares the number of students registered in each secti
   * `1` and `10ATEX` mean the whole course.
 
   A course with one registered section always matches that section. A section missing from the list shows as *No data*, with the reason.
-* **Registered students** (`/seat-check/students`, Super Admin, ACAD and department heads for their own departments) adds, changes and removes one section at a time.
+* **Registered students** (`/seat-check/students`, Super Admin, ACAD and department heads for their own departments) adds, changes and removes one section at a time. The form suggests the department's course codes from its routine and list. Typing `cse3124` becomes `CSE 3124`, and letters are made upper case. For the chosen course it shows the title, the routine sections, the registered sections with their numbers, whether the section is already listed, and close codes when the code is not found.
 * **Bulk upload students** takes an Excel or CSV file. It reads either the template's columns (`department, course_code, section, course_title, students, teacher`) or the registration sheet's own headers ("Course Code", "Section", "No. Of Student", "Teacher"). It can replace a department's whole list. Bad rows are skipped and listed.
 
 Every change starts the analysis afresh; results are cached in files until classes, students, rooms or allocations change.
 
-The seeder loads the Fall 2026 lists of four programmes: CSE, ECSE, BTX and EBTX, with 1,016 sections and 30,460 students. They come from the "Course-wise Number of Registered Students" sheets; each course total was checked against the sheet. With these lists the check finds, across 1,037 room-times:
+The seeder loads the Fall 2026 lists of four programmes: CSE, ECSE, BTX and EBTX, with 1,016 sections and 30,460 students. They come from the "Course-wise Number of Registered Students" sheets; each course total was checked against the sheet. With these lists the overall seat-fit score is 78% (B). The departments rank BTX 95%, ECSE 76%, CSE 76% and EBTX 72%. Across 1,037 room-times the check finds:
 
 | Result | Room-times |
 |---|---|
@@ -297,7 +311,7 @@ A department can enter its routine in the Excel template, or upload an Excel fil
 php artisan test   # uses the MySQL database "class_monitoring_test"
 ```
 
-The 43 feature tests cover:
+The 44 feature tests cover:
 
 * the login-only access rules, and every role's pages;
 * importing the real routines and rolling an upload back;
@@ -309,7 +323,7 @@ The 43 feature tests cover:
 * the teacher load report;
 * the analytics department filter (percentages out of the department's allocated rooms);
 * departments setting their own rooms, and department heads seeing only their own analytics;
-* the seat check: section matching, overloaded rooms, move plans that never give one room twice, adding and bulk-uploading registered students.
+* the seat check: section matching, overloaded rooms, move plans that never give one room twice, department ranking, filters, course suggestions, adding and bulk-uploading registered students.
 
 ## Project layout
 

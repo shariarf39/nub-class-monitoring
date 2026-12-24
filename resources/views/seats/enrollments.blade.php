@@ -35,23 +35,26 @@
         <div class="card">
             <div class="card-header"><i class="bi bi-{{ $form ? 'pencil-square' : 'plus-circle' }} me-1 text-primary"></i> {{ $form ? 'Change '.$form->course_code.' section '.$form->section : 'Add or change one section' }}</div>
             <div class="card-body">
-                <form method="POST" action="{{ $form ? route('seats.enrollments.update', $form) : route('seats.enrollments.store') }}">
+                <form method="POST" action="{{ $form ? route('seats.enrollments.update', $form) : route('seats.enrollments.store') }}" id="enr-form" data-suggest="{{ route('seats.suggest') }}">
                     @csrf
                     @if($form) @method('PUT') @endif
                     <div class="mb-2"><label class="form-label small mb-0">Department</label>
-                        <select name="department_id" class="form-select form-select-sm" required>
+                        <select name="department_id" id="enr-dept" class="form-select form-select-sm" required>
                             @foreach($departments as $d)<option value="{{ $d->id }}" @selected(old('department_id', $form?->department_id ?? $dept) == $d->id)>{{ $d->code }} — {{ $d->name }}</option>@endforeach
                         </select></div>
                     <div class="row g-2 mb-2">
                         <div class="col-7"><label class="form-label small mb-0">Course code</label>
-                            <input name="course_code" value="{{ old('course_code', $form?->course_code) }}" class="form-control form-control-sm @error('course_code') is-invalid @enderror" placeholder="CSE 1101" required>
+                            <input name="course_code" id="enr-course" list="enr-courses" autocomplete="off" value="{{ old('course_code', $form?->course_code) }}" class="form-control form-control-sm text-uppercase @error('course_code') is-invalid @enderror" placeholder="Type to search…" required>
+                            <datalist id="enr-courses"></datalist>
                             @error('course_code')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
                         <div class="col-5"><label class="form-label small mb-0">Section</label>
-                            <input name="section" value="{{ old('section', $form?->section) }}" class="form-control form-control-sm @error('section') is-invalid @enderror" placeholder="A" maxlength="10" required>
+                            <input name="section" id="enr-section" list="enr-sections" autocomplete="off" value="{{ old('section', $form?->section) }}" class="form-control form-control-sm text-uppercase @error('section') is-invalid @enderror" placeholder="A" maxlength="10" required>
+                            <datalist id="enr-sections"></datalist>
                             @error('section')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
                     </div>
+ <div id="enr-hint" class="fit-hint mb-2" hidden></div>
                     <div class="mb-2"><label class="form-label small mb-0">Course title <span class="text-muted">(optional)</span></label>
-                        <input name="course_title" value="{{ old('course_title', $form?->course_title) }}" class="form-control form-control-sm"></div>
+                        <input name="course_title" id="enr-title" value="{{ old('course_title', $form?->course_title) }}" class="form-control form-control-sm"></div>
                     <div class="row g-2 mb-3">
                         <div class="col-6"><label class="form-label small mb-0">Students</label>
                             <input type="number" min="0" max="5000" name="students" value="{{ old('students', $form?->students) }}" class="form-control form-control-sm @error('students') is-invalid @enderror" required>
@@ -108,4 +111,59 @@
         </div>
     </div>
 </div>
+@push('scripts')
+<script>
+(() => {
+    const form = document.getElementById('enr-form');
+    if (!form) return;
+    const dept = document.getElementById('enr-dept'), course = document.getElementById('enr-course'), section = document.getElementById('enr-section');
+    const title = document.getElementById('enr-title'), hint = document.getElementById('enr-hint');
+    const courseList = document.getElementById('enr-courses'), sectionList = document.getElementById('enr-sections');
+    let courses = [];
+    // "cse1101", "Cse-1101 " -> "CSE 1101"
+    const norm = v => v.toUpperCase().replace(/[-_]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^([A-Z]+)\s*(\d)/, '$1 $2');
+    const esc = v => String(v).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+    const opt = (value, label) => { const o = document.createElement('option'); o.value = value; if (label) o.label = label; return o; };
+
+    function load() {
+        fetch(form.dataset.suggest + '?department_id=' + dept.value, {headers: {Accept: 'application/json'}})
+            .then(r => r.ok ? r.json() : [])
+            .then(list => { courses = list; courseList.replaceChildren(...list.map(c => opt(c.code, c.title || ''))); show(); });
+    }
+    function show() {
+        const code = norm(course.value), sec = section.value.trim().toUpperCase();
+        const c = courses.find(x => x.code === code);
+        sectionList.replaceChildren(...(c ? c.sections.map(s => opt(s, c.listed[s] !== undefined ? c.listed[s] + ' students listed' : 'in the routine')) : []));
+        if (!code) { hint.hidden = true; return; }
+        let html;
+        if (!c) {
+            const near = courses.filter(x => x.code.replace(' ', '').includes(code.replace(' ', ''))).slice(0, 4).map(x => x.code);
+            html = '<span class="text-warning-emphasis"><i class="bi bi-exclamation-triangle me-1"></i>' + esc(code) + ' is not in this department\'s routine or list.</span>'
+                + (near.length ? ' Did you mean ' + near.map(n => '<a href="#" data-code="' + esc(n) + '">' + esc(n) + '</a>').join(', ') + '?' : ' Check the code.');
+        } else {
+            html = '<i class="bi bi-check-circle text-success me-1"></i><strong>' + esc(c.code) + '</strong>' + (c.title ? ' · ' + esc(c.title) : '')
+                + (c.routine.length ? '<br>In the routine: ' + c.routine.map(esc).join(', ') : '')
+                + (c.sections.length ? '<br>Sections: ' + c.sections.map(s => '<a href="#" data-sec="' + esc(s) + '">' + esc(s) + '</a>' + (c.listed[s] !== undefined ? ' (' + c.listed[s] + ')' : '')).join(', ') : '');
+            if (sec && c.listed[sec] !== undefined) html += '<br><span class="text-primary">Section ' + esc(sec) + ' is listed with ' + c.listed[sec] + ' students: saving changes the number.</span>';
+            else if (sec && c.sections.length && !c.sections.includes(sec)) html += '<br><span class="text-warning-emphasis">Section ' + esc(sec) + ' is new for this course.</span>';
+            if (c.title && !title.value) title.value = c.title;
+        }
+        hint.innerHTML = html;
+        hint.hidden = false;
+    }
+    hint.addEventListener('click', e => {
+        const a = e.target.closest('a'); if (!a) return;
+        e.preventDefault();
+        if (a.dataset.code) course.value = a.dataset.code;
+        if (a.dataset.sec) section.value = a.dataset.sec;
+        show();
+    });
+    course.addEventListener('input', show);
+    course.addEventListener('change', () => { course.value = norm(course.value); show(); });
+    section.addEventListener('input', () => { section.value = section.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); show(); });
+    dept.addEventListener('change', load);
+    load();
+})();
+</script>
+@endpush
 @endsection

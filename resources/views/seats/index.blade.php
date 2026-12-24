@@ -20,7 +20,7 @@
                 .'<strong>'.e($c->course_code).'</strong> '.e($c->section).' <span class="text-muted">· '.e($c->department?->code).'</span> '.$n.$parts.$note.'</div>';
         })->join('');
     };
-    $q = fn (array $over) => route('seats.index', array_filter(array_merge(request()->only(['department_id', 'day', 'building', 'type', 'status']), $over), fn ($v) => $v !== null && $v !== ''));
+    $q = fn (array $over) => route('seats.index', array_filter(array_merge(request()->only(['department_id', 'day', 'slot', 'shift', 'building', 'room_id', 'type', 'status', 'q']), $over), fn ($v) => $v !== null && $v !== ''));
 @endphp
 
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
@@ -34,6 +34,7 @@
             <a href="{{ route('seats.enrollments') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-person-lines-fill me-1"></i>Registered students</a>
             <a href="{{ route('seats.import') }}" class="btn btn-primary btn-sm"><i class="bi bi-cloud-arrow-up me-1"></i>Bulk upload</a>
         @endif
+        <a href="{{ route('seats.report', request()->except('page', 'status')) }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-bar-chart-line me-1"></i>Detailed analysis</a>
         <button onclick="window.print()" class="btn btn-light btn-sm"><i class="bi bi-printer me-1"></i>Print</button>
     </div>
 </div>
@@ -41,6 +42,8 @@
 @if(! $data)
     <div class="alert alert-warning">No semester yet.</div>
 @else
+
+@include('seats._filters', ['route' => 'seats.index'])
 
 <div class="fit-legend mb-3">
     @foreach(['over', 'near', 'ok', 'nodata'] as $st)
@@ -68,36 +71,26 @@
     @endforeach
 </div>
 
-<form method="GET" class="card filter-bar mb-3 d-print-none"><div class="card-body">
-    <div class="row g-2 align-items-end">
-        <div class="col-6 col-md-3 col-xl-2"><label class="form-label small mb-0">Department</label>
-            <select name="department_id" class="form-select form-select-sm">
-                @if($departments->count() > 1)<option value="">All departments</option>@endif
-                @foreach($departments as $d)<option value="{{ $d->id }}" @selected(($f['department_id'] ?? null) == $d->id)>{{ $d->code }}</option>@endforeach
-            </select></div>
-        <div class="col-6 col-md-3 col-xl-2"><label class="form-label small mb-0">Day</label>
-            <select name="day" class="form-select form-select-sm"><option value="">All days</option>
-                @foreach(Days::codes() as $d)<option value="{{ $d }}" @selected(($f['day'] ?? null) === $d)>{{ Days::name($d) }}</option>@endforeach
-            </select></div>
-        <div class="col-6 col-md-2"><label class="form-label small mb-0">Building</label>
-            <select name="building" class="form-select form-select-sm"><option value="">All</option>
-                @foreach(['MB' => 'Main (MB)', 'TB' => 'Textile (TB)', 'BASEMENT' => 'Basement'] as $k => $v)<option value="{{ $k }}" @selected(($f['building'] ?? null) === $k)>{{ $v }}</option>@endforeach
-            </select></div>
-        <div class="col-6 col-md-2"><label class="form-label small mb-0">Room type</label>
-            <select name="type" class="form-select form-select-sm"><option value="">Classrooms & labs</option>
-                <option value="classroom" @selected(($f['type'] ?? null) === 'classroom')>Classrooms</option>
-                <option value="lab" @selected(($f['type'] ?? null) === 'lab')>Labs</option>
-            </select></div>
-        <div class="col-6 col-md-2"><label class="form-label small mb-0">Status</label>
-            <select name="status" class="form-select form-select-sm"><option value="">Any</option>
-                @foreach($S as $k => $v)<option value="{{ $k }}" @selected(($f['status'] ?? null) === $k)>{{ $v[0] }}</option>@endforeach
-            </select></div>
-        <div class="col-md-auto d-flex gap-1">
-            <button class="btn btn-primary btn-sm"><i class="bi bi-funnel me-1"></i>Apply</button>
-            <a href="{{ route('seats.index') }}" class="btn btn-light btn-sm" title="Clear"><i class="bi bi-x-lg"></i></a>
+@if($data['checked'])
+<div class="card mb-3 fit-score-strip"><div class="card-body d-flex flex-wrap gap-4 align-items-center">
+    <div><div class="small text-muted text-uppercase fw-semibold">Seat-fit score</div>
+        <div class="d-flex align-items-baseline gap-2"><span class="fs-3 fw-bold">{{ $data['score'] }}%</span>
+            @php $g = SeatCheckService::grade($data['score']); @endphp<span class="badge text-bg-{{ $g[2] }}">{{ $g[0] }} · {{ $g[1] }}</span></div>
+        <div class="small text-muted">of checked room-times have a seat for everyone</div></div>
+    <div><div class="small text-muted text-uppercase fw-semibold">Average fill</div><div class="fs-3 fw-bold">{{ $data['avg_fill'] }}%</div><div class="small text-muted">of the seats, when a class is on</div></div>
+    <div><div class="small text-muted text-uppercase fw-semibold">Underused</div>
+        <div class="fs-3 fw-bold"><a href="{{ $q(['status' => 'under', 'page' => null]) }}#all-classes" class="text-decoration-none">{{ $data['under'] }}</a></div>
+        <div class="small text-muted">fit but under {{ SeatCheckService::UNDER }}% filled · {{ number_format($data['empty_seats']) }} empty seats</div></div>
+    @if($data['best'] && $data['worst'] && $data['best']['department']->id !== $data['worst']['department']->id)
+        <div class="ms-xl-auto d-flex flex-wrap gap-3">
+            <div class="fit-callout good"><i class="bi bi-trophy-fill"></i><div><div class="small text-muted">Best fit</div>
+                <strong>{{ $data['best']['department']->code }}</strong> · {{ $data['best']['score'] }}% fit, {{ $data['best']['over'] }} overloaded</div></div>
+            <div class="fit-callout bad"><i class="bi bi-exclamation-diamond-fill"></i><div><div class="small text-muted">Needs attention</div>
+                <strong>{{ $data['worst']['department']->code }}</strong> · {{ $data['worst']['score'] }}% fit, {{ $data['worst']['seatless'] }} students without a seat</div></div>
         </div>
-    </div>
-</div></form>
+    @endif
+</div></div>
+@endif
 
 @if(! $data['sections'])
     <div class="alert alert-info"><i class="bi bi-info-circle me-1"></i>
@@ -182,10 +175,10 @@
     <div class="col-xl-6">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between"><span><i class="bi bi-building me-1 text-primary"></i> By department</span>
-                <span class="small text-muted fw-normal">classes in the routine</span></div>
+                <span class="small text-muted fw-normal">score = % of checked classes with a seat for everyone · # = rank</span></div>
             <div class="table-responsive">
                 <table class="table table-sm table-hover align-middle mb-0">
-                    <thead class="table-light"><tr><th>Department</th><th class="text-end">Classes</th>
+                    <thead class="table-light"><tr><th title="Rank by seat-fit score">#</th><th>Department</th><th class="text-end">Score</th><th class="text-end">Classes</th>
                         <th class="text-end text-danger">Over</th><th class="text-end text-warning-emphasis">Full</th><th class="text-end text-success">Fits</th><th class="text-end">No data</th><th style="min-width:120px"></th></tr></thead>
                     <tbody>
                     @php
@@ -195,8 +188,10 @@
                     @forelse($deptShown as $r)
                         @php $checked = $r['over'] + $r['near'] + $r['ok']; @endphp
                         <tr>
+                            <td class="text-muted small">{{ $r['rank'] ?? '—' }}</td>
                             <td><a href="{{ $q(['department_id' => $r['department']->id]) }}" class="fw-semibold text-decoration-none"><span class="dept-dot" style="background:{{ $r['department']->color }}"></span>{{ $r['department']->code }}</a>
                                 @unless($r['has_data'])<div class="small text-muted">list not uploaded</div>@endunless</td>
+                            <td class="text-end text-nowrap">@if($r['grade'])<span class="badge text-bg-{{ $r['grade'][2] }}" title="{{ $r['grade'][1] }}">{{ $r['grade'][0] }}</span> {{ $r['score'] }}%@else<span class="text-muted">—</span>@endif</td>
                             <td class="text-end">{{ $r['classes'] }}</td>
                             <td class="text-end fw-semibold {{ $r['over'] ? 'text-danger' : 'text-muted' }}">{{ $r['over'] }}</td>
                             <td class="text-end {{ $r['near'] ? 'text-warning-emphasis' : 'text-muted' }}">{{ $r['near'] }}</td>
@@ -211,7 +206,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="text-muted text-center py-3">No registration list uploaded yet.</td></tr>
+                        <tr><td colspan="9" class="text-muted text-center py-3">No registration list uploaded yet.</td></tr>
                     @endforelse
                     </tbody>
                 </table>

@@ -38,6 +38,14 @@ class SeatCheckService
 {
     public const VERSION_KEY = 'seatcheck.version';
 
+    public const UNDER = 50; // % below which a fitting room is "underused"
+
+    /** Fill bands for the distribution (% of seats taken). */
+    public const BANDS = [
+        'lt25' => [0, 24, 'under 25%'], 'lt50' => [25, 49, '25–49%'], 'lt75' => [50, 74, '50–74%'], 'lt90' => [75, 89, '75–89%'],
+        'full' => [90, 100, '90–100%'], 'over25' => [101, 125, '101–125%'], 'over50' => [126, 100000, 'over 125%'],
+    ];
+
     public const NEAR = 90; // % of seats from which a room counts as "full"
 
     private ?array $byDay = null;
@@ -153,13 +161,16 @@ class SeatCheckService
         return [$sittings, $reg];
     }
 
-    private function summarise(Semester $semester, Collection $sittings, array $reg, array $f): array
+    /** Sittings that pass the filters (department, day, time slot, shift, building, room, type, search). */
+    private function filtered(Collection $sittings, array $f): Collection
     {
-        // ---- filters
         $allowed = $f['departments'] ?? null;
         $dept = $f['department_id'] ?? null;
-        $visible = $sittings->filter(function ($s) use ($allowed, $dept, $f) {
-            $ids = collect($s['classes'])->pluck('class.department_id');
+        $slot = ! empty($f['slot']) ? TimeSlot::find($f['slot']) : null;
+        $q = mb_strtolower(trim((string) ($f['q'] ?? '')));
+        return $sittings->filter(function ($s) use ($allowed, $dept, $f, $slot, $q) {
+            $classes = collect($s['classes'])->pluck('class');
+            $ids = $classes->pluck('department_id');
             if ($allowed !== null && ! $ids->intersect($allowed)->count()) {
                 return false;
             }
@@ -169,40 +180,176 @@ class SeatCheckService
             if (! empty($f['day']) && $s['day'] !== $f['day']) {
                 return false;
             }
+            if ($slot && Time::overlap($s['s'], $s['e'], $slot->startMinutes(), $slot->endMinutes()) < 15) {
+                return false;
+            }
+            if (! empty($f['shift']) && ! $classes->contains(fn ($c) => $c->department?->shift === $f['shift'])) {
+                return false;
+            }
             if (! empty($f['building']) && $s['room']->building !== $f['building']) {
+                return false;
+            }
+            if (! empty($f['room_id']) && $s['room']->id !== (int) $f['room_id']) {
                 return false;
             }
             if (! empty($f['type']) && $s['room']->type !== $f['type']) {
                 return false;
             }
+            if ($q !== '') {
+                $hay = mb_strtolower($s['room']->label().' '.$classes->map(fn ($c) => $c->course_code.' '.str_replace(' ', '', $c->course_code).' '.$c->section.' '.$c->faculty.' '.$c->department?->code)->join(' ')
+                    .' '.collect($s['classes'])->pluck('title')->join(' '));
+                if (! str_contains($hay, $q)) {
+                    return false;
+                }
+            }
             return true;
         });
+    }
+
+    /** Status filter, with "under" = fits but less than half the seats used. */
+    private function byStatus(Collection $sittings, ?string $status): Collection
+    {
+        if (! $status) {
+            return $sittings;
+        }
+        return $status === 'under'
+            ? $sittings->filter(fn ($s) => $s['status'] === 'ok' && $s['fill'] < self::UNDER)
+            : $sittings->where('status', $status);
+    }
+
+    private function summarise(Semester $semester, Collection $sittings, array $reg, array $f): array
+    {
+        $allowed = $f['departments'] ?? null;
+        $visible = $this->filtered($sittings, $f);
 
         $counts = array_fill_keys(array_keys(self::STATUSES), 0);
         foreach ($visible as $s) {
             $counts[$s['status']]++;
         }
+        $checked = $visible->whereIn('status', ['over', 'near', 'ok']);
 
-        $rows = $visible
-            ->when(! empty($f['status']), fn ($c) => $c->where('status', $f['status']))
+        $rows = $this->byStatus($visible, $f['status'] ?? null)
             ->sortBy(fn ($s) => [array_search($s['status'], array_keys(self::STATUSES)), -$s['excess'], -($s['fill'] ?? 0),
                 Days::order($s['day']), $s['start'], $s['room']->number])
             ->values();
 
+        $departments = $this->byDepartment($visible, $reg, $allowed);
+
         return [
             'counts' => $counts,
+            'under' => $checked->filter(fn ($s) => $s['status'] === 'ok' && $s['fill'] < self::UNDER)->count(),
             'sittings' => $visible->count(),
-            'checked' => $counts['over'] + $counts['near'] + $counts['ok'],
+            'checked' => $checked->count(),
+            'score' => $checked->count() ? (int) round(($counts['ok'] + $counts['near']) * 100 / $checked->count()) : null,
+            'avg_fill' => $checked->count() ? (int) round($checked->avg('fill')) : null,
             'excess' => $visible->sum('excess'),
+            'empty_seats' => $checked->where('status', '!=', 'over')->sum(fn ($s) => $s['seats'] - $s['students']),
             'students' => $visible->sum(fn ($s) => $s['students'] ?? 0),
             'rows' => $rows,
+            'visible' => $visible,
             'overloaded' => $visible->where('status', 'over')->sortByDesc('excess')->values(),
-            'departments' => $this->byDepartment($visible, $reg, $allowed),
+            'departments' => $departments,
+            'best' => $departments->filter(fn ($r) => $r['rank'] !== null)->sortBy('rank')->first(),
+            'worst' => $departments->filter(fn ($r) => $r['rank'] !== null)->sortByDesc('rank')->first(),
             'rooms' => $this->byRoom($visible),
             'with_data' => array_keys($reg),
             'sections' => SectionEnrollment::where('semester_id', $semester->id)
                 ->when($allowed !== null, fn ($q) => $q->whereIn('department_id', $allowed))->count(),
         ];
+    }
+
+    /** Everything the detailed analysis page shows. */
+    public function report(Semester $semester, array $f = []): array
+    {
+        [$sittings, $reg] = $this->computed($semester);
+        $data = $this->summarise($semester, $sittings, $reg, $f);
+        $visible = $data['visible'];
+        $checked = $visible->whereIn('status', ['over', 'near', 'ok']);
+
+        // day x time slot: overloaded / full / checked
+        $slots = TimeSlot::ordered();
+        $grid = [];
+        foreach ($checked as $s) {
+            foreach ($slots as $slot) {
+                if (Time::overlap($s['s'], $s['e'], $slot->startMinutes(), $slot->endMinutes()) >= 15) {
+                    $c = &$grid[$s['day']][$slot->id];
+                    $c ??= ['over' => 0, 'near' => 0, 'checked' => 0, 'excess' => 0];
+                    $c['checked']++;
+                    $c[$s['status']] = ($c[$s['status']] ?? 0) + 1;
+                    $c['excess'] += $s['excess'];
+                    unset($c);
+                }
+            }
+        }
+
+        // how full the rooms are, per department
+        $bands = self::BANDS;
+        $dist = [];
+        foreach ($checked as $s) {
+            $band = collect($bands)->search(fn ($b) => $s['fill'] >= $b[0] && $s['fill'] <= $b[1]);
+            foreach (collect($s['classes'])->pluck('class.department')->filter()->unique('id') as $d) {
+                if (($f['departments'] ?? null) !== null && ! in_array($d->id, $f['departments'], true)) {
+                    continue;
+                }
+                $dist[$d->code] ??= array_fill_keys(array_keys($bands), 0);
+                $dist[$d->code][$band]++;
+                $dist['ALL'] ??= array_fill_keys(array_keys($bands), 0);
+            }
+            $dist['ALL'][$band]++;
+        }
+        ksort($dist);
+
+        // building and room type
+        $places = $checked->groupBy(fn ($s) => $s['room']->buildingLabel().'|'.$s['room']->type)->map(fn ($g, $k) => [
+            'building' => explode('|', $k)[0], 'type' => explode('|', $k)[1],
+            'checked' => $g->count(), 'over' => $g->where('status', 'over')->count(), 'near' => $g->where('status', 'near')->count(),
+            'under' => $g->filter(fn ($s) => $s['status'] === 'ok' && $s['fill'] < self::UNDER)->count(),
+            'avg_fill' => (int) round($g->avg('fill')), 'excess' => $g->sum('excess'),
+            'empty' => $g->where('status', '!=', 'over')->sum(fn ($s) => $s['seats'] - $s['students']),
+        ])->sortKeys()->values();
+
+        // courses
+        $courses = [];
+        foreach ($checked as $s) {
+            foreach ($s['classes'] as $m) {
+                if ($m['students'] === null || ! empty($m['duplicate'])) {
+                    continue;
+                }
+                $c = $m['class'];
+                if (($f['departments'] ?? null) !== null && ! in_array($c->department_id, $f['departments'], true)) {
+                    continue;
+                }
+                $k = $c->department_id.'|'.SectionEnrollment::normaliseCode($c->course_code);
+                $r = &$courses[$k];
+                $r ??= ['department' => $c->department, 'code' => SectionEnrollment::normaliseCode($c->course_code), 'title' => $m['title'],
+                    'classes' => 0, 'over' => 0, 'near' => 0, 'worst' => 0, 'excess' => 0, 'sections' => []];
+                $r['classes']++;
+                if (in_array($s['status'], ['over', 'near'], true)) {
+                    $r[$s['status']]++;
+                }
+                $r['worst'] = max($r['worst'], (int) $s['fill']);
+                $r['excess'] = max($r['excess'], $s['excess']);
+                $r['sections'] += $m['parts'];
+                unset($r);
+            }
+        }
+        $courses = collect($courses)->map(fn ($r) => $r + ['students' => array_sum($r['sections'])])
+            ->filter(fn ($r) => $r['over'] + $r['near'] > 0)
+            ->sortBy(fn ($r) => [-$r['over'], -$r['excess'], -$r['worst'], $r['code']])->values();
+
+        // big rooms used by small classes, and overloaded classes at the same time that would fit there
+        $overAt = $visible->where('status', 'over')->groupBy(fn ($s) => $s['day'].'|'.$s['week'].'|'.$s['s']);
+        $underused = $checked->filter(fn ($s) => $s['status'] === 'ok' && $s['fill'] < self::UNDER && $s['seats'] >= 40)
+            ->map(function ($s) use ($overAt) {
+                $s['empty'] = $s['seats'] - $s['students'];
+                $s['could_take'] = ($overAt[$s['day'].'|'.$s['week'].'|'.$s['s']] ?? collect())
+                    ->filter(fn ($o) => $o['room']->type === $s['room']->type && $o['students'] <= $s['seats'] && $o['seats'] >= $s['students'])
+                    ->values()->all();
+                return $s;
+            })
+            ->sortBy(fn ($s) => [empty($s['could_take']), -$s['empty']])->values();
+
+        return $data + ['grid' => $grid, 'slots' => $slots, 'dist' => $dist, 'places' => $places, 'courses' => $courses, 'underused' => $underused];
     }
 
     /**
@@ -382,26 +529,66 @@ class SeatCheckService
         return $out;
     }
 
+    /**
+     * Per department, alphabetical, with a seat-fit score (% of its checked classes that fit,
+     * full or not) and a rank by that score (fewer students without a seat breaks ties).
+     */
     private function byDepartment(Collection $sittings, array $reg, ?array $allowed): Collection
     {
         $rows = [];
         foreach ($sittings as $s) {
-            foreach ($s['classes'] as $m) {
-                $d = $m['class']->department;
+            foreach (collect($s['classes'])->pluck('class') as $c) {
+                $d = $c->department;
                 if (! $d || ($allowed !== null && ! in_array($d->id, $allowed, true))) {
                     continue;
                 }
                 $r = &$rows[$d->id];
-                $r ??= ['department' => $d, 'classes' => 0, 'over' => 0, 'near' => 0, 'ok' => 0, 'nodata' => 0, 'nocap' => 0, 'excess' => 0, 'has_data' => isset($reg[$d->id])];
+                $r ??= ['department' => $d, 'classes' => 0, 'over' => 0, 'near' => 0, 'ok' => 0, 'nodata' => 0, 'nocap' => 0, 'under' => 0,
+                    'excess' => 0, 'seatless' => 0, 'fills' => [], 'seen' => [], 'has_data' => isset($reg[$d->id])];
                 $r['classes']++;
                 $r[$s['status']]++;
+                if ($s['status'] === 'ok' && $s['fill'] < self::UNDER) {
+                    $r['under']++;
+                }
+                if (! isset($r['seen'][$s['key']]) && $s['fill'] !== null) {
+                    $r['seen'][$s['key']] = true;
+                    $r['fills'][] = $s['fill'];
+                    $r['seatless'] += $s['excess'];
+                }
                 if ($s['status'] === 'over') {
                     $r['excess'] = max($r['excess'], $s['excess']);
                 }
                 unset($r);
             }
         }
-        return collect($rows)->sortBy(fn ($r) => $r['department']->code)->values();
+        $rows = collect($rows)->map(function ($r) {
+            $checked = $r['over'] + $r['near'] + $r['ok'];
+            $r['checked'] = $checked;
+            $r['score'] = $checked ? (int) round(($r['ok'] + $r['near']) * 100 / $checked) : null;
+            $r['over_rate'] = $checked ? (int) round($r['over'] * 100 / $checked) : null;
+            $r['avg_fill'] = $r['fills'] ? (int) round(array_sum($r['fills']) / count($r['fills'])) : null;
+            $r['grade'] = self::grade($r['score']);
+            unset($r['fills'], $r['seen']);
+            return $r;
+        });
+        // only departments with their own registration list are ranked
+        $ranks = $rows->filter(fn ($r) => $r['score'] !== null && $r['has_data'])
+            ->sortBy(fn ($r) => [-$r['score'], $r['seatless'], $r['department']->code])
+            ->keys()->values()->flip()->map(fn ($i) => $i + 1);
+        return $rows->map(fn ($r, $k) => $r + ['rank' => $ranks[$k] ?? null])
+            ->sortBy(fn ($r) => $r['department']->code)->values();
+    }
+
+    /** A–D grade for a seat-fit score. */
+    public static function grade(?int $score): ?array
+    {
+        return match (true) {
+            $score === null => null,
+            $score >= 90 => ['A', 'Excellent', 'success'],
+            $score >= 75 => ['B', 'Good', 'primary'],
+            $score >= 60 => ['C', 'Needs work', 'warning'],
+            default => ['D', 'Poor', 'danger'],
+        };
     }
 
     private function byRoom(Collection $sittings): Collection

@@ -24,22 +24,42 @@ class SeatCheckController extends Controller
         return $u->hasGlobalAccess() || $u->isVc() ? null : $u->managedDepartmentIds();
     }
 
-    public function index(Request $request, SeatCheckService $service)
+    /** Validated filters shared by the analysis pages. */
+    private function filters(Request $request): array
     {
-        $semester = Semester::current();
         $allowed = $this->visibleDepartments($request);
         $f = $request->validate([
             'department_id' => ['nullable', 'integer'],
             'day' => ['nullable', Rule::in(Days::codes())],
-            'status' => ['nullable', Rule::in(array_keys(SeatCheckService::STATUSES))],
+            'slot' => ['nullable', 'integer', 'exists:time_slots,id'],
+            'shift' => ['nullable', Rule::in(['day', 'evening'])],
+            'status' => ['nullable', Rule::in(array_merge(array_keys(SeatCheckService::STATUSES), ['under']))],
             'building' => ['nullable', 'string', 'max:10'],
+            'room_id' => ['nullable', 'integer'],
             'type' => ['nullable', Rule::in(['classroom', 'lab'])],
+            'q' => ['nullable', 'string', 'max:60'],
         ]);
         if ($allowed !== null && ! empty($f['department_id']) && ! in_array((int) $f['department_id'], $allowed, true)) {
             abort(403, 'You can see only your own department.');
         }
         $f['departments'] = $allowed;
+        return $f;
+    }
 
+    private function choices(Request $request): array
+    {
+        $allowed = $this->visibleDepartments($request);
+        return [
+            'departments' => Department::when($allowed !== null, fn ($q) => $q->whereIn('id', $allowed))->orderBy('code')->get(),
+            'slots' => \App\Models\TimeSlot::ordered(),
+            'roomList' => \App\Models\Room::where('is_active', true)->orderBy('building')->orderBy('number')->get(['id', 'number', 'building', 'type', 'capacity']),
+        ];
+    }
+
+    public function index(Request $request, SeatCheckService $service)
+    {
+        $semester = Semester::current();
+        $f = $this->filters($request);
         $data = $semester ? $service->build($semester, $f) : null;
         $page = max(1, $request->integer('page', 1));
         $all = $data['rows'] ?? collect();
@@ -51,8 +71,57 @@ class SeatCheckController extends Controller
             'data' => $data,
             'rows' => $rows,
             'f' => $f,
-            'departments' => Department::when($allowed !== null, fn ($q) => $q->whereIn('id', $allowed))->orderBy('code')->get(),
-        ]);
+        ] + $this->choices($request));
+    }
+
+    /** Detailed analysis: scorecard, day x slot, fill bands, buildings, courses, underused rooms. */
+    public function report(Request $request, SeatCheckService $service)
+    {
+        $semester = Semester::current();
+        $f = $this->filters($request);
+
+        return view('seats.report', [
+            'semester' => $semester,
+            'data' => $semester ? $service->report($semester, $f) : null,
+            'f' => $f,
+        ] + $this->choices($request));
+    }
+
+    /** Course codes, titles and sections a department already has (routine + list), for the add form. */
+    public function suggest(Request $request)
+    {
+        $semester = Semester::current();
+        $dept = $request->integer('department_id');
+        abort_unless($dept && $request->user()->canManageDepartment($dept), 403);
+
+        $courses = [];
+        foreach (\App\Models\ClassSchedule::where('semester_id', $semester?->id)->where('department_id', $dept)->get(['course_code', 'section']) as $c) {
+            $code = SectionEnrollment::normaliseCode($c->course_code);
+            $courses[$code] ??= ['code' => $code, 'title' => null, 'sections' => [], 'routine' => [], 'listed' => []];
+            $courses[$code]['routine'][$c->section] = true;
+            $sec = strtoupper(trim((string) $c->section));
+            if (preg_match('/\(([A-Z][A-Z ,]*)\)\s*$/', $sec, $m)) {
+                foreach (explode(',', $m[1]) as $l) {
+                    $courses[$code]['sections'][trim($l)] = true;
+                }
+            } elseif (preg_match('/([A-Z])$/', $sec, $m)) {
+                $courses[$code]['sections'][$m[1]] = true;
+            }
+        }
+        foreach (SectionEnrollment::where('semester_id', $semester?->id)->where('department_id', $dept)->get() as $e) {
+            $courses[$e->course_code] ??= ['code' => $e->course_code, 'title' => null, 'sections' => [], 'routine' => [], 'listed' => []];
+            $courses[$e->course_code]['title'] ??= $e->course_title;
+            $courses[$e->course_code]['sections'][$e->section] = true;
+            $courses[$e->course_code]['listed'][$e->section] = $e->students;
+        }
+        ksort($courses);
+
+        return response()->json(array_values(array_map(fn ($c) => [
+            'code' => $c['code'], 'title' => $c['title'],
+            'sections' => collect(array_keys($c['sections']))->sort()->values(),
+            'routine' => collect(array_keys($c['routine']))->sort()->values(),
+            'listed' => (object) $c['listed'],
+        ], $courses)));
     }
 
     // ---------------------------------------------------------------- registered students

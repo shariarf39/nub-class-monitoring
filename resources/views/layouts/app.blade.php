@@ -55,6 +55,7 @@
             ])],
             ['key' => 'seats', 'label' => 'Seat check', 'icon' => 'people', 'items' => array_filter([
                 ['seats.index', 'clipboard2-pulse', 'Room fit analysis', null],
+                ['seats.report', 'bar-chart-line', 'Detailed analysis', null],
                 $editor ? ['seats.enrollments', 'person-lines-fill', 'Registered students', 'seats.enrollments*'] : null,
                 $editor ? ['seats.import', 'cloud-arrow-up', 'Bulk upload students', ['seats.import', 'seats.template']] : null,
             ])],
