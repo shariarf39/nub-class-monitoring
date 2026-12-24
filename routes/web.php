@@ -109,6 +109,8 @@ Route::middleware(['auth', 'role'])->group(function () {
             Route::post('time-slots', [TimeSlotController::class, 'save'])->name('time-slots.save');
             Route::get('activity', [ActivityLogController::class, 'index'])->name('activity');
             Route::get('activity/export', [ActivityLogController::class, 'export'])->name('activity.export');
+            Route::get('settings', [\App\Http\Controllers\Admin\SettingController::class, 'index'])->name('settings');
+            Route::post('settings', [\App\Http\Controllers\Admin\SettingController::class, 'save'])->name('settings.save');
         });
     });
 });

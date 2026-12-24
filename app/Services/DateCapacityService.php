@@ -70,20 +70,19 @@ class DateCapacityService
         $usedOnly = [];
         foreach (Days::codes() as $d) {
             foreach ($slots as $s) {
-                if (\App\Support\Hours::afterHours($d, $s) && ! isset($breaks[$d][$s->id])) {
+                if (\App\Support\Hours::usedOnly($d, $s) && ! isset($breaks[$d][$s->id])) {
                     $usedOnly[$d][$s->id] = true;
                 }
             }
         }
         $occ = [];
-        $window = function (string $shift, string $day, ?int $roomId = null) use (&$occ, $allSlotIds, $eveSlotIds, $daySlotIds, $breaks) {
-            if ($day === 'FRI') {
-                return $shift === 'evening' ? Breaks::open($day, $allSlotIds, $breaks) : [];
-            }
-            if ($shift !== 'evening') {
-                return Breaks::open($day, $daySlotIds, $breaks);
-            }
-            return array_values(array_filter(Breaks::open($day, $eveSlotIds, $breaks), fn ($sid) => $roomId !== null && ! empty($occ[$roomId][$sid])));
+        $window = function (string $shift, string $day, ?int $roomId = null) use (&$occ, $allSlotIds, $eveSlotIds, $daySlotIds, $breaks, $usedOnly) {
+            $ids = $day === 'FRI'
+                ? ($shift === 'evening' ? $allSlotIds : [])
+                : ($shift === 'evening' ? $eveSlotIds : $daySlotIds);
+            // used-only cells (after hours, or Friday after the evening counting limit) count only when used
+            return array_values(array_filter(Breaks::open($day, $ids, $breaks),
+                fn ($sid) => ! isset($usedOnly[$day][$sid]) || ($roomId !== null && ! empty($occ[$roomId][$sid]))));
         };
 
         // rooms counted for the scope: the department's allocated rooms, else every room

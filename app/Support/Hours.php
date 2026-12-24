@@ -34,6 +34,40 @@ class Hours
         return self::bookable(Days::fromDate($date), $end);
     }
 
+    /** How late the evening programmes' hours are counted in capacity (Super Admin → Counting hours). */
+    public const EVENING_UNTIL = [
+        '18:50' => '6:50 PM (to the end of Evening 1)',
+        '20:20' => '8:20 PM (to the end of Evening 2)',
+        '21:30' => '9:30 PM (to the end of Evening 3)',
+    ];
+
+    public const EVENING_UNTIL_DEFAULT = '18:50';
+
+    public static function eveningUntil(): string
+    {
+        $v = \App\Models\Setting::get('evening_count_until', self::EVENING_UNTIL_DEFAULT);
+        return array_key_exists($v, self::EVENING_UNTIL) ? $v : self::EVENING_UNTIL_DEFAULT;
+    }
+
+    /** "6:50 PM" */
+    public static function eveningUntilLabel(): string
+    {
+        return Time::pretty(self::eveningUntil());
+    }
+
+    /**
+     * Whether a slot counts in capacity only when a class is held there (as used, never as idle):
+     *  - Saturday – Thursday after 5:20 PM (after working hours)
+     *  - Friday slots that end after the evening counting limit (default 6:50 PM)
+     */
+    public static function usedOnly(string $day, $slot): bool
+    {
+        if (self::afterHours($day, $slot)) {
+            return true;
+        }
+        return $day === 'FRI' && Time::toMinutes($slot->end_time) > Time::toMinutes(self::eveningUntil());
+    }
+
     public static function message(): string
     {
         return 'Saturday to Thursday the day ends at 5:20 PM, so a room can be booked only until 5:20 PM. Evening hours can be booked on Friday.';

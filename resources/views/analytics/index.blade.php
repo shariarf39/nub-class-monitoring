@@ -29,7 +29,7 @@
 @include('partials.dash-filters', ['action' => route('analytics'), 'deptOptions' => $allDepartments, 'allOption' => ! $ownOnly])
 <div class="small text-muted mb-3">A <b>room-slot</b> = one room in one standard time slot on one day @php
     $ixParts = collect($summary['shifts'] ?? [])->filter(fn ($x) => $x['total'] > 0)
-        ->map(fn ($x, $k) => $x['rooms'].' rooms × '.($k === 'day' ? '6 days (Sat–Thu)' : 'Friday').' × '.$x['slots_per_day'].' slots'.($x['extra'] ? ' + '.$x['extra'].' Sat–Thu evening class slots' : ''));
+        ->map(fn ($x, $k) => $x['rooms'].' rooms × '.($k === 'day' ? '6 days (Sat–Thu)' : 'Friday').' × '.$x['slots_per_day'].' slots'.($k === 'evening' ? ' (until '.\App\Support\Hours::eveningUntilLabel().')' : '').($x['extra'] ? ' + '.$x['extra'].' used after-hours slots' : ''));
 @endphp
 ({{ $ixParts->isNotEmpty() ? $ixParts->implode(' + ') : $summary['rooms'].' '.($scope['department'] ? $scope['department']->code.' ' : '').'rooms in its hours' }} = {{ number_format($summary['total_cells']) }} a typical week).</div>
 

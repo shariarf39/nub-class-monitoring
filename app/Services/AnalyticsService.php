@@ -76,7 +76,7 @@ class AnalyticsService
         $this->usedOnly = [];
         foreach (Days::codes() as $d) {
             foreach ($this->slots as $s) {
-                if (\App\Support\Hours::afterHours($d, $s) && ! isset($this->breaks[$d][$s->id])) {
+                if (\App\Support\Hours::usedOnly($d, $s) && ! isset($this->breaks[$d][$s->id])) {
                     $this->usedOnly[$d][$s->id] = true;
                 }
             }
@@ -615,7 +615,7 @@ class AnalyticsService
     private function shiftWindow(string $shift): array
     {
         static $cache = [];
-        $key = $shift.'|'.$this->slots->pluck('id')->implode(',').'|'.json_encode($this->breaks);
+        $key = $shift.'|'.$this->slots->pluck('id')->implode(',').'|'.json_encode($this->breaks).'|'.json_encode($this->usedOnly);
         if (isset($cache[$key])) {
             return $cache[$key];
         }
@@ -628,7 +628,7 @@ class AnalyticsService
         $window = $shift === 'evening'
             ? [['FRI', $allSlots]]
             : array_map(fn ($d) => [$d, $daySlots], $weekdays);
-        $window = array_map(fn ($w) => [$w[0], Breaks::open($w[0], $w[1], $this->breaks)], $window);
+        $window = array_map(fn ($w) => [$w[0], array_values(array_filter(Breaks::open($w[0], $w[1], $this->breaks), fn ($id) => ! isset($this->usedOnly[$w[0]][$id])))], $window);
         return $cache[$key] = $window;
     }
 

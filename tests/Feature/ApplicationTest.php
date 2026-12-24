@@ -87,7 +87,7 @@ class ApplicationTest extends TestCase
         $common = ['/dashboard', '/allocation', '/analytics?focus=1', '/find-room', '/analytics', '/analytics/export/rooms', '/analytics/export/departments', '/analytics/export/slots'];
         $editor = ['/my-rooms', '/my-rooms?shift=evening&building=TB', '/cancellations', '/cancellations/create', '/schedules', '/schedules/create', '/imports', '/imports/create', '/imports/template', '/bookings', '/bookings/create', '/bookings/approvals', '/imports/1'];
         $acad = ['/admin/semesters', '/admin/semesters/create', '/admin/rooms', '/admin/rooms/create', '/admin/allocations', '/admin/allocations?building=TB'];
-        $super = ['/admin/departments', '/admin/departments/create', '/admin/users', '/admin/users/create', '/admin/time-slots', '/admin/activity', '/admin/activity/export'];
+        $super = ['/admin/departments', '/admin/departments/create', '/admin/users', '/admin/users/create', '/admin/time-slots', '/admin/activity', '/admin/activity/export', '/admin/settings'];
 
         $matrix = [
             'admin@nub.ac.bd' => [array_merge($common, $editor, $acad, $super), []],
@@ -577,16 +577,19 @@ class ApplicationTest extends TestCase
         // whole university: 147 rooms (411 MB removed) x (6 days x 6 day slots + Friday's 8) = 147 x 44,
         // plus the Sat–Thu evening room-slots where a class is actually held (never idle)
         $u = $a->build($sem, []);
-        $afterUsed = (int) round(collect($u['heatmap']['cells'])->except('FRI')->flatten(1)->filter(fn ($c) => str_starts_with($c['slot'], 'Evening'))->sum('occupied'));
+        // used-only room-slots: Sat–Thu evening, and Friday after 6:50 PM (Evening 2 and 3, the default limit)
+        $afterUsed = (int) round(collect($u['heatmap']['cells'])->flatten(1)
+            ->filter(fn ($c) => $c['day'] === 'FRI' ? in_array($c['slot'], ['Evening 2', 'Evening 3'], true) : str_starts_with($c['slot'], 'Evening'))->sum('occupied'));
         $this->assertGreaterThan(0, $afterUsed); // EEEE teaches Wednesday evening
-        $this->assertSame(147 * 44 + $afterUsed, $u['summary']['total_cells']);
+        // 147 rooms x (6 days x 6 day slots + Friday's 6 slots to 6:50 PM) + used-only room-slots
+        $this->assertSame(147 * 42 + $afterUsed, $u['summary']['total_cells']);
         $this->assertNull(Room::where('building', 'MB')->where('number', '411')->first()); // removed: contest lab
 
         // "Evening" filter: all of Friday (Friday's day slots stay) plus Sat–Thu evening classes
         $e = $a->build($sem, ['shift' => 'evening']);
-        $this->assertSame(147 * 8 + $afterUsed, $e['summary']['total_cells']);
+        $this->assertSame(147 * 6 + $afterUsed, $e['summary']['total_cells']);
         // day hours are 6 days (Sat–Thu) x 6 slots, evening is Friday's 8 slots: counted apart, and each filter keeps its part
-        $this->assertSame(['day' => 147 * 6 * 6, 'evening' => 147 * 8 + $afterUsed], array_map(fn ($x) => $x['total'], $u['summary']['shifts']));
+        $this->assertSame(['day' => 147 * 6 * 6, 'evening' => 147 * 6 + $afterUsed], array_map(fn ($x) => $x['total'], $u['summary']['shifts']));
         $dayOnly = $a->build($sem, ['shift' => 'day']);
         $this->assertSame(147 * 6 * 6, $dayOnly['summary']['total_cells']);
         $this->assertSame('evening programmes', $dayOnly['heatmap']['cells']['FRI'][\App\Models\TimeSlot::where('label', 'Slot 1')->value('id')]['closed']);
@@ -604,20 +607,44 @@ class ApplicationTest extends TestCase
         $ecse = Department::where('code', 'ECSE')->first();
         $r = $a->build($sem, ['department_id' => $ecse->id]);
         $row = $r['departments']->first();
-        $this->assertSame(42 * 8 + 9, $row['window_cells']);
-        $this->assertSame(133, $row['idle_allocated']);
+        $this->assertSame(261, $row['window_cells']); // 42 rooms x 6 Friday slots to 6:50 PM + 9 used later
+        $this->assertSame(49, $row['idle_allocated']);
         $this->assertSame($row['allocated_rooms'], $row['idle_by_slot'][\App\Models\TimeSlot::where('label', 'Evening 1')->value('id')][1]); // Friday only
         $this->assertTrue($r['heatmap']['cells']['SAT'][\App\Models\TimeSlot::where('label', 'Slot 2')->value('id')]['off']);
         $this->assertTrue($r['heatmap']['cells']['SUN'][\App\Models\TimeSlot::where('label', 'Evening 1')->value('id')]['off']);
         // EEEE's Wednesday evening classes still count as used
         $eeee = $a->build($sem, ['department_id' => Department::where('code', 'EEEE')->value('id')])['departments']->first();
-        $this->assertSame(36 * 8 + 51, $eeee['window_cells']);
+        $this->assertSame(284, $eeee['window_cells']); // 36 x 6 + 68 used later (Wednesday evening, Friday after 6:50 PM)
         $this->assertArrayNotHasKey($slot4->id, $row['idle_by_slot']);
 
         // the same on real dates
         $d = app(\App\Services\DateCapacityService::class)->build($sem, \Carbon\Carbon::parse('2026-12-19'), \Carbon\Carbon::parse('2026-12-25'), ['department_id' => $ecse->id]);
         $this->assertSame($row['window_cells'], $d['departments']->first()['window_cells']);
         $this->assertSame("Jumu'ah break", $d['heatmap']['cells']['2026-12-25'][$slot4->id]['break']);
+    }
+
+    public function test_super_admin_chooses_how_late_evening_hours_are_counted(): void
+    {
+        $sem = \App\Models\Semester::where('is_active', true)->first();
+        $ecse = Department::where('code', 'ECSE')->value('id');
+        $row = fn () => app(\App\Services\AnalyticsService::class)->build($sem, ['department_id' => $ecse])['departments']->first();
+        $this->assertSame('18:50', \App\Support\Hours::eveningUntil()); // default: 6:50 PM
+        $this->assertSame([261, 49], [$row()['window_cells'], $row()['idle_allocated']]);
+
+        $admin = $this->user('admin@nub.ac.bd');
+        $this->actingAs($admin)->get('/admin/settings')->assertOk()->assertSee('6:50 PM (to the end of Evening 1)')->assertSee('9:30 PM (to the end of Evening 3)');
+        foreach (['acad@nub.ac.bd', 'vc@nub.ac.bd', 'cse@nub.ac.bd'] as $email) {
+            $this->actingAs($this->user($email))->post('/admin/settings', ['evening_count_until' => '21:30'])->assertForbidden();
+        }
+        $this->actingAs($admin)->post('/admin/settings', ['evening_count_until' => '25:00'])->assertSessionHasErrors('evening_count_until');
+
+        $this->actingAs($admin)->post('/admin/settings', ['evening_count_until' => '20:20'])->assertRedirect();
+        $this->assertSame([303, 91], [$row()['window_cells'], $row()['idle_allocated']]);
+        $this->actingAs($admin)->post('/admin/settings', ['evening_count_until' => '21:30'])->assertRedirect();
+        $this->assertSame([345, 133], [$row()['window_cells'], $row()['idle_allocated']]);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'updated', 'description' => 'Changed counting hours: evening programmes counted until 9:30 PM (was 8:20 PM)']);
+
+        \App\Models\Setting::put('evening_count_until', '18:50');
     }
 
     public function test_after_520_pm_cannot_be_booked_except_on_friday_and_free_report_shows_evening_apart(): void

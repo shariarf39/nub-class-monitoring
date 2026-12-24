@@ -76,6 +76,7 @@
                 $u->isSuperAdmin() ? ['admin.departments.index', 'palette', 'Departments', 'admin.departments.*'] : null,
                 $u->isSuperAdmin() ? ['admin.users.index', 'people', 'Users', 'admin.users.*'] : null,
                 $u->isSuperAdmin() ? ['admin.time-slots.index', 'clock', 'Time slots', 'admin.time-slots.*'] : null,
+                $u->isSuperAdmin() ? ['admin.settings', 'hourglass-bottom', 'Counting hours', 'admin.settings*'] : null,
                 $u->isSuperAdmin() ? ['admin.activity', 'activity', 'Activity log', 'admin.activity*'] : null,
             ])];
         }
