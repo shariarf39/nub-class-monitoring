@@ -64,9 +64,9 @@ class DateCapacityService
         $daySlotIds = $slots->where('shift', 'day')->pluck('id')->all();
         $eveSlotIds = $slots->where('shift', 'evening')->pluck('id')->all();
         $allSlotIds = $slots->pluck('id')->all();
-        $breaks = Breaks::merge(Breaks::map($slots), $closed);
-        // Sat–Thu evening is after working hours: evening programmes teach one day a week (Friday), so those
-        // cells count only where something is held, never as idle
+        // Sat–Thu after 5:20 PM is left out like a break: evening programmes teach only on Friday
+        $breaks = \App\Support\Hours::withNotCounted(Breaks::merge(Breaks::map($slots), $closed), $slots);
+        // Friday slots after the evening counting limit count only where something is held, never as idle
         $usedOnly = [];
         foreach (Days::codes() as $d) {
             foreach ($slots as $s) {
@@ -80,7 +80,7 @@ class DateCapacityService
             $ids = $day === 'FRI'
                 ? ($shift === 'evening' ? $allSlotIds : [])
                 : ($shift === 'evening' ? $eveSlotIds : $daySlotIds);
-            // used-only cells (after hours, or Friday after the evening counting limit) count only when used
+            // used-only cells (Friday after the evening counting limit) count only when used
             return array_values(array_filter(Breaks::open($day, $ids, $breaks),
                 fn ($sid) => ! isset($usedOnly[$day][$sid]) || ($roomId !== null && ! empty($occ[$roomId][$sid]))));
         };

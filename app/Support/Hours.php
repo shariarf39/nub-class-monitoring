@@ -57,15 +57,36 @@ class Hours
 
     /**
      * Whether a slot counts in capacity only when a class is held there (as used, never as idle):
-     *  - Saturday – Thursday after 5:20 PM (after working hours)
-     *  - Friday slots that end after the evening counting limit (default 6:50 PM)
+     * Friday slots that end after the evening counting limit (default 6:50 PM).
      */
     public static function usedOnly(string $day, $slot): bool
     {
-        if (self::afterHours($day, $slot)) {
-            return true;
-        }
         return $day === 'FRI' && Time::toMinutes($slot->end_time) > Time::toMinutes(self::eveningUntil());
+    }
+
+    public const NOT_COUNTED = 'After 5:20 PM · not counted';
+
+    /**
+     * Whether a slot is left out of capacity altogether, like a break: Saturday – Thursday after
+     * 5:20 PM. Evening programmes teach only on Friday, so these hours are neither idle nor used,
+     * even where a routine lists a class.
+     */
+    public static function notCounted(string $day, $slot): bool
+    {
+        return self::afterHours($day, $slot);
+    }
+
+    /** Adds the not-counted cells to a breaks map (day => [slotId => label]). */
+    public static function withNotCounted(array $breaks, $slots): array
+    {
+        foreach (\App\Support\Days::codes() as $d) {
+            foreach ($slots as $s) {
+                if (self::notCounted($d, $s) && ! isset($breaks[$d][$s->id])) {
+                    $breaks[$d][$s->id] = self::NOT_COUNTED;
+                }
+            }
+        }
+        return $breaks;
     }
 
     public static function message(): string

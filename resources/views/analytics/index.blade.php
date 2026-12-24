@@ -29,7 +29,7 @@
 @include('partials.dash-filters', ['action' => route('analytics'), 'deptOptions' => $allDepartments, 'allOption' => ! $ownOnly])
 <div class="small text-muted mb-3">A <b>room-slot</b> = one room in one standard time slot on one day @php
     $ixParts = collect($summary['shifts'] ?? [])->filter(fn ($x) => $x['total'] > 0)
-        ->map(fn ($x, $k) => $x['rooms'].' rooms × '.($k === 'day' ? '6 days (Sat–Thu)' : 'Friday').' × '.$x['slots_per_day'].' slots'.($k === 'evening' ? ' (until '.\App\Support\Hours::eveningUntilLabel().')' : '').($x['extra'] ? ' + '.$x['extra'].' used after-hours slots' : ''));
+        ->map(fn ($x, $k) => $x['rooms'].' rooms × '.($k === 'day' ? '6 days (Sat–Thu)' : 'Friday').' × '.$x['slots_per_day'].' slots'.($k === 'evening' ? ' (until '.\App\Support\Hours::eveningUntilLabel().')' : '').($x['extra'] ? ' + '.$x['extra'].' used Friday slots after '.\App\Support\Hours::eveningUntilLabel() : ''));
 @endphp
 ({{ $ixParts->isNotEmpty() ? $ixParts->implode(' + ') : $summary['rooms'].' '.($scope['department'] ? $scope['department']->code.' ' : '').'rooms in its hours' }} = {{ number_format($summary['total_cells']) }} a typical week).</div>
 
@@ -130,7 +130,7 @@
     <div class="collapse" id="scoreHelp">
         <div class="alert alert-light border m-3 mb-0 small">
             <b>Score (0–100)</b> = 60% × <i>use of own rooms</i> + 25% × <i>classes held in own rooms</i> + 15% × <i>clash-free share</i>.<br>
-            <b>Use of own rooms</b>: of all slots in the department's shift window (Day = Sat–Thu day slots; Evening = Sat–Thu evening slots + all of Friday) in the rooms allocated to it, the share in which it actually holds a class.
+            <b>Use of own rooms</b>: of all slots in the department's shift window (Day = Sat–Thu day slots; Evening = Friday until {{ \App\Support\Hours::eveningUntilLabel() }}, plus Friday classes after it) in the rooms allocated to it, the share in which it actually holds a class.
             <b>Idle allocated slots</b> are slots in those rooms nobody used — capacity that can be lent to other departments through bookings.
         </div>
     </div>

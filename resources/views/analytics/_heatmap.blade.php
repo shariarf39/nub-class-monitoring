@@ -109,9 +109,9 @@
                 <span><i class="lg-sw" style="{{ $sw }}"></i>{{ $lbl }}</span>
             @endforeach
             @if($hmDept)<span><i class="lg-sw outline"></i>over 100%: more classes than its rooms</span>@endif
-            @if(! $hmDept && collect($heatmap['cells'])->flatten(1)->contains(fn ($c) => ! empty($c['closed'])))<span><i class="lg-sw off-sw"></i>left out by the shift filter (Day = Saturday–Thursday, 6 slots; Evening = Friday, plus Sat–Thu evening classes)</span>@endif
-            @if($hmDept)<span><i class="lg-sw off-sw"></i>not {{ $hmDept->code }}'s hours ({{ $hmDept->shift === 'evening' ? 'Saturday–Thursday: evening programmes teach on Friday; a Sat–Thu evening class still counts as used' : 'Friday and after 5:20 PM' }}): not counted</span>@endif
-            @if(collect($heatmap['cells'])->flatten(1)->contains(fn ($c) => ! empty($c['after']) && ! empty($c['off'])))<span><i class="lg-sw off-sw"></i>after hours (Sat–Thu after 5:20 PM, Friday after {{ \App\Support\Hours::eveningUntilLabel() }}): counted only when a class is held, never as idle</span>@endif
+            @if(! $hmDept && collect($heatmap['cells'])->flatten(1)->contains(fn ($c) => ! empty($c['closed'])))<span><i class="lg-sw off-sw"></i>left out by the shift filter (Day = Saturday–Thursday, 6 slots; Evening = Friday)</span>@endif
+            @if($hmDept)<span><i class="lg-sw off-sw"></i>not {{ $hmDept->code }}'s hours ({{ $hmDept->shift === 'evening' ? 'Saturday–Thursday: evening programmes teach only on Friday' : 'Friday and after 5:20 PM' }}): not counted</span>@endif
+            @if(collect($heatmap['cells'])->flatten(1)->contains(fn ($c) => ! empty($c['after']) && ! empty($c['off'])))<span><i class="lg-sw off-sw"></i>after hours (Friday after {{ \App\Support\Hours::eveningUntilLabel() }}): counted only when a class is held, never as idle. Saturday–Thursday after 5:20 PM is not counted at all: evening programmes teach only on Friday</span>@endif
             <span><i class="lg-sw break-sw"></i>Jumu'ah break (Friday 1:00–2:10): not a slot, not counted</span>
             <span class="text-muted">· the number under the % is {{ $hmDept ? 'classes / its rooms' : 'rooms still free' }}</span>
         </div>

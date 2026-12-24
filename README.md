@@ -68,11 +68,15 @@ Administration → **Activity log** (`/admin/activity`) lists who did what and w
 ### Hours that are counted
 
 * Day departments: Saturday–Thursday, the six day slots (8:00 AM – 5:20 PM).
-* Evening departments teach one day a week: their hours are Friday (all slots but the break), 8 room-slots a room. ECSE: 42 rooms × 8 = 336.
-* The whole-university capacity card counts the two apart: **Day shift** (Saturday–Thursday, 147 rooms × 6 days × 6 slots = 5,292) and **Evening programmes** (Friday, 147 rooms × 8 slots = 1,176, plus 62 used Sat–Thu evening room-slots = 1,238). The Shift filter keeps one part: "Day" leaves Friday out, "Evening" leaves the Sat–Thu day slots out.
-* **Counting hours (Super Admin → Administration → Counting hours).** The evening programmes' Friday is counted until **6:50 PM** (end of Evening 1) by default; Super Admin can choose 8:20 PM (Evening 2) or 9:30 PM (Evening 3). A Friday slot after the limit counts only when a class is held. With 6:50 PM: Evening programmes = 147 rooms × 6 Friday slots = 882, plus 101 used later room-slots = 983; ECSE 261 room-slots, 49 idle. The change is written to the activity log. Routines, free-room search and bookings are not affected.
-* Saturday–Thursday after 5:20 PM is after working hours: a room-slot there counts only when a class is held (as used, never as idle). EEEE's Wednesday evening classes add 51 used room-slots this way, ECSE's 9.
-* The Friday Jumu'ah break (1:00 – 2:10 PM) is not a slot: Friday's Slot 4 is left out of every capacity figure, for every department and for the whole university (147 rooms × 44 room-slots a week, plus the Sat–Thu evening room-slots that are used). Breaks are listed in `App\Support\Breaks`.
+* Evening departments teach one day a week, on Friday. Their hours are Friday's slots without the break, up to the counting limit (below). ECSE: 42 rooms × 6 = 252.
+* The whole-university capacity card counts the two apart:
+  * **Day shift**: Saturday–Thursday, 147 rooms × 6 days × 6 slots = 5,292.
+  * **Evening programmes**: Friday, 147 rooms × 6 slots to 6:50 PM = 882, plus 39 Friday room-slots after 6:50 PM where a class is held = 921.
+
+  The Shift filter keeps one part: "Day" leaves Friday out, "Evening" leaves the Sat–Thu day slots out.
+* **Counting hours (Super Admin → Administration → Counting hours).** The evening programmes' Friday is counted until **6:50 PM** (end of Evening 1) by default; Super Admin can choose 8:20 PM (Evening 2) or 9:30 PM (Evening 3). A Friday slot after the limit counts only when a class is held. With 6:50 PM: Evening programmes = 147 rooms × 6 Friday slots = 882, plus 39 used Friday room-slots after 6:50 PM = 921; ECSE 252 room-slots, 49 idle. The change is written to the activity log. Routines, free-room search and bookings are not affected.
+* Saturday–Thursday after 5:20 PM is not counted at all, like a break: neither idle nor used. Evening programmes teach only on Friday, so a routine class there (EEEE on Wednesday evening, LLM on Saturday until 6:00 PM) stays in the routine but is left out of capacity.
+* The Friday Jumu'ah break (1:00 – 2:10 PM) is not a slot: Friday's Slot 4 is left out of every capacity figure, for every department and for the whole university (147 rooms × 42 room-slots a week, plus the Friday room-slots after 6:50 PM that are used). Breaks are listed in `App\Support\Breaks`.
 
 In a department's heatmap, cells outside its hours are grey ("not its hours") and the break is hatched; neither is counted as used or idle.
 
@@ -237,7 +241,7 @@ The move plans for the 233 overloaded room-times:
   * by course (optionally across all departments);
   * by day.
 * **Idle capacity** (dashboard, analytics and department report): total room-slots a week, how many are used and how many sit idle, as tiles and a bar with a colour key.
-  * A department head sees their allocated rooms × their shift hours (day: Sat–Thu day slots; evening: Sat–Thu evening slots plus Friday), split into used by them, used by other departments, and idle.
+  * A department head sees their allocated rooms × their shift hours (day: Sat–Thu day slots; evening: Friday), split into used by them, used by other departments, and idle.
   * ACAD, the super admin and the VC see the whole university (every room × 7 days × every slot) and a table of idle room-slots per department.
 * **Filters on every portal** (dashboard for ACAD/admin and department heads, analytics for the VC, department report): department, period, building, room type and shift (day or evening slots).
   * *Period*: *Typical week* (the routine pattern) or real dates: one date or a from–to range, with quick buttons for today, this week, next week, this month and the whole semester.
@@ -334,7 +338,7 @@ The CSV exports follow the filter.
 
 * A **room-slot** is one room in one standard slot on one day. The slots are set in *Admin → Time slots*. A class counts in a slot when it covers at least 15 minutes of it. Odd/even-week labs count as half.
 * **Department score** = 60% × *use of own rooms* + 25% × *share of its classes held in its own rooms* + 15% × *share of its classes with no clash*.
-* **Use of own rooms** is the share of the slots in the department's allocated rooms, within its shift, in which the department holds a class. The day shift is Sat–Thu day slots. The evening shift is Sat–Thu evening slots plus all of Friday.
+* **Use of own rooms** is the share of the slots in the department's allocated rooms, within its shift, in which the department holds a class. The day shift is Sat–Thu day slots. The evening shift is Friday.
 
 ## Adding or replacing a routine
 

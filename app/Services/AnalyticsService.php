@@ -62,7 +62,7 @@ class AnalyticsService
     /** day => [slotId => true]: cells the shift filter leaves out (shown greyed, not counted) */
     private array $closed = [];
 
-    /** day => [slotId => true]: after-hours cells (Sat–Thu evening), counted only when used */
+    /** day => [slotId => true]: Friday cells after the evening counting limit, counted only when used */
     private array $usedOnly = [];
 
     public function __construct(private AvailabilityService $availability) {}
@@ -71,8 +71,9 @@ class AnalyticsService
     {
         $this->slots = Breaks::slotsFor($filters['shift'] ?? null);
         $this->closed = Breaks::closedFor($this->slots, $filters['shift'] ?? null);
-        $this->breaks = Breaks::merge(Breaks::map($this->slots), $this->closed);
-        // Sat–Thu evening slots are after working hours: counted only where a class is held, never as idle
+        // Sat–Thu after 5:20 PM is left out like a break (evening programmes teach only on Friday)
+        $this->breaks = \App\Support\Hours::withNotCounted(Breaks::merge(Breaks::map($this->slots), $this->closed), $this->slots);
+        // Friday slots after the evening counting limit: counted only where a class is held, never as idle
         $this->usedOnly = [];
         foreach (Days::codes() as $d) {
             foreach ($this->slots as $s) {
@@ -224,8 +225,8 @@ class AnalyticsService
     }
 
     /**
-     * Day hours (Saturday – Thursday, the six day slots) and evening hours (Friday, plus Sat–Thu evening
-     * room-slots where a class is held) counted apart, over the rooms in scope.
+     * Day hours (Saturday – Thursday, the six day slots) and evening hours (Friday, plus Friday room-slots
+     * after the counting limit where a class is held) counted apart, over the rooms in scope.
      */
     private function shiftParts(array $days): array
     {
@@ -376,7 +377,7 @@ class AnalyticsService
         return $n;
     }
 
-    /** Used after-hours cells (Sat–Thu evening): they count as room-slots only because a class is there. */
+    /** Used Friday cells after the evening counting limit: they count as room-slots only because a class is there. */
     private function usedOnlySum(?array $roomIds = null, ?array $days = null, ?array $slotIds = null): float
     {
         $roomSet = $roomIds !== null ? array_flip($roomIds) : null;
@@ -624,7 +625,7 @@ class AnalyticsService
         $allSlots = $this->slots->pluck('id')->all();
         $weekdays = array_values(array_diff(Days::codes(), ['FRI']));
         // Sat–Thu: the shift's own slots (evening = from 5:30 PM); Friday (evening shift): every slot but the Jumu'ah break
-        // evening programmes teach one day a week (Friday): Sat–Thu evening cells count only when used (see departmentStats)
+        // evening programmes teach one day a week (Friday); Sat–Thu after 5:20 PM is a break-like cell, not counted
         $window = $shift === 'evening'
             ? [['FRI', $allSlots]]
             : array_map(fn ($d) => [$d, $daySlots], $weekdays);
@@ -678,7 +679,7 @@ class AnalyticsService
                         }
                     }
                 }
-                // Sat–Thu evening in an evening room: counted only where a class is held (never idle)
+                // Friday after the counting limit in an evening room: counted only where a class is held (never idle)
                 if ($a->shift === 'evening') {
                     foreach ($this->usedOnly as $day => $ids) {
                         foreach (array_keys($ids) as $sid) {

@@ -574,18 +574,24 @@ class ApplicationTest extends TestCase
         $this->assertTrue(\App\Support\Breaks::isBreak('FRI', $slot4));
         $this->assertFalse(\App\Support\Breaks::isBreak('SAT', $slot4));
 
-        // whole university: 147 rooms (411 MB removed) x (6 days x 6 day slots + Friday's 8) = 147 x 44,
-        // plus the Sat–Thu evening room-slots where a class is actually held (never idle)
+        // whole university: 147 rooms (411 MB removed) x (6 days x 6 day slots + Friday's 6 slots to 6:50 PM),
+        // plus the Friday room-slots after 6:50 PM where a class is actually held (never idle)
         $u = $a->build($sem, []);
-        // used-only room-slots: Sat–Thu evening, and Friday after 6:50 PM (Evening 2 and 3, the default limit)
+        $eveIds = \App\Models\TimeSlot::where('shift', 'evening')->pluck('id')->all();
         $afterUsed = (int) round(collect($u['heatmap']['cells'])->flatten(1)
-            ->filter(fn ($c) => $c['day'] === 'FRI' ? in_array($c['slot'], ['Evening 2', 'Evening 3'], true) : str_starts_with($c['slot'], 'Evening'))->sum('occupied'));
-        $this->assertGreaterThan(0, $afterUsed); // EEEE teaches Wednesday evening
+            ->filter(fn ($c) => $c['day'] === 'FRI' && in_array($c['slot'], ['Evening 2', 'Evening 3'], true))->sum('occupied'));
+        $this->assertSame(39, $afterUsed);
+        // Saturday – Thursday after 5:20 PM is not counted at all, even where the routine lists a class (EEEE, Wednesday)
+        foreach (['SAT', 'WED'] as $day) {
+            foreach ($eveIds as $id) {
+                $this->assertSame(\App\Support\Hours::NOT_COUNTED, $u['heatmap']['cells'][$day][$id]['break'] ?? null);
+            }
+        }
         // 147 rooms x (6 days x 6 day slots + Friday's 6 slots to 6:50 PM) + used-only room-slots
         $this->assertSame(147 * 42 + $afterUsed, $u['summary']['total_cells']);
         $this->assertNull(Room::where('building', 'MB')->where('number', '411')->first()); // removed: contest lab
 
-        // "Evening" filter: all of Friday (Friday's day slots stay) plus Sat–Thu evening classes
+        // "Evening" filter: all of Friday (Friday's day slots stay) plus Friday classes after 6:50 PM
         $e = $a->build($sem, ['shift' => 'evening']);
         $this->assertSame(147 * 6 + $afterUsed, $e['summary']['total_cells']);
         // day hours are 6 days (Sat–Thu) x 6 slots, evening is Friday's 8 slots: counted apart, and each filter keeps its part
@@ -602,19 +608,19 @@ class ApplicationTest extends TestCase
             ->assertSee('Friday free room-slots')->assertSee('until 6:30 PM')->assertSee('after 6:30 PM');
         $this->assertSame('Break', $u['heatmap']['cells']['FRI'][$slot4->id]['level']);
 
-        // an evening department teaches one day a week: Friday without the break (8 slots) a room,
-        // plus any Sat–Thu evening room-slot where it does hold a class (counted as used, never idle)
+        // an evening department teaches one day a week: Friday's 6 slots to 6:50 PM a room,
+        // plus any Friday room-slot after 6:50 PM where it holds a class (counted as used, never idle)
         $ecse = Department::where('code', 'ECSE')->first();
         $r = $a->build($sem, ['department_id' => $ecse->id]);
         $row = $r['departments']->first();
-        $this->assertSame(261, $row['window_cells']); // 42 rooms x 6 Friday slots to 6:50 PM + 9 used later
+        $this->assertSame(252, $row['window_cells']); // 42 rooms x 6 Friday slots to 6:50 PM
         $this->assertSame(49, $row['idle_allocated']);
         $this->assertSame($row['allocated_rooms'], $row['idle_by_slot'][\App\Models\TimeSlot::where('label', 'Evening 1')->value('id')][1]); // Friday only
         $this->assertTrue($r['heatmap']['cells']['SAT'][\App\Models\TimeSlot::where('label', 'Slot 2')->value('id')]['off']);
-        $this->assertTrue($r['heatmap']['cells']['SUN'][\App\Models\TimeSlot::where('label', 'Evening 1')->value('id')]['off']);
-        // EEEE's Wednesday evening classes still count as used
+        $this->assertSame(\App\Support\Hours::NOT_COUNTED, $r['heatmap']['cells']['SUN'][\App\Models\TimeSlot::where('label', 'Evening 1')->value('id')]['break']);
+        // EEEE's Wednesday evening classes are not counted; its Friday classes after 6:50 PM are
         $eeee = $a->build($sem, ['department_id' => Department::where('code', 'EEEE')->value('id')])['departments']->first();
-        $this->assertSame(284, $eeee['window_cells']); // 36 x 6 + 68 used later (Wednesday evening, Friday after 6:50 PM)
+        $this->assertSame(233, $eeee['window_cells']); // 36 x 6 + 17 used on Friday after 6:50 PM
         $this->assertArrayNotHasKey($slot4->id, $row['idle_by_slot']);
 
         // the same on real dates
@@ -629,7 +635,7 @@ class ApplicationTest extends TestCase
         $ecse = Department::where('code', 'ECSE')->value('id');
         $row = fn () => app(\App\Services\AnalyticsService::class)->build($sem, ['department_id' => $ecse])['departments']->first();
         $this->assertSame('18:50', \App\Support\Hours::eveningUntil()); // default: 6:50 PM
-        $this->assertSame([261, 49], [$row()['window_cells'], $row()['idle_allocated']]);
+        $this->assertSame([252, 49], [$row()['window_cells'], $row()['idle_allocated']]);
 
         $admin = $this->user('admin@nub.ac.bd');
         $this->actingAs($admin)->get('/admin/settings')->assertOk()->assertSee('6:50 PM (to the end of Evening 1)')->assertSee('9:30 PM (to the end of Evening 3)');
@@ -639,9 +645,9 @@ class ApplicationTest extends TestCase
         $this->actingAs($admin)->post('/admin/settings', ['evening_count_until' => '25:00'])->assertSessionHasErrors('evening_count_until');
 
         $this->actingAs($admin)->post('/admin/settings', ['evening_count_until' => '20:20'])->assertRedirect();
-        $this->assertSame([303, 91], [$row()['window_cells'], $row()['idle_allocated']]);
+        $this->assertSame([294, 91], [$row()['window_cells'], $row()['idle_allocated']]);
         $this->actingAs($admin)->post('/admin/settings', ['evening_count_until' => '21:30'])->assertRedirect();
-        $this->assertSame([345, 133], [$row()['window_cells'], $row()['idle_allocated']]);
+        $this->assertSame([336, 133], [$row()['window_cells'], $row()['idle_allocated']]);
         $this->assertDatabaseHas('activity_logs', ['action' => 'updated', 'description' => 'Changed counting hours: evening programmes counted until 9:30 PM (was 8:20 PM)']);
 
         \App\Models\Setting::put('evening_count_until', '18:50');

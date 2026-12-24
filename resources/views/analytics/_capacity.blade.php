@@ -35,7 +35,7 @@
             : ($k === 'day' ? '6 days (Sat–Thu)' : 'Friday');
         return $x['rooms'].' rooms × '.$days.' × '.$x['slots_per_day'].' slots'
             .($k === 'evening' ? ' (until '.\App\Support\Hours::eveningUntilLabel().')' : '')
-            .($x['extra'] ? ' + '.number_format($x['extra']).' used after-hours '.Str::plural('slot', $x['extra']) : '');
+            .($x['extra'] ? ' + '.number_format($x['extra']).' used Friday '.Str::plural('slot', $x['extra']).' after '.\App\Support\Hours::eveningUntilLabel() : '');
     };
 @endphp
 <div class="card capacity-card">
@@ -208,7 +208,7 @@
         <div class="small text-muted mt-2">
             @if($byWindow)
                 {{ $capDept->code }}'s hours: {{ $capDept->shift === 'evening'
-                    ? 'Sat–Thu evening slots ('.$capEveSlots.' a day) plus all of Friday ('.$capSlots.' slots)'
+                    ? 'Friday until '.\App\Support\Hours::eveningUntilLabel().', plus any Friday class after it (Saturday–Thursday after 5:20 PM is not counted)'
                     : 'Sat–Thu day slots ('.$capDaySlots.' a day)' }}.
                 @if($cap['scope']['outside'])
                     {{ $cap['scope']['outside'] }} of its classes run in rooms not allocated to it, so they are not counted here.
@@ -236,7 +236,7 @@
                 <div class="fw-semibold small mb-2"><i class="bi bi-search me-1"></i>Where is the idle? <span class="text-muted fw-normal">share of {{ $capDept->code }}'s room-slots left empty</span></div>
                 <div class="row g-3">
                     <div class="col-lg-6">
-                        <div class="small text-muted mb-1">By time slot ({{ $capDept->shift === 'evening' ? 'Friday; a Sat–Thu evening class counts as used, never as idle' : 'Sat–Thu' }})</div>
+                        <div class="small text-muted mb-1">By time slot ({{ $capDept->shift === 'evening' ? 'Friday only; Saturday–Thursday after 5:20 PM is not counted' : 'Sat–Thu' }})</div>
                         @foreach($cap['slots'] as $s)
                             @continue(! isset($capRow['idle_by_slot'][$s->id]))
                             <div class="d-flex align-items-center gap-2 small mb-1">
