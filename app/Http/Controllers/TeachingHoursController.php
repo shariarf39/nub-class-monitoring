@@ -60,24 +60,30 @@ class TeachingHoursController extends Controller
         $sheet = $book->getActiveSheet()->setTitle('Departments');
         $rows = [['Department', 'Name', 'Classes/week', 'Hours/week', 'Theory h/week', 'Lab h/week', 'Lab share %', 'Theory classes/week', 'Lab classes/week',
             'Room hours/week', 'Combined (shared) h/week', "Semester hours ({$d['weeks']} weeks)", 'Semester theory h', 'Semester lab h', 'Courses', 'Theory courses', 'Lab courses',
-            'Sections', 'Hours per course', 'Avg theory class (min)', 'Avg lab class (min)', 'Days', 'Busiest day', 'Busiest day hours', 'Evening h/week', 'Rooms', 'Teachers', 'Rank by hours']];
+            'Sections', 'Hours per course', 'One theory class (most common)', 'One lab (most common)', 'Days', 'Busiest day', 'Busiest day hours', 'Evening h/week', 'Rooms', 'Teachers', 'Rank by hours']];
         foreach ($d['departments'] as $r) {
             $rows[] = [$r['department']->code, $r['department']->name, $r1($r['classes']), $r1($r['hours']), $r1($r['theory']), $r1($r['lab']), $r['lab_share'],
                 $r1($r['theory_classes']), $r1($r['lab_classes']), $r1($r['room_hours']), $r1($r['combined']), $r1($r['semester']), $r1($r['semester_theory']), $r1($r['semester_lab']),
-                $r['courses'], $r['theory_courses'], $r['lab_courses'], $r['sections'], $r1($r['per_course']), $r['avg_theory'], $r['avg_lab'], $r['days'],
+                $r['courses'], $r['theory_courses'], $r['lab_courses'], $r['sections'], $r1($r['per_course']), $r['theory_len'] ? TeachingHoursService::hm($r['theory_len'] / 60) : '', $r['lab_len'] ? TeachingHoursService::hm($r['lab_len'] / 60) : '', $r['days'],
                 $r['busiest'] ? Days::name($r['busiest']) : '', $r1($r['busiest_hours']), $r1($r['evening']), $r['rooms'], $r['teachers'], $r['rank']];
         }
         if ($t = $d['total']) {
             $rows[] = ['All', '', $r1($t['classes']), $r1($t['hours']), $r1($t['theory']), $r1($t['lab']), $t['lab_share'], $r1($t['theory_classes']), $r1($t['lab_classes']),
                 $r1($t['room_hours']), $r1($t['combined']), $r1($t['semester']), $r1($t['semester_theory']), $r1($t['semester_lab']), $t['courses'], $t['theory_courses'], $t['lab_courses'],
-                $t['sections'], $r1($t['per_course']), $t['avg_theory'], $t['avg_lab'], $t['days'], $t['busiest'] ? Days::name($t['busiest']) : '', $r1($t['busiest_hours']), $r1($t['evening']), $t['rooms'], $t['teachers'], ''];
+                $t['sections'], $r1($t['per_course']), $t['theory_len'] ? TeachingHoursService::hm($t['theory_len'] / 60) : '', $t['lab_len'] ? TeachingHoursService::hm($t['lab_len'] / 60) : '', $t['days'], $t['busiest'] ? Days::name($t['busiest']) : '', $r1($t['busiest_hours']), $r1($t['evening']), $t['rooms'], $t['teachers'], ''];
         }
         $this->fill($sheet, $rows);
 
-        $rows = [['Department', 'Course', 'Title', 'Kind', 'Sections', 'Section list', 'Classes/week', 'Theory h/week', 'Lab h/week', 'Total h/week', 'Hours per section', "Semester hours ({$d['weeks']} weeks)", 'Avg class (min)', 'Days']];
+        $rows = [['Department', 'Course', 'Title', 'Kind', 'Sections', 'Section list', 'Classes/week', 'Theory h/week', 'Lab h/week', 'Total h/week', 'Hours per section', "Semester hours ({$d['weeks']} weeks)", 'Avg class (min)', 'Days',
+            'Theory: one class', 'Theory classes/week per section', 'Theory h/week per section', 'Theory times', 'Lab: one class', 'Lab classes/week per section', 'Lab h/week per section', 'Lab times']];
         foreach ($d['courses'] as $c) {
             $rows[] = [$c['department']->code, $c['code'], $c['title'], $c['kind'], $c['sections']->count(), $c['sections']->join(', '), $r1($c['classes']),
                 $r1($c['theory']), $r1($c['lab']), $r1($c['hours']), $r1($c['per_section']), $r1($c['hours'] * $d['weeks']), $c['length'], $c['days']->join(' ')];
+            foreach (['theory', 'lab'] as $kind) {
+                $k = $c['kinds'][$kind] ?? null;
+                array_push($rows[array_key_last($rows)], $k ? TeachingHoursService::hm($k['length'] / 60) : '', $k ? $r1($k['per_section']) : '',
+                    $k ? $r1($k['hours_per_section']) : '', $k ? implode(', ', $k['times']) : '');
+            }
         }
         $this->fill($book->createSheet()->setTitle('Courses'), $rows);
 

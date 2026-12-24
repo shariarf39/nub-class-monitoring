@@ -134,7 +134,7 @@
                 <th>#</th><th>Department</th><th class="text-end">Classes /wk</th><th style="min-width:200px">Hours / week</th>
                 <th class="text-end">Theory</th><th class="text-end">Lab</th><th class="text-end">Lab %</th><th class="text-end">Semester</th>
                 <th class="text-end" title="Theory courses / lab courses">Courses</th><th class="text-end">Sections</th><th class="text-end" title="Hours a week per course">Per course</th>
-                <th class="text-end" title="Average class length, theory / lab">Avg class</th><th>Busiest day</th><th class="text-end" title="Hours a week starting after 5:20 PM">Evening</th><th class="text-end">Rooms</th>
+                <th class="text-end" title="How long one class is (the most common length in the routine)">Per class</th><th>Busiest day</th><th class="text-end" title="Hours a week starting after 5:20 PM">Evening</th><th class="text-end">Rooms</th>
             </tr></thead>
             <tbody>
             @foreach($deps as $r)
@@ -154,7 +154,7 @@
                     <td class="text-end">{{ $r['theory_courses'] }} / {{ $r['lab_courses'] }}</td>
                     <td class="text-end">{{ $r['sections'] }}</td>
                     <td class="text-end text-nowrap">{{ $hm($r['per_course']) }}</td>
-                    <td class="text-end text-nowrap">{{ $r['avg_theory'] ?? '—' }} / {{ $r['avg_lab'] ?? '—' }} min</td>
+                    <td class="text-end text-nowrap small">@if($r['theory_len'])Theory <strong>{{ $hm($r['theory_len'] / 60) }}</strong>@endif @if($r['lab_len'])<br>Lab <strong>{{ $hm($r['lab_len'] / 60) }}</strong>@endif</td>
                     <td class="text-nowrap">{{ $r['busiest'] ? Days::short($r['busiest']).' · '.$hm($r['busiest_hours']) : '—' }}</td>
                     <td class="text-end text-nowrap">{{ $r['evening'] ? $hm($r['evening']) : '—' }}</td>
                     <td class="text-end">{{ $r['rooms'] }}</td>
@@ -165,12 +165,39 @@
             <tfoot class="table-light fw-semibold"><tr>
                 <td></td><td>All</td><td class="text-end">{{ $n($t['classes']) }}</td><td>{{ $hm($t['hours']) }}</td><td class="text-end">{{ $hm($t['theory']) }}</td><td class="text-end">{{ $hm($t['lab']) }}</td>
                 <td class="text-end">{{ $t['lab_share'] }}%</td><td class="text-end">{{ number_format($t['semester']) }} h</td><td class="text-end">{{ $t['theory_courses'] }} / {{ $t['lab_courses'] }}</td>
-                <td class="text-end">{{ $t['sections'] }}</td><td class="text-end">{{ $hm($t['per_course']) }}</td><td class="text-end">{{ $t['avg_theory'] ?? '—' }} / {{ $t['avg_lab'] ?? '—' }} min</td>
+                <td class="text-end">{{ $t['sections'] }}</td><td class="text-end">{{ $hm($t['per_course']) }}</td><td class="text-end small text-nowrap">@if($t['theory_len'])Theory {{ $hm($t['theory_len'] / 60) }}@endif @if($t['lab_len'])<br>Lab {{ $hm($t['lab_len'] / 60) }}@endif</td>
                 <td>{{ $t['busiest'] ? Days::short($t['busiest']).' · '.$hm($t['busiest_hours']) : '' }}</td><td class="text-end">{{ $hm($t['evening']) }}</td><td class="text-end">{{ $t['rooms'] }}</td>
             </tr></tfoot>
             @endif
         </table>
     </div>
+</div>
+
+{{-- ---------------------------------------------------------------- per class --}}
+<div class="card mb-4">
+    <div class="card-header d-flex flex-wrap justify-content-between gap-2"><span><i class="bi bi-stopwatch me-1 text-primary"></i> Per class: how long one theory class and one lab is</span>
+        <span class="small text-muted fw-normal">From the start and end times in the routine. "× n" = classes a week of that length</span></div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Department</th>
+                <th class="text-end">Per theory class</th><th>All theory lengths</th><th class="text-end">Theory /wk</th>
+                <th class="text-end">Per lab</th><th>All lab lengths</th><th class="text-end">Lab /wk</th></tr></thead>
+            <tbody>
+            @foreach($deps as $r)
+                <tr>
+                    <td class="text-nowrap"><span class="dept-dot" style="background:{{ $r['department']->color }}"></span><strong>{{ $r['department']->code }}</strong></td>
+                    <td class="text-end">@if($r['theory_len'])<span class="hrs-len theory">{{ $hm($r['theory_len'] / 60) }}</span>@else<span class="text-muted">—</span>@endif</td>
+                    <td class="small">{{ collect($r['theory_lens'])->map(fn ($n2, $m) => $hm($m / 60).' × '.$n2)->join(' · ') ?: '—' }}</td>
+                    <td class="text-end text-nowrap">{{ $r['theory'] ? $hm($r['theory']) : '—' }}</td>
+                    <td class="text-end">@if($r['lab_len'])<span class="hrs-len lab">{{ $hm($r['lab_len'] / 60) }}</span>@else<span class="text-muted">—</span>@endif</td>
+                    <td class="small">{{ collect($r['lab_lens'])->map(fn ($n2, $m) => $hm($m / 60).' × '.$n2)->join(' · ') ?: '—' }}</td>
+                    <td class="text-end text-nowrap">{{ $r['lab'] ? $hm($r['lab']) : '—' }}</td>
+                </tr>
+            @endforeach
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer small text-muted">A lab held only in odd or even weeks is counted as half a class a week. Each course's own times are in the course table below.</div>
 </div>
 
 <div class="row g-3 mb-4">
@@ -271,12 +298,12 @@
     <div class="table-responsive hrs-courses">
         <table class="table table-sm table-hover align-middle mb-0">
             <thead class="table-light"><tr><th>Dept</th><th>Course</th><th>Kind</th><th class="text-end">Sections</th><th class="text-end">Classes /wk</th>
-                <th class="text-end">Theory</th><th class="text-end">Lab</th><th class="text-end">Total /wk</th><th class="text-end">Per section</th><th class="text-end">Semester</th><th class="text-end">Class length</th><th>Days</th></tr></thead>
+                <th class="text-end">Theory</th><th class="text-end">Lab</th><th class="text-end">Total /wk</th><th class="text-end">Per section</th><th class="text-end">Semester</th><th style="min-width:260px">Per class (time in the routine)</th><th>Days</th></tr></thead>
             <tbody>
             @foreach($data['courses'] as $c)
                 <tr>
                     <td class="text-nowrap"><span class="dept-dot" style="background:{{ $c['department']->color }}"></span>{{ $c['department']->code }}</td>
-                    <td><strong>{{ $c['code'] }}</strong>@if($c['title'])<div class="small text-muted">{{ $c['title'] }}</div>@endif</td>
+                    <td><strong class="text-nowrap">{{ $c['code'] }}</strong>@if($c['title'])<div class="small text-muted">{{ $c['title'] }}</div>@endif</td>
                     <td><span class="badge {{ $c['kind'] === 'Lab' ? 'text-bg-light border text-primary' : ($c['kind'] === 'Theory' ? 'text-bg-light border' : 'text-bg-light border text-success') }}">{{ $c['kind'] }}</span></td>
                     <td class="text-end" title="{{ $c['sections']->join(', ') }}">{{ $c['sections']->count() }}</td>
                     <td class="text-end">{{ $n($c['classes']) }}</td>
@@ -285,7 +312,16 @@
                     <td class="text-end fw-semibold text-nowrap">{{ $hm($c['hours']) }}</td>
                     <td class="text-end text-nowrap">{{ $hm($c['per_section']) }}</td>
                     <td class="text-end text-nowrap">{{ number_format($c['hours'] * $weeks) }} h</td>
-                    <td class="text-end text-nowrap">{{ $c['length'] }} min</td>
+                    <td class="small">
+                        @foreach($c['kinds'] as $kind => $k)
+                            <div class="hrs-per {{ $kind }}">
+                                <span class="hrs-len {{ $kind }}">{{ $kind === 'lab' ? 'Lab' : 'Theory' }} {{ $hm($k['length'] / 60) }}</span>
+                                per class{{ count($k['lengths']) > 1 ? ' (also '.collect($k['lengths'])->reject(fn ($m) => $m === $k['length'])->map(fn ($m) => $hm($m / 60))->join(', ').')' : '' }}
+                                · {{ $n($k['per_section']) }} a week per section = <strong>{{ $hm($k['hours_per_section']) }}</strong>{{ $k['alternate'] ? ' (alternate weeks count ½)' : '' }}
+                                <div class="text-muted">{{ implode(', ', array_slice($k['times'], 0, 4)) }}{{ count($k['times']) > 4 ? ' +'.(count($k['times']) - 4).' more' : '' }}</div>
+                            </div>
+                        @endforeach
+                    </td>
                     <td class="small text-nowrap">{{ $c['days']->join(' ') }}</td>
                 </tr>
             @endforeach

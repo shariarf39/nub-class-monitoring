@@ -1005,9 +1005,18 @@ class ApplicationTest extends TestCase
         $this->assertEqualsWithDelta($labs, $only['courses']->sum('hours'), 0.01);
         $this->assertSame(0.0, (float) $only['total']['theory']);
         $this->assertSame('2h 30m', \App\Services\TeachingHoursService::hm(2.5));
+        $this->assertSame('50m', \App\Services\TeachingHoursService::hm(50 / 60));
+
+        // per class: length and routine times; per section per week
+        $c = $d['courses']->first(fn ($x) => $x['code'] === 'CSE 3124' && $x['department']->code === 'CSE');
+        $this->assertSame(80, $c['kinds']['theory']['length']);
+        $this->assertEqualsWithDelta(2.0, $c['kinds']['theory']['per_section'], 0.01);
+        $this->assertEqualsWithDelta(80 / 60 * 2, $c['kinds']['theory']['hours_per_section'], 0.01);
+        $this->assertContains('9:30 AM – 10:50 AM', $c['kinds']['theory']['times']);
+        $this->assertSame([80, 80], [$row['theory_len'], $row['lab_len']]);
 
         $this->actingAs($this->user('vc@nub.ac.bd'))->get('/teaching-hours')->assertOk()
-            ->assertSee('Department-wise teaching hours')->assertSee('Course-wise hours')->assertSee('Hours by time of day');
+            ->assertSee('Department-wise teaching hours')->assertSee('Per class: how long one theory class and one lab is')->assertSee('Course-wise hours')->assertSee('Hours by time of day');
         $this->actingAs($this->user('bba@nub.ac.bd'))->get('/teaching-hours')->assertOk()->assertDontSee('Computer Science');
         $this->actingAs($this->user('bba@nub.ac.bd'))->get('/teaching-hours?department_id='.$cse->id)->assertForbidden();
         $this->actingAs($this->user('admin@nub.ac.bd'))->get('/teaching-hours/export')->assertOk()->assertDownload('teaching-hours-fall-2026.xlsx');

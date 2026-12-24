@@ -125,17 +125,18 @@ The remaining room clashes reported in Analytics come from the routines themselv
   * semester hours;
   * theory and lab courses, and sections;
   * hours per course;
-  * average theory and lab class length;
+  * how long one theory class and one lab are (the most common length in the routine);
   * busiest day, evening hours and rooms.
+* **Per class:** how long one theory class and one lab are for each department, with every length and how many classes a week have it. For example, CSE theory classes and labs are both 1h 20m.
 * Hours by department and day.
 * Hours by time slot, theory and lab.
 * How long classes are.
 * Hours by building and room type.
-* Course-wise hours: kind, sections, theory, lab, total, per section, semester, length and days.
+* Course-wise hours: kind, sections, theory, lab, total, per section, semester and days. Each course also shows **per class** for theory and lab: how long one class is, the times in the routine, and how many classes and hours one section gets a week. For example, CSE 3124 has theory classes of 1h 20m, twice a week per section, so 2h 40m a week.
 
 **Filters:** search, department, day or evening programme, class type (theory or lab), day, building, room type and teaching weeks.
 
-**Export Excel** writes four sheets: departments, courses, hours by day and hours by time slot.
+**Export Excel** writes four sheets: departments, courses (with per-class length, times and per-section hours), hours by day and hours by time slot.
 
 **Fall 2026 numbers**
 * The routine has 3,180 class hours a week: 2,698 theory (85%) and 482 lab (15%). Over 15 weeks that is 47,701 hours.

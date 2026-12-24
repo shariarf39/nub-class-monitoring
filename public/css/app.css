@@ -538,3 +538,7 @@ h3 .owner-tag { font-size: .8rem; padding: .25rem .5rem; }
 .hrs-slot-val { flex: 0 0 70px; text-align: right; font-size: .85rem; font-weight: 600; }
 .hrs-courses { max-height: 70vh; overflow-y: auto; }
 .hrs-courses thead th { position: sticky; top: 0; z-index: 1; }
+.hrs-len { display: inline-block; padding: .05rem .45rem; border-radius: 6px; font-weight: 700; font-size: .78rem; white-space: nowrap; }
+.hrs-len.theory { background: #dbeafe; color: #1e40af; }
+.hrs-len.lab { background: #f3e8ff; color: #6b21a8; }
+.hrs-per + .hrs-per { margin-top: .3rem; padding-top: .3rem; border-top: 1px dashed #e2e8f0; }

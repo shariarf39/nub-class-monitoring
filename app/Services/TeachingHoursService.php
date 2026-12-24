@@ -59,6 +59,7 @@ class TeachingHoursService
                     'week_pattern' => $c->week_pattern, '_s' => $s, '_e' => $e, '_min' => max(0, $e - $s), '_w' => $w,
                     '_h' => max(0, $e - $s) / 60 * $w, '_lab' => $c->class_type === 'lab',
                     '_code' => SectionEnrollment::normaliseCode($c->course_code),
+                    'start' => $c->start_time, 'end' => $c->end_time,
                 ];
             })
             ->filter(function ($c) use ($f, $q) {
@@ -97,6 +98,7 @@ class TeachingHoursService
                 'length' => (int) round($g->avg('_min')), 'kind' => $theory && $lab ? 'Theory + lab' : ($lab ? 'Lab' : 'Theory'),
                 'days' => $g->pluck('day')->unique()->sortBy(fn ($d) => Days::order($d))->map(fn ($d) => Days::short($d))->values(),
                 'teachers' => $g->pluck('faculty')->filter()->unique()->values(),
+                'kinds' => $this->kinds($g, $sections->count()),
             ];
         })->sortBy(fn ($r) => [$r['department']->code, $r['code']])->values();
 
@@ -173,6 +175,10 @@ class TeachingHoursService
             'per_course' => $courses ? $hours / $courses : 0,
             'avg_theory' => $theory->count() ? (int) round($theory->avg('_min')) : null,
             'avg_lab' => $lab->count() ? (int) round($lab->avg('_min')) : null,
+            'theory_len' => self::mode($theory),
+            'lab_len' => self::mode($lab),
+            'theory_lens' => $theory->countBy('_min')->sortKeys()->all(),
+            'lab_lens' => $lab->countBy('_min')->sortKeys()->all(),
             'days' => $perDay->count(),
             'busiest' => $perDay->sortDesc()->keys()->first(),
             'busiest_hours' => $perDay->max() ?? 0,
@@ -183,6 +189,37 @@ class TeachingHoursService
             'first' => $g->min('_s'),
             'last' => $g->max('_e'),
         ];
+    }
+
+    /** The most common class length in minutes. */
+    private static function mode(Collection $g): ?int
+    {
+        return $g->isEmpty() ? null : (int) $g->countBy('_min')->sortDesc()->keys()->first();
+    }
+
+    /**
+     * Per kind (theory / lab) of one course: how long one class is, its times in the routine,
+     * and how many classes and hours one section gets a week.
+     */
+    private function kinds(Collection $g, int $sections): array
+    {
+        $out = [];
+        foreach (['theory' => $g->where('_lab', false), 'lab' => $g->where('_lab', true)] as $kind => $k) {
+            if ($k->isEmpty()) {
+                continue;
+            }
+            $secs = max(1, $k->pluck('section')->unique()->count());
+            $out[$kind] = [
+                'length' => self::mode($k),
+                'lengths' => $k->pluck('_min')->unique()->sort()->values()->all(),
+                'times' => $k->map(fn ($c) => Time::range($c->start, $c->end))->unique()->values()
+                    ->sortBy(fn ($r) => $k->firstWhere(fn ($c) => Time::range($c->start, $c->end) === $r)->_s)->values()->all(),
+                'per_section' => $k->sum('_w') / $secs,          // classes a week for one section
+                'hours_per_section' => $k->sum('_h') / $secs,    // hours a week for one section
+                'alternate' => $k->contains(fn ($c) => $c->week_pattern !== 'all'),
+            ];
+        }
+        return $out;
     }
 
     /** Teaching weeks in the semester (whole weeks from the start date to the end date). */
@@ -199,6 +236,9 @@ class TeachingHoursService
     public static function hm(float $hours): string
     {
         $m = (int) round($hours * 60);
+        if ($m < 60) {
+            return $m.'m';
+        }
         return intdiv($m, 60).'h'.($m % 60 ? ' '.str_pad((string) ($m % 60), 2, '0', STR_PAD_LEFT).'m' : '');
     }
 }
