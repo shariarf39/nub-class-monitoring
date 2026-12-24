@@ -85,7 +85,7 @@ class ReportController extends Controller
                 'shift_of' => $mine->groupBy('room_id')->map(fn ($g) => $g->pluck('shift')->all()),
                 'classes' => $usage[$d->id] ?? 0,
             ];
-        })->filter(fn ($r) => $r['classrooms'] + $r['labs'] > 0)->sortByDesc('classrooms')->values();
+        })->filter(fn ($r) => $r['classrooms'] + $r['labs'] > 0)->values(); // alphabetical (departments are read in code order)
 
         $unassigned = $allocations->whereNull('department_id')->groupBy(fn ($a) => $a->note ?: 'Not set');
 

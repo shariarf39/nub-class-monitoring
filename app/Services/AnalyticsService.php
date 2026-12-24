@@ -796,11 +796,13 @@ class AnalyticsService
             ];
         })->filter(fn ($r) => $r['classes'] > 0 || $r['allocated_rooms'] > 0);
 
+        // rank by score, then list departments alphabetically (the rank stays in each row)
         return $rows->sortByDesc(fn ($r) => $r['score'] ?? -1)->values()
             ->map(function ($r, $i) {
                 $r['rank'] = $r['score'] !== null ? $i + 1 : null;
                 return $r;
-            });
+            })
+            ->sortBy(fn ($r) => $r['department']->code, SORT_NATURAL | SORT_FLAG_CASE)->values();
     }
 
     /** Cancelled classes this semester: by department, reason, slot and weekday. */
@@ -839,7 +841,7 @@ class AnalyticsService
                 'department' => $departments[$id] ?? null,
                 'count' => $g->count(),
                 'rate' => ($weekly[$id] ?? 0) ? round($g->count() / ($weekly[$id] * $weeks) * 100, 2) : null,
-            ])->filter(fn ($r) => $r['department'])->sortByDesc('count')->values(),
+            ])->filter(fn ($r) => $r['department'])->sortBy(fn ($r) => $r['department']->code, SORT_NATURAL | SORT_FLAG_CASE)->values(),
         ];
     }
 

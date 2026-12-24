@@ -59,7 +59,7 @@ class NowController extends Controller
             'labTotal' => $rooms->where('type', 'lab')->count(),
             'freeLabTotal' => $free->where('type', 'lab')->count(),
             'classesToday' => $classes->count(),
-            'byDept' => $running->groupBy(fn ($c) => $c->department->code)->map->count()->sortDesc(),
+            'byDept' => $running->groupBy(fn ($c) => $c->department->code)->map->count()->sortKeys(SORT_NATURAL | SORT_FLAG_CASE),
         ]);
     }
 }

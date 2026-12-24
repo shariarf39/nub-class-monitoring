@@ -84,7 +84,7 @@ class DashboardController extends Controller
                     'department' => $g->first()->department,
                     'classrooms' => $g->filter(fn ($a) => $a->room->type === 'classroom')->unique('room_id')->count(),
                     'labs' => $g->filter(fn ($a) => $a->room->type === 'lab')->unique('room_id')->count(),
-                ])->sortByDesc('classrooms')->values()
+                ])->sortBy(fn ($r) => $r['department']->code, SORT_NATURAL | SORT_FLAG_CASE)->values()
             : collect();
 
         return view('dashboard', compact('user', 'semester', 'departments', 'pendingForMe', 'myBookings', 'stats', 'heat', 'own', 'pickerDepartments', 'f', 'dated', 'deptRows', 'classCounts', 'allocSummary'));

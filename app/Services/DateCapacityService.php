@@ -252,7 +252,7 @@ class DateCapacityService
             'idle_allocated' => $a['window'] - $a['own'] - $a['other'],
             'breakdown' => CapacityBreakdown::finish($a['bd']),
         ])->when($deptId, fn ($c) => $c->filter(fn ($r) => $r['department']->id === $deptId))
-            ->sortByDesc('idle_allocated')->values();
+            ->sortBy(fn ($r) => $r['department']->code, SORT_NATURAL | SORT_FLAG_CASE)->values();
 
         return [
             'from' => $from, 'to' => $to,
