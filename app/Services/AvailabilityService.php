@@ -106,11 +106,41 @@ class AvailabilityService
                 $room->occupiedBy = $roomClasses->values();
                 $room->bookedBy = $approved->values();
                 $room->examBy = $roomExams->values();
+                // the free gaps inside the searched time (a room can be busy for part of it only)
+                $taken = $roomClasses->map(fn ($c) => [$c->startMinutes(), $c->endMinutes()])
+                    ->merge($approved->map(fn ($b) => [$b->startMinutes(), $b->endMinutes()]))
+                    ->merge($roomExams->map(fn ($x) => [$x->startMinutes(), $x->endMinutes()]))->all();
+                $room->freeGaps = self::gaps($start, $end, $taken);
+                $room->freeMinutes = array_sum(array_map(fn ($g) => $g[1] - $g[0], $room->freeGaps));
                 $busy->push($room);
             }
         }
 
         return ['free' => $free, 'busy' => $busy];
+    }
+
+    /**
+     * Free stretches of at least $min minutes between $start and $end, given busy [start, end] pairs.
+     * @return array<int, array{0:int,1:int}>
+     */
+    public static function gaps(int $start, int $end, array $taken, int $min = 30): array
+    {
+        usort($taken, fn ($a, $b) => $a[0] <=> $b[0]);
+        $gaps = [];
+        $at = $start;
+        foreach ($taken as [$s, $e]) {
+            if ($e <= $at || $s >= $end) {
+                continue;
+            }
+            if ($s - $at >= $min) {
+                $gaps[] = [$at, $s];
+            }
+            $at = max($at, $e);
+        }
+        if ($end - $at >= $min) {
+            $gaps[] = [$at, $end];
+        }
+        return $gaps;
     }
 
     public function rooms(array $filters = []): Collection

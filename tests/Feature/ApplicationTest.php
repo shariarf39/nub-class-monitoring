@@ -1027,4 +1027,27 @@ class ApplicationTest extends TestCase
         $this->actingAs($this->user('bba@nub.ac.bd'))->get('/teaching-hours?department_id='.$cse->id)->assertForbidden();
         $this->actingAs($this->user('admin@nub.ac.bd'))->get('/teaching-hours/export')->assertOk()->assertDownload('teaching-hours-fall-2026.xlsx');
     }
+
+    public function test_free_room_search_lists_rooms_free_for_part_of_a_long_time(): void
+    {
+        // gaps of 30 minutes or more between busy stretches
+        $g = \App\Services\AvailabilityService::gaps(480, 1130, [[480, 560], [660, 740], [700, 760], [1000, 1110]]);
+        $this->assertSame([[560, 660], [760, 1000]], $g);
+        $this->assertSame([[480, 1130]], \App\Services\AvailabilityService::gaps(480, 1130, []));
+
+        $sem = Semester::where('is_active', true)->first();
+        $r = app(\App\Services\AvailabilityService::class)->search($sem, 'FRI', 480, 1130, Carbon::parse('2026-12-25'), ['type' => 'classroom']);
+        $this->assertSame(['107 (TB)', '314 (TB)'], $r['free']->map->label()->sort()->values()->all()); // empty all day
+        $partly = $r['busy']->filter(fn ($room) => $room->freeMinutes > 0);
+        $this->assertGreaterThan(50, $partly->count());
+        foreach ($partly as $room) {
+            foreach ($room->freeGaps as [$gs, $ge]) {
+                $this->assertFalse($room->occupiedBy->contains(fn ($c) => $c->startMinutes() < $ge && $c->endMinutes() > $gs));
+            }
+        }
+
+        $this->actingAs($this->user('acad@nub.ac.bd'))->get('/find-room?mode=date&date=2026-12-25&start_time=08:00&end_time=18:50')->assertOk()
+            ->assertSee('Classrooms free part of the time')->assertSee('free part of the time');
+        $this->actingAs($this->user('acad@nub.ac.bd'))->get('/analytics')->assertOk()->assertSee('after 6:50 PM: only the room-slots where a class is held');
+    }
 }

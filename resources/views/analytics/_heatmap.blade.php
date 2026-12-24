@@ -74,8 +74,8 @@
                                 @continue
                             @endif
                             @if(! empty($c['off']) && ! $c['occupied'])
-                                <td class="cell off-cell" title="{{ $hmLabels[$d] ?? \App\Support\Days::name($d) }} {{ $c['slot_range'] }}: {{ ! empty($c['closed']) ? $c['closed'].', left out by the shift filter' : (! empty($c['after']) ? 'after the counted hours, no class: not counted as idle' : 'outside '.$hmDept?->code."'s hours") }}, not counted">
-                                    –<small>{{ ! empty($c['closed']) ? $c['closed'] : (! empty($c['after']) ? 'after hours' : 'not its hours') }}</small>
+                                <td class="cell off-cell" title="{{ $hmLabels[$d] ?? \App\Support\Days::name($d) }} {{ $c['slot_range'] }}: {{ ! empty($c['closed']) ? $c['closed'].', left out by the shift filter' : (! empty($c['after']) ? 'after '.\App\Support\Hours::eveningUntilLabel().', no class here: not counted' : 'outside '.$hmDept?->code."'s hours") }}, not counted">
+                                    –<small>{{ ! empty($c['closed']) ? $c['closed'] : (! empty($c['after']) ? 'after '.\App\Support\Hours::eveningUntilLabel() : 'not its hours') }}</small>
                                 </td>
                                 @continue
                             @endif
@@ -111,7 +111,7 @@
             @if($hmDept)<span><i class="lg-sw outline"></i>over 100%: more classes than its rooms</span>@endif
             @if(! $hmDept && collect($heatmap['cells'])->flatten(1)->contains(fn ($c) => ! empty($c['closed'])))<span><i class="lg-sw off-sw"></i>left out by the shift filter (Day = Saturday–Thursday, 6 slots; Evening = Friday)</span>@endif
             @if($hmDept)<span><i class="lg-sw off-sw"></i>not {{ $hmDept->code }}'s hours ({{ $hmDept->shift === 'evening' ? 'Saturday–Thursday: evening programmes teach only on Friday' : 'Friday and after 5:20 PM' }}): not counted</span>@endif
-            @if(collect($heatmap['cells'])->flatten(1)->contains(fn ($c) => ! empty($c['after']) && ! empty($c['off'])))<span><i class="lg-sw off-sw"></i>after hours (Friday after {{ \App\Support\Hours::eveningUntilLabel() }}): counted only when a class is held, never as idle. Saturday–Thursday after 5:20 PM is not counted at all: evening programmes teach only on Friday</span>@endif
+            @if(collect($heatmap['cells'])->flatten(1)->contains(fn ($c) => ! empty($c['after']) && ! empty($c['off'])))<span><i class="lg-sw off-sw"></i>Friday after {{ \App\Support\Hours::eveningUntilLabel() }} (the counting limit): not part of the total; a room-slot here is added only when a class is held there. Saturday–Thursday after 5:20 PM is not counted at all: evening programmes teach only on Friday</span>@endif
             <span><i class="lg-sw break-sw"></i>Jumu'ah break (Friday 1:00–2:10): not a slot, not counted</span>
             <span class="text-muted">· the number under the % is {{ $hmDept ? 'classes / its rooms' : 'rooms still free' }}</span>
         </div>

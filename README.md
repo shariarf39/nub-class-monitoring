@@ -74,7 +74,15 @@ Administration → **Activity log** (`/admin/activity`) lists who did what and w
   * **Evening programmes**: Friday, 147 rooms × 6 slots to 6:50 PM = 882, plus 39 Friday room-slots after 6:50 PM where a class is held = 921.
 
   The Shift filter keeps one part: "Day" leaves Friday out, "Evening" leaves the Sat–Thu day slots out.
-* **Counting hours (Super Admin → Administration → Counting hours).** The evening programmes' Friday is counted until **6:50 PM** (end of Evening 1) by default; Super Admin can choose 8:20 PM (Evening 2) or 9:30 PM (Evening 3). A Friday slot after the limit counts only when a class is held. With 6:50 PM: Evening programmes = 147 rooms × 6 Friday slots = 882, plus 39 used Friday room-slots after 6:50 PM = 921; ECSE 252 room-slots, 49 idle. The change is written to the activity log. Routines, free-room search and bookings are not affected.
+* **Counting hours (Super Admin → Administration → Counting hours).** The evening programmes' Friday is counted until **6:50 PM** (end of Evening 1) by default; Super Admin can choose 8:20 PM (Evening 2) or 9:30 PM (Evening 3). Slots after the limit are not part of the total; only where a class is held after it is that one room-slot added (as used, never as idle). The capacity card says so: "+ 39 after 6:50 PM: only the room-slots where a class is held". Evening programmes:
+
+  | Counted until | Room-slots |
+  |---|---|
+  | 6:50 PM | 147 rooms × 6 Friday slots = 882, + 39 = 921 |
+  | 8:20 PM | 147 × 7 = 1,029 (no class runs after 8:20 PM) |
+  | 9:30 PM | 147 × 8 = 1,176 |
+
+  With 6:50 PM, ECSE has 252 room-slots, 49 idle. The change is written to the activity log. Routines, free-room search and bookings are not affected.
 * Saturday–Thursday after 5:20 PM is not counted at all, like a break: neither idle nor used. Evening programmes teach only on Friday, so a routine class there (EEEE on Wednesday evening, LLM on Saturday until 6:00 PM) stays in the routine but is left out of capacity.
 * The Friday Jumu'ah break (1:00 – 2:10 PM) is not a slot: Friday's Slot 4 is left out of every capacity figure, for every department and for the whole university (147 rooms × 42 room-slots a week, plus the Friday room-slots after 6:50 PM that are used). Breaks are listed in `App\Support\Breaks`.
 
@@ -91,6 +99,8 @@ In a department's heatmap, cells outside its hours are grey ("not its hours") an
 ### Classrooms, labs and core hours
 
 The capacity card counts classrooms and labs apart: each tile shows the split, a table gives rooms, room-slots, used and idle for classrooms, labs and all rooms, and the department table has idle-classroom and idle-lab columns. A toggle, **All slots / Without first & last slot**, recounts everything without the first and last slot of each day in the department's hours (8:00 and 4:00 for a day department). For CSE this gives 434 idle of 840 room-slots, or 353 of 672 on classrooms alone.
+
+**Find a free room** calls a room *free* only when it is empty for the whole time asked. Over a long time few rooms qualify: on Friday 25 Dec 2026, 8:00 AM – 6:50 PM, only 107 (TB) and 314 (TB) of 105 classrooms are empty all day, with 811 classes that day. For a time longer than 1h 30m the page therefore also lists the rooms **free for part of the time**: how long each is free, and from when to when (gaps of 30 minutes or more), most free time first.
 
 Free-room lists show classrooms and labs apart: Live now has "Free classrooms right now" and a separate "Free labs right now" card, Find a free room lists free classrooms first and free labs in their own card, the free-slot report has free-classroom and free-lab columns and lists, and the room timetable footer has a row for each.
 
@@ -350,7 +360,7 @@ A department can enter its routine in the Excel template, or upload an Excel fil
 php artisan test   # uses the MySQL database "class_monitoring_test"
 ```
 
-The 45 feature tests cover:
+The 46 feature tests cover:
 
 * the login-only access rules, and every role's pages;
 * importing the real routines and rolling an upload back;

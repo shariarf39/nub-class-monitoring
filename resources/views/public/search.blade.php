@@ -81,8 +81,12 @@
             $typeStats[$t] = [
                 'name' => $t === 'lab' ? 'Labs' : 'Classrooms', 'one' => $t === 'lab' ? 'lab' : 'classroom',
                 'icon' => $t === 'lab' ? 'bi-pc-display' : 'bi-easel', 'free' => $f, 'busy' => $b->count(), 'total' => $f->count() + $b->count(),
+                'partly' => $b->filter(fn ($r) => ($r->freeMinutes ?? 0) > 0)->sortByDesc('freeMinutes')->values(),
             ];
         }
+        $hm = fn (int $m) => $m < 60 ? $m.'m' : intdiv($m, 60).'h'.($m % 60 ? ' '.str_pad((string) ($m % 60), 2, '0', STR_PAD_LEFT).'m' : '');
+        $span = Time::toMinutes($end) - Time::toMinutes($start);
+        $long = $span > 90;
     @endphp
     <div class="row g-3 mb-3">
         @foreach($typeStats as $t => $st)
@@ -91,7 +95,7 @@
                     <div class="type-panel-head"><i class="bi {{ $st['icon'] }} me-1"></i>{{ $st['name'] }} <span class="text-muted fw-normal">· {{ Days::name($day) }}, {{ Time::range($start, $end) }}</span></div>
                     <div class="row g-2">
                         <div class="{{ count($typeStats) > 1 ? 'col-6 col-md-3' : 'col-6 col-md-3' }}"><div class="mini-stat"><div class="label">Free</div><div class="value text-success">{{ $st['free']->count() }}</div><div class="hint">of {{ $st['total'] }} {{ Str::plural($st['one'], $st['total']) }}</div></div></div>
-                        <div class="col-6 col-md-3"><div class="mini-stat"><div class="label">In use</div><div class="value text-danger">{{ $st['busy'] }}</div><div class="hint">class or booking</div></div></div>
+                        <div class="col-6 col-md-3"><div class="mini-stat"><div class="label">In use</div><div class="value text-danger">{{ $st['busy'] }}</div><div class="hint">class or booking{{ $st['partly']->count() ? ' · '.$st['partly']->count().' free part of the time' : '' }}</div></div></div>
                         <div class="col-6 col-md-3"><div class="mini-stat"><div class="label">Free seats</div><div class="value">{{ number_format($st['free']->sum('capacity')) }}</div><div class="hint">in free {{ Str::plural($st['one']) }}</div></div></div>
                         <div class="col-6 col-md-3"><div class="mini-stat"><div class="label">By building</div>
                             <div class="mt-1">@forelse($st['free']->groupBy('building') as $b => $list)<span class="badge bg-light text-dark border me-1 mb-1">{{ $b }}: {{ $list->count() }}</span>@empty<span class="hint">none free</span>@endforelse</div></div></div>
@@ -100,6 +104,39 @@
             </div>
         @endforeach
     </div>
+
+    @if($long && collect($typeStats)->contains(fn ($st) => $st['partly']->isNotEmpty()))
+    <div class="alert alert-light border small mb-3"><i class="bi bi-info-circle text-primary me-1"></i>
+        <strong>Free</strong> means empty for the whole {{ Time::range($start, $end) }}. Over a long time most rooms have a class at some point, so few are free all through.
+        The rooms below are <strong>free for part of the time</strong> (gaps of 30 minutes or more).
+    </div>
+    <div class="row g-3 mb-3">
+        @foreach($typeStats as $t => $st)
+            @continue($st['partly']->isEmpty())
+            <div class="{{ count($typeStats) > 1 ? 'col-lg-6' : 'col-12' }}">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between"><span><i class="bi bi-hourglass-split me-1 text-warning"></i> {{ $st['name'] }} free part of the time</span>
+                        <span class="small text-muted fw-normal">{{ $st['partly']->count() }} · most free time first</span></div>
+                    <div class="card-body p-0" style="max-height:420px;overflow:auto">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light" style="position:sticky;top:0"><tr><th>Room</th><th class="text-end">Seats</th><th class="text-end">Free</th><th>Free from – to</th></tr></thead>
+                            <tbody>
+                            @foreach($st['partly'] as $room)
+                                <tr>
+                                    <td class="fw-semibold text-nowrap"><a href="{{ route('rooms.show', $room) }}" class="text-decoration-none">{{ $room->label() }}</a></td>
+                                    <td class="text-end">{{ $room->capacity ?? '—' }}</td>
+                                    <td class="text-end text-nowrap"><strong>{{ $hm($room->freeMinutes) }}</strong> <span class="text-muted small">of {{ $hm($span) }}</span></td>
+                                    <td class="small">@foreach($room->freeGaps as [$gs, $ge])<span class="badge text-bg-light border me-1 mb-1">{{ Time::range(Time::fromMinutes($gs), Time::fromMinutes($ge)) }}</span>@endforeach</td>
+                                </tr>
+                            @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        @endforeach
+    </div>
+    @endif
 
     <div class="card mb-3"><div class="card-body py-2">
         @include('partials.legend', ['items' => [

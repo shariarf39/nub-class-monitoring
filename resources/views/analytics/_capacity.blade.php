@@ -35,7 +35,7 @@
             : ($k === 'day' ? '6 days (Sat–Thu)' : 'Friday');
         return $x['rooms'].' rooms × '.$days.' × '.$x['slots_per_day'].' slots'
             .($k === 'evening' ? ' (until '.\App\Support\Hours::eveningUntilLabel().')' : '')
-            .($x['extra'] ? ' + '.number_format($x['extra']).' used Friday '.Str::plural('slot', $x['extra']).' after '.\App\Support\Hours::eveningUntilLabel() : '');
+            .($x['extra'] ? ' + '.number_format($x['extra']).' after '.\App\Support\Hours::eveningUntilLabel().': only the room-'.Str::plural('slot', $x['extra']).' where a class is held' : '');
     };
 @endphp
 <div class="card capacity-card">

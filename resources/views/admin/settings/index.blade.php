@@ -21,7 +21,8 @@
         <div class="small text-muted mt-3">
             <ul class="mb-0 ps-3">
                 <li>Friday slots up to this time are counted: a free room there is idle.</li>
-                <li>A Friday slot after it counts only when a class is held (as used, never as idle). Saturday – Thursday after 5:20 PM is always counted this way.</li>
+                <li>Slots after this time are not part of the total. Only where a class is held after it, that one room-slot is added (as used, never as idle). For example, with 6:50 PM: "+ 39 after 6:50 PM: only the room-slots where a class is held".</li>
+                <li>Saturday – Thursday after 5:20 PM is never counted: evening programmes teach only on Friday.</li>
                 <li>Day shift (Saturday – Thursday, 8:00 AM – 5:20 PM) is not affected. Routines, free-room search and bookings are not affected.</li>
             </ul>
         </div>
