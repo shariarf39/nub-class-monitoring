@@ -95,7 +95,7 @@
                     <b>Quietest:</b> {{ $s['quietest_slot']['label'] ?? '—' }} ({{ $s['quietest_slot']['range'] ?? '' }})
                 </div>
                 @include('partials.legend', ['title' => 'Level', 'class' => 'mt-2', 'items' => [
-                    [['html' => Heat::levelBadge('High')], '75%+ busy'], [['html' => Heat::levelBadge('Medium')], '45–74%'],
+                    [['html' => Heat::levelBadge('High')], '80%+ busy: high density'], [['html' => Heat::levelBadge('Medium')], '45–79%: moderate'],
                     [['html' => Heat::levelBadge('Low')], 'under 45%'], [['html' => Heat::levelBadge('Idle')], 'not used'],
                     [['style' => 'background:#257de0'], 'bar = % of room-slots in use'],
                 ]])
@@ -231,7 +231,7 @@
                     @endforeach
                 </table>
                 @include('partials.legend', ['title' => 'Level', 'class' => 'mt-2', 'items' => [
-                    [['html' => Heat::levelBadge('High')], '75%+ busy'], [['html' => Heat::levelBadge('Medium')], '45–74%'],
+                    [['html' => Heat::levelBadge('High')], '80%+ busy: high density'], [['html' => Heat::levelBadge('Medium')], '45–79%: moderate'],
                     [['html' => Heat::levelBadge('Low')], 'under 45%'], [['html' => Heat::levelBadge('Idle')], 'not used'],
                     [['style' => 'background:#257de0'], 'bar = % of room-slots in use'],
                     [['style' => 'background:linear-gradient(90deg,#f3f8fe,#338ced,#0e3d7e)'], 'building × slot: 0% light → 100% dark'],

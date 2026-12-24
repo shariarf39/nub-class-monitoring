@@ -49,7 +49,12 @@
                     </select>
                 </form>
             @endif
-            <span class="small text-muted d-flex align-items-center gap-2 text-nowrap">0% <span class="legend-bar d-inline-block" style="width:110px"></span> {{ $heatmap['max'] }}%</span>
+            <span class="small d-flex align-items-center gap-2 text-nowrap">
+                <span class="heat-chip" style="background:#86efac;color:#14532d">Comfortable</span>
+                <span class="heat-chip" style="background:#3b82f6;color:#fff">Moderate</span>
+                <span class="heat-chip" style="background:#dc2626;color:#fff">High density</span>
+                <span class="text-muted">· busiest {{ $heatmap['max'] }}%</span>
+            </span>
         </span>
     </div>
     <div class="card-body">
@@ -74,7 +79,7 @@
                                 </td>
                                 @continue
                             @endif
-                            <td class="cell {{ $c['pct'] > 100 ? 'over' : '' }}" style="background:{{ \App\Support\Heat::bg(min($c['pct'], $hmMax), $hmMax) }};color:{{ \App\Support\Heat::fg(min($c['pct'], $hmMax), $hmMax) }}"
+                            <td class="cell {{ $c['pct'] > 100 ? 'over' : '' }}" style="background:{{ \App\Support\Heat::bg($c['pct']) }};color:{{ \App\Support\Heat::fg($c['pct']) }}"
                                 data-bs-toggle="tooltip"
                                 title="{{ $hmLabels[$d] ?? \App\Support\Days::name($d) }} {{ $c['slot_range'] }} — {{ $hmDept ? $c['occupied'].' '.$hmDept->code.' classes' : $c['rooms_in_use'].' rooms in use' }}, {{ $c['free'] }} of {{ $hmRooms }} {{ $hmDept ? 'its rooms' : 'rooms' }} free ({{ $c['level'] }})">
                                 {{ $c['pct'] }}%<small>{{ $hmDept ? $c['occupied'].' / '.$hmRooms : $c['free'].' free' }}</small>
@@ -100,9 +105,8 @@
         @endif
         <div class="legend-row mt-2">
             <span class="lg-title">Colour key:</span>
-            @foreach([0, 0.25, 0.5, 0.75, 1] as $f)
-                @php $v = round($hmMax * $f); @endphp
-                <span><i class="lg-sw" style="background:{{ \App\Support\Heat::bg($v, $hmMax) }}"></i>{{ $f === 0 ? '0%: idle, every room free' : ($f === 1 ? $v.'%: busiest' : $v.'%') }}</span>
+            @foreach(\App\Support\Heat::key() as [$sw, $lbl])
+                <span><i class="lg-sw" style="{{ $sw }}"></i>{{ $lbl }}</span>
             @endforeach
             @if($hmDept)<span><i class="lg-sw outline"></i>over 100%: more classes than its rooms</span>@endif
             @if(! $hmDept && collect($heatmap['cells'])->flatten(1)->contains(fn ($c) => ! empty($c['closed'])))<span><i class="lg-sw off-sw"></i>left out by the shift filter (Day = Saturday–Thursday, 6 slots; Evening = Friday, plus Sat–Thu evening classes)</span>@endif
@@ -118,7 +122,7 @@
                     {{ $scope['outside'] }} of its classes are in rooms outside its allocation, so a slot can pass 100%.
                 @endif
             @else
-                Darker = more rooms in use. Pick a department to measure it against its own allocated rooms.
+                Red = high density (peak, 80%+), blue = moderate, green = comfortable; a deeper shade = busier within the band. Pick a department to measure it against its own allocated rooms.
             @endif
             See exactly which rooms in the <a href="{{ route('timetable', array_filter(['department_id' => $hmDept?->id])) }}">timetable</a>.
         </div>

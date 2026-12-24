@@ -3,34 +3,71 @@
 namespace App\Support;
 
 /**
- * Sequential single-hue (blue, light → dark) scale for utilisation heatmaps.
+ * Busy-level colours for heatmaps, bars and badges, by how full the rooms are:
+ *  - red   = high density (80% or more of rooms in use: peak hours)
+ *  - blue  = moderate density (45 – 79%)
+ *  - green = comfortable (under 45%)
+ *  - light grey = idle (no room in use)
  * Colour is never the only cue: cells always show the number and/or a level label.
  */
 class Heat
 {
-    /** blue ramp steps 100 → 700 */
-    private const RAMP = ['#f3f8fe', '#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'];
+    public const HIGH = 80;
 
+    public const MEDIUM = 45;
+
+    /** [from %, to %, light colour, dark colour] */
+    private const BANDS = [
+        [0, 45, '#dcfce7', '#4ade80'],     // green: comfortable
+        [45, 80, '#bfdbfe', '#2563eb'],    // blue: moderate
+        [80, 100, '#f87171', '#b91c1c'],   // red: high density
+    ];
+
+    /** A percentage (max 100), or a count/hours shown as a share of $max. */
     public static function bg(float $pct, float $max = 100): string
     {
+        $pct = self::scale($pct, $max);
         if ($pct <= 0) {
             return '#f8fafc';
         }
-        $t = $max > 0 ? max(0, min(1, $pct / $max)) : 0;
-        $pos = $t * (count(self::RAMP) - 1);
-        $i = (int) floor($pos);
-        $j = min($i + 1, count(self::RAMP) - 1);
-        $k = $pos - $i;
-        $a = sscanf(self::RAMP[$i], '#%02x%02x%02x');
-        $b = sscanf(self::RAMP[$j], '#%02x%02x%02x');
-        $c = array_map(fn ($n) => (int) round($a[$n] + ($b[$n] - $a[$n]) * $k), [0, 1, 2]);
-        return sprintf('rgb(%d,%d,%d)', ...$c);
+        foreach (self::BANDS as [$from, $to, $light, $dark]) {
+            if ($pct < $to || $to === 100) {
+                $k = max(0, min(1, ($pct - $from) / ($to - $from)));
+                $a = sscanf($light, '#%02x%02x%02x');
+                $b = sscanf($dark, '#%02x%02x%02x');
+                $c = array_map(fn ($n) => (int) round($a[$n] + ($b[$n] - $a[$n]) * $k), [0, 1, 2]);
+                return sprintf('rgb(%d,%d,%d)', ...$c);
+            }
+        }
+        return self::BANDS[2][3];
+    }
+
+    private static function scale(float $v, float $max): float
+    {
+        return $max == 100 || $max <= 0 ? $v : $v / $max * 100;
     }
 
     public static function fg(float $pct, float $max = 100): string
     {
-        $t = $max > 0 ? $pct / $max : 0;
-        return $t > 0.55 ? '#ffffff' : '#191919';
+        $pct = self::scale($pct, $max);
+        if ($pct >= self::HIGH) {
+            return '#ffffff';
+        }
+        if ($pct >= self::MEDIUM) {
+            return $pct >= 62 ? '#ffffff' : '#0f172a';
+        }
+        return '#14532d';
+    }
+
+    /** Swatches for a colour key: [style, label] */
+    public static function key(): array
+    {
+        return [
+            ['background:#dc2626', 'Red: high density (80%+ busy, peak)'],
+            ['background:#3b82f6', 'Blue: moderate (45–79%)'],
+            ['background:#86efac', 'Green: comfortable (under 45%)'],
+            ['background:#f8fafc;border:1px solid #e2e8f0', 'Idle: no room in use'],
+        ];
     }
 
     public static function levelBadge(string $level): string
@@ -43,8 +80,8 @@ class Heat
         };
         $style = match ($level) {
             'High' => 'background:#dc2626;color:#fff',
-            'Medium' => 'background:#338ced;color:#fff',
-            'Low' => 'background:#cce3fd;color:#0e3d7e',
+            'Medium' => 'background:#2563eb;color:#fff',
+            'Low' => 'background:#bbf7d0;color:#14532d',
             default => 'background:#efefef;color:#666',
         };
         return '<span class="badge" style="'.$style.'"><i class="bi '.$icon.'"></i> '.e($level).'</span>';

@@ -279,7 +279,7 @@ class AnalyticsService
 
     public static function level(float $pct): string
     {
-        return $pct >= 75 ? 'High' : ($pct >= 45 ? 'Medium' : ($pct > 0 ? 'Low' : 'Idle'));
+        return $pct >= \App\Support\Heat::HIGH ? 'High' : ($pct >= \App\Support\Heat::MEDIUM ? 'Medium' : ($pct > 0 ? 'Low' : 'Idle'));
     }
 
     // ---------------------------------------------------------------- preparation

@@ -43,6 +43,7 @@
                         <th class="day-col">
                             <a href="{{ route('routine', ['view' => 'room', 'room_id' => $room->id]) }}" class="text-body">{{ $room->label() }}</a>
                             @if($room->type === 'lab')<span class="badge text-bg-light border ms-1">lab</span>@endif
+                            <div class="small text-muted fw-normal" title="Seats"><i class="bi bi-people"></i> {{ $room->capacity ? $room->capacity.' seats' : 'seats not set' }}</div>
                             <div>{!! \App\Support\RoomOwners::tag($room->id) !!}</div>
                         </th>
                         @foreach($slots as $s)

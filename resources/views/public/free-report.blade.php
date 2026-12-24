@@ -56,11 +56,11 @@
     </div>
     <div class="card-footer bg-white">
         @include('partials.legend', ['title' => 'Busy level', 'items' => [
-    [['html' => \App\Support\Heat::levelBadge('High')], '75% or more of rooms in use'],
-    [['html' => \App\Support\Heat::levelBadge('Medium')], '45–74%'],
+    [['html' => \App\Support\Heat::levelBadge('High')], '80% or more of rooms in use: high density'],
+    [['html' => \App\Support\Heat::levelBadge('Medium')], '45–79%: moderate'],
     [['html' => \App\Support\Heat::levelBadge('Low')], 'under 45%'],
     [['html' => \App\Support\Heat::levelBadge('Idle')], 'no room in use'],
-    [['style' => 'background:linear-gradient(90deg,#f3f8fe,#338ced,#0e3d7e)'], 'bar colour: lighter = quieter, darker = busier'],
+    [['style' => 'background:linear-gradient(90deg,#86efac 0 33%,#3b82f6 33% 66%,#dc2626 66%)'], 'bar colour: green = comfortable, blue = moderate, red = high density'],
 ]])
         @include('partials.legend', ['title' => 'Free rooms', 'class' => 'mt-1', 'items' => [
             ...($filters['type'] !== 'lab' ? [[['class' => 'bg-success'], 'classroom']] : []),
