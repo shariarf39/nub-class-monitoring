@@ -31,7 +31,6 @@
             <span class="brand-logo"><img src="{{ asset('images/nub-logo.png') }}" alt="Northern University Bangladesh logo"></span>
             <span class="lh-sm">
                 <span class="brand-name">{{ config('app.name') }}</span>
-                <span class="brand-sub">Northern University Bangladesh</span>
             </span>
         </a>
         <button type="button" class="btn-close btn-close-white d-lg-none ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close"></button>

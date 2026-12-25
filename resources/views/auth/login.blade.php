@@ -21,27 +21,11 @@
                 <div class="hero-photo" style="background-image:url('{{ asset('images/campus/'.$ph.'.jpg') }}')"></div>
             @endforeach
         </div>
-        <div class="d-flex align-items-center gap-2">
-            <span class="brand-logo"><img src="{{ asset('images/nub-logo.png') }}" alt="Northern University Bangladesh logo"></span>
-            <span class="lh-sm">
-                <span class="brand-name">{{ config('app.name') }}</span>
-                <span class="brand-sub">Northern University Bangladesh</span>
-            </span>
-        </div>
-        <div>
-            <div class="hero-logo mb-4"><img src="{{ asset('images/nub-logo.png') }}" alt=""></div>
-            <h1 class="hero-title">Every classroom, every slot, at a glance.</h1>
-            <p class="hero-text">Academic Program routines, free-room search, booking approvals and utilisation analytics for the TB, MB and Basement buildings.</p>
-            <div class="hero-thumbs">
-                @foreach(['front' => 'Campus', 'campus' => 'Classroom building', 'lab' => 'Computer lab'] as $ph => $cap)
-                    <figure><img src="{{ asset('images/campus/'.$ph.'-sm.jpg') }}" alt="NUB {{ strtolower($cap) }}" loading="lazy"><figcaption>{{ $cap }}</figcaption></figure>
-                @endforeach
-            </div>
-            <ul class="hero-points">
-                <li><i class="bi bi-grid-3x3-gap"></i> Live room timetable with program colour codes</li>
-                <li><i class="bi bi-bookmark-check"></i> First-come-first-served booking with ACAD approval</li>
-                <li><i class="bi bi-graph-up-arrow"></i> Slot frequency and program performance analytics</li>
-            </ul>
+        {{-- only pictures: campus, a classroom building and a lab --}}
+        <div class="hero-gallery">
+            <img class="g-main" src="{{ asset('images/campus/front.jpg') }}" alt="NUB campus">
+            <img src="{{ asset('images/campus/campus-sm.jpg') }}" alt="NUB classroom building" loading="lazy">
+            <img src="{{ asset('images/campus/lab-sm.jpg') }}" alt="NUB computer lab" loading="lazy">
         </div>
         <div class="hero-foot">© {{ date('Y') }} Northern University Bangladesh</div>
     </section>
