@@ -582,13 +582,6 @@ h3 .owner-tag { font-size: .8rem; padding: .25rem .5rem; }
 @keyframes heroFade { 0% { opacity: 0; transform: scale(1.06); } 5% { opacity: 1; } 33% { opacity: 1; } 39% { opacity: 0; transform: scale(1); } 100% { opacity: 0; } }
 .hero-copy { max-width: 34rem; margin-bottom: 2.5rem; }
 .login-hero .hero-title { color: #fff; font-size: clamp(2.2rem, 3.2vw, 3rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.08; margin: 0; text-shadow: 0 2px 24px rgba(0, 0, 0, .35); }
-.login-hero .hero-text { color: rgba(226, 232, 240, .9); font-size: 1.05rem; line-height: 1.6; margin: 1rem 0 1.75rem; max-width: 32rem; }
-.hero-steps { display: flex; gap: 1rem; }
-.hero-step { flex: 1; font-size: .74rem; font-weight: 600; letter-spacing: .02em; color: rgba(255, 255, 255, .7); }
-.hero-step i { display: block; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .25); margin-bottom: .55rem; overflow: hidden; position: relative; }
-.hero-step i::after { content: ""; position: absolute; inset: 0; background: #fff; transform-origin: left; transform: scaleX(0); animation: heroStep 18s infinite linear; }
-.hero-step:nth-child(2) i::after { animation-delay: 6s; }
-.hero-step:nth-child(3) i::after { animation-delay: 12s; }
-@keyframes heroStep { 0% { transform: scaleX(0); opacity: 1; } 33.3% { transform: scaleX(1); opacity: 1; } 33.4%, 100% { transform: scaleX(0); opacity: 0; } }
+.login-hero .hero-text { color: rgba(226, 232, 240, .9); font-size: 1.05rem; line-height: 1.6; margin: 1rem 0 0; max-width: 32rem; }
 .login-hero .hero-foot { position: static; font-size: .78rem; color: rgba(203, 213, 225, .7); }
-@media (prefers-reduced-motion: reduce) { .hero-photo, .hero-step i::after { animation: none; } .hero-photo:first-child { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hero-photo { animation: none; } .hero-photo:first-child { opacity: 1; } }

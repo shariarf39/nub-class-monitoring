@@ -24,11 +24,6 @@
         <div class="hero-copy">
             <h1 class="hero-title">Every classroom, every slot, at a glance.</h1>
             <p class="hero-text">Academic Program routines, free-room search, booking approvals and utilisation analytics for the TB, MB and Basement buildings.</p>
-            <div class="hero-steps" aria-hidden="true">
-                @foreach(['Campus', 'Classroom building', 'Computer lab'] as $cap)
-                    <span class="hero-step"><i></i>{{ $cap }}</span>
-                @endforeach
-            </div>
         </div>
         <div class="hero-foot">© {{ date('Y') }} Northern University Bangladesh</div>
     </section>
