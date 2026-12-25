@@ -15,17 +15,20 @@
 <body class="login-body">
 <div class="login-shell">
     <section class="login-hero d-none d-lg-flex">
-        {{-- campus photos, slowly crossfading behind the text --}}
+        {{-- campus, classroom building and lab photos crossfade full-bleed; the text sits on a soft gradient --}}
         <div class="hero-photos" aria-hidden="true">
-            @foreach(['front', 'lab', 'campus'] as $ph)
+            @foreach(['front', 'campus', 'lab'] as $ph)
                 <div class="hero-photo" style="background-image:url('{{ asset('images/campus/'.$ph.'.jpg') }}')"></div>
             @endforeach
         </div>
-        {{-- only pictures: campus, a classroom building and a lab --}}
-        <div class="hero-gallery">
-            <img class="g-main" src="{{ asset('images/campus/front.jpg') }}" alt="NUB campus">
-            <img src="{{ asset('images/campus/campus-sm.jpg') }}" alt="NUB classroom building" loading="lazy">
-            <img src="{{ asset('images/campus/lab-sm.jpg') }}" alt="NUB computer lab" loading="lazy">
+        <div class="hero-copy">
+            <h1 class="hero-title">Every classroom, every slot, at a glance.</h1>
+            <p class="hero-text">Academic Program routines, free-room search, booking approvals and utilisation analytics for the TB, MB and Basement buildings.</p>
+            <div class="hero-steps" aria-hidden="true">
+                @foreach(['Campus', 'Classroom building', 'Computer lab'] as $cap)
+                    <span class="hero-step"><i></i>{{ $cap }}</span>
+                @endforeach
+            </div>
         </div>
         <div class="hero-foot">© {{ date('Y') }} Northern University Bangladesh</div>
     </section>
