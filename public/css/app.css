@@ -585,3 +585,6 @@ h3 .owner-tag { font-size: .8rem; padding: .25rem .5rem; }
 .login-hero .hero-text { color: rgba(226, 232, 240, .9); font-size: 1.05rem; line-height: 1.6; margin: 1rem 0 0; max-width: 32rem; }
 .login-hero .hero-foot { position: static; font-size: .78rem; color: rgba(203, 213, 225, .7); }
 @media (prefers-reduced-motion: reduce) { .hero-photo { animation: none; } .hero-photo:first-child { opacity: 1; } }
+.hero-brand { position: absolute; top: 2.75rem; left: 3.5rem; display: flex; align-items: center; gap: .85rem; }
+.hero-brand img { height: 56px; width: auto; filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .4)); }
+.hero-brand span { color: #fff; font-weight: 700; font-size: 1.2rem; letter-spacing: -.01em; text-shadow: 0 2px 12px rgba(0, 0, 0, .45); }

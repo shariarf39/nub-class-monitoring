@@ -21,6 +21,10 @@
                 <div class="hero-photo" style="background-image:url('{{ asset('images/campus/'.$ph.'.jpg') }}')"></div>
             @endforeach
         </div>
+        <div class="hero-brand">
+            <img src="{{ asset('images/nub-logo.png') }}" alt="Northern University Bangladesh logo">
+            <span>NUB Classroom Management System</span>
+        </div>
         <div class="hero-copy">
             <h1 class="hero-title">Every classroom, every slot, at a glance.</h1>
             <p class="hero-text">Academic Program routines, free-room search, booking approvals and utilisation analytics for the TB, MB and Basement buildings.</p>
